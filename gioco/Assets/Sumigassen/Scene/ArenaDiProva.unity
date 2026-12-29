@@ -343,6 +343,77 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 111967080}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &278043026
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 278043029}
+  - component: {fileID: 278043028}
+  - component: {fileID: 278043027}
+  m_Layer: 0
+  m_Name: Interfaccia
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &278043027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 278043026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5803f1c293970e49bdb0241a1d35092, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sumi.Interfaccia::Sumi.Interfaccia.Hud
+  stile: {fileID: 7433441132597879392, guid: 3720d1f5c0cf12349ba31f63c96467fc, type: 3}
+  aggancio: {fileID: 1676979501}
+--- !u!114 &278043028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 278043026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: d214f078aa0070249aa351aac1ec7ac8, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+  m_GenerateAccessibilityHierarchy: 1
+--- !u!4 &278043029
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 278043026}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &322647435
 GameObject:
   m_ObjectHideFlags: 0
@@ -891,6 +962,51 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1819508198}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &827310701
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 827310703}
+  - component: {fileID: 827310702}
+  m_Layer: 0
+  m_Name: Scintille
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &827310702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 827310701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33cf1471d2f5869468f26cf96a1a641d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sumi.Aspetto::Sumi.Aspetto.Scintille
+  materiale: {fileID: 2100000, guid: f2ae97feaab5f0447bb10ba6945a0ca9, type: 2}
+--- !u!4 &827310703
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 827310701}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1281394773
 GameObject:
   m_ObjectHideFlags: 0
@@ -1371,6 +1487,7 @@ GameObject:
   - component: {fileID: 1676979500}
   - component: {fileID: 1676979499}
   - component: {fileID: 1676979501}
+  - component: {fileID: 1676979502}
   m_Layer: 0
   m_Name: Perno telecamera
   m_TagString: Untagged
@@ -1424,6 +1541,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sumi.Aspetto::Sumi.Aspetto.AggancioGiocatore
   segnale: {fileID: 1443282812}
+--- !u!114 &1676979502
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1676979498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3d82bc128998ad48a2a3067218a6c56, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sumi.Aspetto::Sumi.Aspetto.MiraGiocatore
 --- !u!1 &1754830895
 GameObject:
   m_ObjectHideFlags: 0
@@ -1679,6 +1808,7 @@ GameObject:
   - component: {fileID: 2034590915}
   - component: {fileID: 2034590914}
   - component: {fileID: 2034590913}
+  - component: {fileID: 2034590916}
   m_Layer: 0
   m_Name: Telecamera terza persona
   m_TagString: Untagged
@@ -1770,6 +1900,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2034590916
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2034590912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 547074af16ef16843866006618d44c59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sumi.Aspetto::Sumi.Aspetto.Scossa
 --- !u!1 &2034757418
 GameObject:
   m_ObjectHideFlags: 0
@@ -1939,6 +2081,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sumi.Rete::Sumi.Rete.GeneratoreGiocatori
   prefabGiocatore: {fileID: 7112029775530608769, guid: 0574414a41d0a3e4cb5263cb15f954b7, type: 3}
+  prefabIncontro: {fileID: 69283713155399807, guid: d9c50824adb862a4db4bd0620e83fd38, type: 3}
   partenze:
   - {fileID: 707270776}
   - {fileID: 1798967567}
@@ -1969,3 +2112,5 @@ SceneRoots:
   - {fileID: 2064014571}
   - {fileID: 1676979500}
   - {fileID: 1443282812}
+  - {fileID: 827310703}
+  - {fileID: 278043029}

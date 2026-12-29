@@ -1,0 +1,17 @@
+using Sumi.Regole;
+using UnityEngine;
+
+namespace Sumi.Aspetto
+{
+    /// <summary>I colori del gioco, gli stessi dell'anteprima della GUI.</summary>
+    public static class Tavolozza
+    {
+        public static readonly Color Carta = Da(0xFBFAF5), China = Da(0x15161C), Sigillo = Da(0xD3222F), Difesa = Da(0xFF2B8A), Oro = Da(0xFFB700);
+        public static readonly Color Fuoco = Da(0xEF4A23), Acqua = Da(0x1F78D1), Gelo = Da(0xBFEBFF), Brace = Da(0xFFC23D), Basalto = Da(0x4A3A3C), Grigio = Da(0xD9D7CE), Energia = Da(0xE07A12);
+
+        static Color Da(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+
+        public static Color Di(Elemento e) => e == Elemento.Fuoco ? Fuoco : e == Elemento.Acqua ? Acqua : China;
+        public static Color ConAlfa(this Color c, float a) => new Color(c.r, c.g, c.b, a);
+    }
+}

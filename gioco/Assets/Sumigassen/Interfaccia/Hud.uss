@@ -1,0 +1,54 @@
+.hud { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: #15161C; font-size: 20px; -unity-font-style: normal; }
+.foglietto { padding: 12px 18px; }
+.riga { flex-direction: row; align-items: center; }
+.tra { justify-content: space-between; }
+.grassetto { -unity-font-style: bold; }
+
+.barra { flex-direction: row; justify-content: space-between; align-items: center; }
+.barra-testo { color: white; -unity-font-style: bold; font-size: 22px; margin: 0 12px; padding: 0; -unity-text-outline-width: 1.5px; -unity-text-outline-color: #15161C; }
+.vita { height: 38px; }
+.risorsa { height: 22px; margin-top: 6px; }
+.risorsa .barra-testo { font-size: 16px; -unity-text-outline-width: 1px; }
+.stagger { height: 14px; flex-grow: 1; margin-left: 4px; }
+
+.alto { position: absolute; left: 0; right: 0; top: 28px; align-items: center; }
+.tempo { font-size: 52px; -unity-font-style: bold; padding: 2px 34px; margin: 0; }
+.tempo Label { margin: 0; padding: 0; }
+.nemico { width: 650px; margin-top: 6px; padding: 10px 20px 14px 20px; }
+.nemico .risorsa { width: 70%; }
+.stagger-riga { flex-direction: row; align-items: center; margin-top: 7px; height: 18px; }
+.stagger-nome { font-size: 17px; width: 124px; margin: 0; padding: 0; }
+.effetti { flex-direction: row; flex-wrap: wrap; }
+.effetto { background-color: #FBFAF5; border-width: 2px; border-color: #15161C; border-radius: 6px; padding: 1px 9px; margin: 0 6px 0 0; font-size: 17px; -unity-font-style: bold; }
+.effetto.male { background-color: #15161C; color: white; }
+
+.mappa-foglio { position: absolute; right: 60px; top: 50px; padding: 14px; }
+.mappa { width: 220px; height: 220px; }
+
+.basso { position: absolute; left: 0; right: 0; bottom: 34px; align-items: center; transform-origin: 50% 100%; }
+.mie { width: 560px; padding: 12px 20px; margin: 8px 0 12px 0; }
+.posti { flex-direction: row; align-items: flex-end; }
+.slot { width: 80px; height: 80px; margin: 0 4px; align-items: center; justify-content: center; }
+.slot.grande { width: 108px; height: 108px; }
+.slot.piccolo { width: 52px; height: 52px; margin-bottom: 26px; }
+.slot-tasto { position: absolute; left: 0; top: 0; background-color: #15161C; color: white; font-size: 18px; -unity-font-style: bold; padding: 0 7px 1px 7px; margin: 0; border-bottom-right-radius: 9px; }
+.grande .slot-tasto { left: 40px; top: -4px; border-radius: 6px; }
+.piccolo .slot-tasto { left: -8px; right: -8px; top: 54px; font-size: 14px; border-radius: 5px; -unity-text-align: middle-center; padding: 0; }
+.slot-costo { position: absolute; right: 7px; bottom: 3px; font-size: 16px; -unity-font-style: bold; margin: 0; padding: 0; }
+.slot-costo.manca { color: #D3222F; }
+.grande .slot-costo { right: 44px; bottom: 6px; }
+.slot-secondi { color: white; font-size: 32px; -unity-font-style: bold; -unity-text-outline-width: 2px; -unity-text-outline-color: #15161C; margin: 0; padding: 0; }
+.piccolo .slot-secondi { font-size: 21px; }
+.distacco { width: 18px; }
+
+.segnale { position: absolute; left: 520px; top: 440px; width: 220px; height: 220px; }
+.segnale-tasto { position: absolute; top: 134px; width: 60px; color: white; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-center; margin: 0; padding: 0; }
+.segnale-nome { position: absolute; top: 230px; left: -40px; right: -40px; -unity-text-align: middle-center; font-size: 21px; -unity-font-style: bold; background-color: #FBFAF5; padding: 2px 10px; margin: 0; align-self: center; }
+
+.grido { position: absolute; left: 0; right: 0; top: 330px; -unity-text-align: middle-center; font-size: 44px; -unity-font-style: bold; color: #15161C; -unity-text-outline-width: 5px; -unity-text-outline-color: #FBFAF5; }
+.annuncio { position: absolute; left: 0; right: 0; top: 380px; -unity-text-align: middle-center; font-size: 130px; -unity-font-style: bold; color: #D3222F; -unity-text-outline-width: 9px; -unity-text-outline-color: #FBFAF5; }
+.numero { position: absolute; font-size: 36px; -unity-font-style: bold; -unity-text-outline-width: 4px; -unity-text-outline-color: #FBFAF5; margin: 0; padding: 0; }
+.mirino { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; border-width: 2px; border-color: #15161C; background-color: #FBFAF5; }
+.aiuto { position: absolute; left: 60px; bottom: 40px; font-size: 17px; white-space: normal; padding: 14px 20px; }
+.aiuto Label { margin: 0; padding: 1px 0; }
+.barra-testo.scuro { color: #15161C; -unity-text-outline-width: 0; }

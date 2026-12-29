@@ -1,0 +1,12 @@
+{
+    "name": "Sumi.Interfaccia",
+    "rootNamespace": "Sumi.Interfaccia",
+    "references": [
+        "Sumi.Regole",
+        "Sumi.Rete",
+        "Sumi.Aspetto",
+        "Unity.NetCode",
+        "Unity.Entities",
+        "Unity.InputSystem"
+    ]
+}

@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using Unity.Networking.Transport;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Sumi.Rete
 {
@@ -11,6 +12,7 @@ namespace Sumi.Rete
     public class AvvioSessione : MonoBehaviour
     {
         const ushort Porta = 7979;
+        const float BravuraComputer = 0.45f;
 
         [SerializeField] GeneratoreGiocatori generatore;
 
@@ -26,6 +28,12 @@ namespace Sumi.Rete
         }
 
         void OnDestroy() => Netcode.Shutdown();
+
+        // Provvisorio: B accende e spegne l'avversario di prova, solo per chi ospita.
+        void Update()
+        {
+            if (Netcode.IsHostRole && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) generatore.CambiaComputer(BravuraComputer);
+        }
 
         /// <summary>Questo PC fa da server e gioca anche lui.</summary>
         public void Ospita()

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Sumi.Regole;
 using Sumi.Rete;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,7 +19,10 @@ namespace Sumi.Aspetto
         readonly List<Candidato> candidati = new();
         TelecameraGiocatore telecamera;
         InputAction aggancia;
-        MovimentoInRete bersaglio;
+        PersonaggioInRete bersaglio;
+
+        /// <summary>L'avversario agganciato su questo PC, se c'è.</summary>
+        public PersonaggioInRete Bersaglio => bersaglio;
 
         void Awake()
         {
@@ -33,7 +35,7 @@ namespace Sumi.Aspetto
 
         void Update()
         {
-            MovimentoInRete io = MovimentoInRete.Locale;
+            PersonaggioInRete io = PersonaggioInRete.Locale;
             if (io == null) return;
 
             if (aggancia.WasPressedThisFrame()) Scegli(io);
@@ -56,23 +58,24 @@ namespace Sumi.Aspetto
             segnale.SetPositionAndRotation((suolo ? urto.point : piedi) + normale * 0.04f, Quaternion.LookRotation(-normale));
         }
 
-        void Scegli(MovimentoInRete io)
+        void Scegli(PersonaggioInRete io)
         {
-            MovimentoInRete[] tutti = FindObjectsByType<MovimentoInRete>();
+            System.Collections.Generic.IReadOnlyList<PersonaggioInRete> tutti = PersonaggioInRete.Tutti;
             candidati.Clear();
-            foreach (MovimentoInRete altro in tutti)
-                if (altro != io)
+            foreach (PersonaggioInRete altro in tutti)
+                if (altro != io && altro.Combattente.vita > 0f)
                     candidati.Add(new Candidato { id = Numero(altro), posizione = altro.transform.position, visibile = SiVede(io, altro) });
 
             int attuale = bersaglio != null ? Numero(bersaglio) : Aggancio.Nessuno;
             int scelto = Aggancio.Premi(candidati, io.transform.position, transform.forward, attuale);
-            bersaglio = System.Array.Find(tutti, m => scelto != Aggancio.Nessuno && Numero(m) == scelto);
+            bersaglio = null;
+            foreach (PersonaggioInRete p in tutti) if (scelto != Aggancio.Nessuno && Numero(p) == scelto) bersaglio = p;
         }
 
-        static int Numero(MovimentoInRete personaggio) => personaggio.GetComponent<GhostObject>().GhostId;
+        static int Numero(PersonaggioInRete personaggio) => personaggio.Numero;
 
         // Muri e colonne nascondono, gli altri personaggi no.
-        static bool SiVede(MovimentoInRete io, MovimentoInRete altro)
+        static bool SiVede(PersonaggioInRete io, PersonaggioInRete altro)
         {
             Vector3 da = io.transform.position + Vector3.up * AltezzaPetto;
             Vector3 verso = altro.transform.position + Vector3.up * AltezzaPetto - da;

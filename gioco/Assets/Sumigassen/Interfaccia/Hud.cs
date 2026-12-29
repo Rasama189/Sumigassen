@@ -1,0 +1,332 @@
+using System.Collections.Generic;
+using Sumi.Aspetto;
+using Sumi.Regole;
+using Sumi.Rete;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Sumi.Interfaccia
+{
+    /// <summary>
+    /// L'interfaccia di combattimento. Legge lo stato del match e non lo modifica mai.
+    /// Le misure sono pensate per 1920 per 1080 e si adattano alla finestra.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    [RequireComponent(typeof(UIDocument))]
+    public class Hud : MonoBehaviour
+    {
+        static readonly string[] Tasti = { "1", "2", "3", "4", "Q", "E", "R" };
+        static readonly string[] Azioni7 = { "Spell1", "Spell2", "Spell3", "Spell4", "Spell5", "Spell6", "Ultimate" };
+
+        [SerializeField] StyleSheet stile;
+        [SerializeField] AggancioGiocatore aggancio;
+
+        VisualElement radice, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
+        Label tempo, nomeNemico, nomeStagger, grido, annuncio;
+        Barra vita, risorsa, vitaNemico, risorsaNemico;
+        VisualElement tacche;
+        readonly Slot[] spell = new Slot[SetSpell.Posti];
+        Slot schivata, scatto, salto;
+        SegnaleDifesa segnale;
+        Mappa mappa;
+        InputAction[] premute;
+
+        float gridoFino;
+        readonly Dictionary<PersonaggioInRete, uint> ultimiColpi = new();
+        readonly List<(Label testo, Vector3 dove, float nato)> volanti = new();
+
+        void OnEnable()
+        {
+            radice = GetComponent<UIDocument>().rootVisualElement;
+            radice.Clear();
+            radice.styleSheets.Add(stile);
+            radice.pickingMode = PickingMode.Ignore;
+            var hud = Dentro(radice, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
+
+            numeri = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
+            mirino = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "mirino");
+            CostruisciAlto(hud);
+            CostruisciBasso(hud);
+
+            foglioMappa = Dentro(hud, new Foglietto(5), "mappa-foglio");
+            mappa = Dentro(foglioMappa, new Mappa(), "mappa");
+            segnale = Dentro(hud, new SegnaleDifesa(), "segnale");
+            grido = Dentro(hud, new Label(), "grido");
+            annuncio = Dentro(hud, new Label(), "annuncio");
+            CostruisciAiuto(hud);
+        }
+
+        static T Dentro<T>(VisualElement padre, T figlio, string classe) where T : VisualElement
+        {
+            figlio.AddToClassList(classe);
+            padre.Add(figlio);
+            return figlio;
+        }
+
+        void CostruisciAlto(VisualElement hud)
+        {
+            var alto = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "alto");
+            tempo = Dentro(Dentro(alto, new Foglietto(3), "tempo"), new Label("3:00"), "grassetto");
+            nemico = Dentro(alto, new Foglietto(7), "nemico");
+            var testa = Dentro(nemico, new VisualElement(), "riga");
+            testa.AddToClassList("tra");
+            nomeNemico = Dentro(testa, new Label(), "grassetto");
+            effettiNemico = Dentro(testa, new VisualElement(), "effetti");
+            vitaNemico = Dentro(nemico, new Barra("vita"), "vita");
+            risorsaNemico = Dentro(nemico, new Barra("risorsa"), "risorsa");
+            rigaStagger = Dentro(nemico, new VisualElement(), "stagger-riga");
+            nomeStagger = Dentro(rigaStagger, new Label(), "stagger-nome");
+            tacche = Dentro(rigaStagger, new VisualElement(), "riga");
+            tacche.style.flexGrow = 1;
+            for (int i = 0; i < Numeri.StaggerPieno; i++) Dentro(tacche, new VisualElement(), "stagger");
+        }
+
+        void CostruisciBasso(VisualElement hud)
+        {
+            basso = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "basso");
+            effettiMiei = Dentro(basso, new VisualElement(), "effetti");
+            var mie = Dentro(basso, new Foglietto(11), "mie");
+            vita = Dentro(mie, new Barra("vita"), "vita");
+            risorsa = Dentro(mie, new Barra("risorsa"), "risorsa");
+            var posti = Dentro(basso, new VisualElement(), "posti");
+            schivata = Dentro(posti, new Slot("Ctrl", "piccolo", true), "piccolo");
+            scatto = Dentro(posti, new Slot("Maiusc", "piccolo", true), "piccolo");
+            salto = Dentro(posti, new Slot("Spazio", "piccolo", true), "piccolo");
+            Dentro(posti, new VisualElement(), "distacco");
+            for (int i = 0; i < SetSpell.Posti; i++)
+            {
+                bool ultimate = i == SetSpell.Posti - 1;
+                spell[i] = Dentro(posti, new Slot(Tasti[i], ultimate ? "grande" : "normale", ultimate), "slot");
+            }
+        }
+
+        // Provvisorio: la schermata di scelta arriva nella fase 3.
+        void CostruisciAiuto(VisualElement hud)
+        {
+            aiuto = Dentro(hud, new Foglietto(13), "aiuto");
+            foreach (string r in new[] { "F1  Lava, spell di base", "F2  Lava, spell avanzate", "F3  Ghiaccio, spell di base", "F4  Ghiaccio, spell avanzate", "B  avversario comandato dal computer", "H  nascondi questo foglietto" })
+                aiuto.Add(new Label(r));
+        }
+
+        // ---------- aggiornamento ----------
+
+        void Update()
+        {
+            Tastiera();
+            PersonaggioInRete io = PersonaggioInRete.Locale;
+            bool pronto = io != null && io.Azione.risorsa + io.Combattente.vita > 0f;
+            basso.style.display = foglioMappa.style.display = mirino.style.display = pronto ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!pronto) { nemico.style.display = segnale.style.display = DisplayStyle.None; return; }
+
+            uint ora = AnimaFigura.OraDi(io);
+            basso.style.scale = new Scale(Vector3.one * OpzioniGioco.Grandezza);
+            AggiornaMie(io, ora);
+            AggiornaNemico(io);
+            AggiornaDifesa(io, ora);
+            AggiornaIncontro(io, ora);
+            AggiornaNumeri();
+            AvvisaSeImpedito(io, ora);
+
+            foglioMappa.style.display = OpzioniGioco.Minimappa ? DisplayStyle.Flex : DisplayStyle.None;
+            if (OpzioniGioco.Minimappa) mappa.Aggiorna();
+            grido.style.display = Time.unscaledTime < gridoFino ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        void Tastiera()
+        {
+            Keyboard k = Keyboard.current;
+            if (k == null) return;
+            if (k.hKey.wasPressedThisFrame) aiuto.style.display = aiuto.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
+            if (PersonaggioInRete.Locale == null) return;
+            if (k.f1Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 1;
+            if (k.f2Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 2;
+            if (k.f3Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 3;
+            if (k.f4Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 4;
+        }
+
+        void Grida(string testo, float secondi = 1.1f)
+        {
+            grido.text = testo;
+            gridoFino = Time.unscaledTime + secondi;
+        }
+
+        static string Intero(float x) => Mathf.CeilToInt(x).ToString();
+        static Color ColoreRisorsa(Sottoclasse s) => Schede.RisorsaDi(s) == Risorsa.Mana ? Tavolozza.Acqua : Tavolozza.Energia;
+        static string NomeRisorsa(Sottoclasse s) => Schede.RisorsaDi(s) == Risorsa.Mana ? "Mana" : "Energia";
+
+        void AggiornaMie(PersonaggioInRete io, uint ora)
+        {
+            StatoCombattente s = io.Combattente;
+            StatoAzione a = io.Azione;
+            StatoMovimento m = io.Corsa;
+            float quota = s.vita / Numeri.Vita;
+            string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {Numeri.Vita:0}";
+            vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, testoVita, Intero(quota * 100f) + "%");
+            risorsa.Imposta(a.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(io.Sottoclasse), NomeRisorsa(io.Sottoclasse), Mathf.FloorToInt(a.risorsa).ToString());
+            ScriviEffetti(effettiMiei, s, ora);
+
+            Color colore = Tavolozza.Di(Schede.ElementoDi(io.Sottoclasse));
+            for (int i = 0; i < SetSpell.Posti; i++)
+            {
+                Spell x = Schede.Trova(io.Set[i + 1]);
+                if (x == null) continue;
+                float mancano = Tempo.Mancano(a.Pronta(i + 1), ora);
+                spell[i].Imposta(Icone.Di(x), colore, mancano / x.ricarica, mancano, Intero(x.costo), a.risorsa < x.costo || io.FuoriPortata(i + 1), a.azione == x.id);
+            }
+
+            ParametriMovimento p = ParametriMovimento.Base;
+            Mossa(schivata, Icone.Schivata, Tempo.Mancano(a.schivataPronta, ora), Numeri.RicaricaSchivata);
+            Mossa(scatto, Icone.Scatto, Tempo.Mancano(m.scattoPronto, ora), p.ricaricaScatto);
+            Mossa(salto, Icone.Salto, Tempo.Mancano(m.saltoPronto, ora), p.ricaricaSalto);
+        }
+
+        static void Mossa(Slot slot, string icona, float mancano, float totale) => slot.Imposta(icona, Tavolozza.China, mancano / totale, mancano, "", false, false);
+
+        void AggiornaNemico(PersonaggioInRete io)
+        {
+            PersonaggioInRete n = aggancio.Bersaglio;
+            if (n == null)
+                foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
+                    if (x != io && (n == null || Vector3.Distance(x.transform.position, io.transform.position) < Vector3.Distance(n.transform.position, io.transform.position))) n = x;
+            nemico.style.display = n != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (n == null) return;
+
+            uint ora = AnimaFigura.OraDi(n);
+            StatoCombattente s = n.Combattente;
+            nomeNemico.text = (n.Bot != null ? "Computer" : "Giocatore " + n.Proprietario) + " · " + n.Sottoclasse;
+            float quota = s.vita / Numeri.Vita;
+            Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
+            vitaNemico.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {Numeri.Vita:0}", Intero(quota * 100f) + "%");
+            Mostra(risorsaNemico, OpzioniGioco.RisorsaAvversario);
+            risorsaNemico.Imposta(n.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(n.Sottoclasse), NomeRisorsa(n.Sottoclasse));
+            Mostra(effettiNemico, OpzioniGioco.EffettiAvversario);
+            ScriviEffetti(effettiNemico, s, ora);
+
+            // La barra dello stagger compare solo quando si sta riempiendo.
+            Mostra(rigaStagger, OpzioniGioco.Stagger);
+            rigaStagger.style.visibility = s.stagger > 0 ? Visibility.Visible : Visibility.Hidden;
+            bool pieno = s.stagger >= Numeri.StaggerPieno;
+            nomeStagger.text = pieno ? "Pronto! " + Tempo.Mancano(s.staggerProntoFino, ora).ToString("0") : $"Stagger {s.stagger}/{Numeri.StaggerPieno}";
+            for (int i = 0; i < tacche.childCount; i++)
+                tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : pieno ? Tavolozza.Sigillo : Tavolozza.China;
+        }
+
+        static void Mostra(VisualElement e, bool si) => e.style.display = si ? DisplayStyle.Flex : DisplayStyle.None;
+
+        static readonly List<(string, bool)> vociEffetti = new();
+
+        static void ScriviEffetti(VisualElement dove, in StatoCombattente s, uint ora)
+        {
+            vociEffetti.Clear();
+            void Voce(string nome, uint fino, bool male) { if (ora < fino) vociEffetti.Add(($"{nome} {Mathf.CeilToInt(Tempo.Mancano(fino, ora))}", male)); }
+            if (s.scudo > 0f) Voce("Scudo", s.scudoFino, false);
+            Voce("Bozzolo", s.bozzoloFino, false);
+            Voce("Basalto", s.basaltoFino, false);
+            Voce("Cuore di magma", s.cuoreDiMagmaFino, false);
+            Voce("Cuore gelido", s.cuoreGelidoFino, false);
+            if (ora < s.veloceFino) vociEffetti.Add(("Veloce", false));
+            Voce("Stordito", s.storditoFino, true);
+            Voce("Congelato", s.congelatoFino, true);
+            Voce("In aria", s.inAriaFino, true);
+            Voce("Bloccato", s.radicatoFino, true);
+            Voce("Brucia", s.bruciaFino, true);
+            if (ora < s.scivolaFino) vociEffetti.Add(("Scivola", true));
+            if (ora < s.rallentatoFino) vociEffetti.Add(($"Lento {Mathf.RoundToInt(s.rallentamento * 100f)}%", true));
+
+            while (dove.childCount < vociEffetti.Count) Dentro(dove, new Label(), "effetto");
+            for (int i = 0; i < dove.childCount; i++)
+            {
+                var l = (Label)dove[i];
+                bool c = i < vociEffetti.Count;
+                Mostra(l, c);
+                if (!c) continue;
+                if (l.text != vociEffetti[i].Item1) l.text = vociEffetti[i].Item1;
+                l.EnableInClassList("male", vociEffetti[i].Item2);
+            }
+        }
+
+        void AggiornaDifesa(PersonaggioInRete io, uint ora)
+        {
+            StatoCombattente s = io.Combattente;
+            StatoAzione a = io.Azione;
+            bool aperta = s.minacciaIstanza != 0 && a.difesaIstanza != s.minacciaIstanza && ora >= s.minacciaApertura && ora <= s.minacciaImpatto && s.PuoAgire(ora);
+            Mostra(segnale, aperta);
+            if (!aperta) return;
+
+            uint resta = s.minacciaImpatto - ora, totale = s.minacciaImpatto - s.minacciaApertura;
+            Vector3 origine = -s.minacciaDa;
+            float angolo = Mathf.Atan2(origine.x, origine.z) * Mathf.Rad2Deg - io.AngoloVista;
+            string nome = !OpzioniGioco.NomiSpell ? "" : s.minacciaSpell == Azioni.AttaccoBase ? "Attacco base" : Schede.Trova(s.minacciaSpell)?.nome ?? "";
+            segnale.Imposta(resta / (float)totale, resta <= Tempo.Istanti(Numeri.FinestraPerfetta), ora >= a.schivataPronta, angolo, nome);
+        }
+
+        void AggiornaIncontro(PersonaggioInRete io, uint ora)
+        {
+            IncontroInRete i = IncontroInRete.Attuale;
+            if (i == null) return;
+            float mancano = Tempo.Mancano(i.Stato.fine, ora);
+            int secondi = Mathf.CeilToInt(i.Fase == Fase.InCorso ? mancano : i.Fase == Fase.Finito ? 0f : Numeri.DurataMatch);
+            string t = $"{secondi / 60}:{secondi % 60:00}";
+            if (tempo.text != t) tempo.text = t;
+
+            string a = i.Fase switch
+            {
+                Fase.ContoAllaRovescia => Mathf.CeilToInt(mancano).ToString(),
+                Fase.Finito => i.Stato.vincitore == 0 ? "Pari" : i.Stato.vincitore == io.Numero ? "Vittoria" : "Sconfitta",
+                Fase.InCorso when mancano > Numeri.DurataMatch - 0.8f => "Via!",
+                _ => ""
+            };
+            if (annuncio.text != a) annuncio.text = a;
+            Mostra(annuncio, a.Length > 0);
+        }
+
+        // ---------- messaggi e numeri ----------
+
+        void AvvisaSeImpedito(PersonaggioInRete io, uint ora)
+        {
+            premute ??= System.Array.ConvertAll(Azioni7, n => InputSystem.actions.FindAction("Player/" + n, true));
+            for (int i = 0; i < premute.Length; i++)
+            {
+                if (!premute[i].WasPressedThisFrame()) continue;
+                string motivo = Azioni.Impedimento(io.Azione, io.Set, i + 1, ora) ?? (io.FuoriPortata(i + 1) ? "Troppo lontano" : null);
+                if (motivo != null && io.Azione.azione != io.Set[i + 1]) Grida(motivo, 0.9f);
+                else if (motivo == null) Grida(Schede.Trova(io.Set[i + 1]).nome);
+            }
+        }
+
+        void AggiornaNumeri()
+        {
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                StatoCombattente s = p.Combattente;
+                if (!ultimiColpi.TryGetValue(p, out uint ultimo)) { ultimiColpi[p] = s.colpitoIstante; continue; }
+                if (ultimo == s.colpitoIstante) continue;
+                ultimiColpi[p] = s.colpitoIstante;
+                if (!OpzioniGioco.NumeriDanno || s.colpitoIstante == 0) continue;
+
+                var reazione = (Reazione)s.colpitoReazione;
+                string testo = reazione == Reazione.Schivata ? "Schivato" : reazione == Reazione.Parata ? "Parato " + Intero(s.colpitoDanno) : Intero(s.colpitoDanno);
+                var l = Dentro(numeri, new Label(testo) { pickingMode = PickingMode.Ignore }, "numero");
+                l.style.color = reazione is Reazione.Schivata or Reazione.Parata ? Tavolozza.Difesa : p == PersonaggioInRete.Locale ? Tavolozza.Sigillo : Tavolozza.China;
+                l.style.fontSize = Mathf.Lerp(28f, 62f, Mathf.InverseLerp(5f, 150f, s.colpitoDanno));
+                volanti.Add((l, p.transform.position + Vector3.up * 1.9f + Random.insideUnitSphere * 0.3f, Time.time));
+            }
+
+            Camera camera = Camera.main;
+            for (int i = volanti.Count - 1; i >= 0; i--)
+            {
+                (Label l, Vector3 dove, float nato) = volanti[i];
+                float eta = Time.time - nato;
+                if (eta > 0.95f || camera == null) { l.RemoveFromHierarchy(); volanti.RemoveAt(i); continue; }
+                Vector3 mondo = dove + Vector3.up * (eta * 1.3f);
+                bool davanti = camera.WorldToViewportPoint(mondo).z > 0f;
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(radice.panel, mondo, camera);
+                l.style.left = punto.x - 24f;
+                l.style.top = punto.y;
+                l.style.opacity = davanti ? Mathf.Clamp01((0.95f - eta) * 3f) : 0f;
+            }
+        }
+    }
+}

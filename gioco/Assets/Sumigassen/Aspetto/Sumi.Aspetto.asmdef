@@ -6,6 +6,7 @@
         "Sumi.Rete",
         "Unity.NetCode",
         "Unity.Entities",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
     ]
 }

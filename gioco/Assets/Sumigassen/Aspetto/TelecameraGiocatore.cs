@@ -27,11 +27,14 @@ namespace Sumi.Aspetto
         const float VerticaleDiBase = 12f;
 
         InputAction guarda;
-        MovimentoInRete seguito;
+        PersonaggioInRete seguito;
         Transform inquadrato;
         float verticale = VerticaleDiBase;
         float ultimoMouse = float.NegativeInfinity;
         float velocitaOrizzontale, velocitaVerticale;
+
+        /// <summary>Vero se il giocatore sta puntando con il mouse in questo momento.</summary>
+        public bool MouseInUso => Time.unscaledTime - ultimoMouse <= attesaRitorno;
 
         /// <summary>Tiene d'occhio un avversario. Con null la telecamera torna libera.</summary>
         public void Inquadra(Transform avversario)
@@ -46,9 +49,9 @@ namespace Sumi.Aspetto
 
         void Update()
         {
-            if (seguito != MovimentoInRete.Locale)
+            if (seguito != PersonaggioInRete.Locale)
             {
-                seguito = MovimentoInRete.Locale;
+                seguito = PersonaggioInRete.Locale;
                 Cursor.lockState = seguito != null ? CursorLockMode.Locked : CursorLockMode.None;
             }
             if (seguito == null) return;

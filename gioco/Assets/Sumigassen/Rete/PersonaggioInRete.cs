@@ -1,0 +1,275 @@
+using System.Collections.Generic;
+using Sumi.Regole;
+using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Sumi.Rete
+{
+    /// <summary>
+    /// Un personaggio online: si muove, attacca, lancia spell e si difende. Il client del proprietario prevede subito
+    /// il risultato, il server lo ricalcola con le stesse regole e ha l'ultima parola.
+    /// Chi viene colpito lo decide solo <see cref="IncontroInRete"/>, sul server.
+    /// </summary>
+    [AutoStaticsCleanup]
+    [RequireComponent(typeof(CharacterController))]
+    public partial class PersonaggioInRete : GhostBehaviour
+    {
+        const float PortataParete = 0.25f;
+        static readonly string[] NomiSpell = { "Spell1", "Spell2", "Spell3", "Spell4", "Spell5", "Spell6", "Ultimate" };
+
+        [SerializeField] ParametriMovimento parametri = ParametriMovimento.Base;
+        [Tooltip("Gradi al secondo")]
+        [SerializeField] float velocitaRotazione = 900f;
+
+        GhostInput<ComandoGiocatore> comando;
+
+        // Tutto ciò che serve a ricalcolare un istante passato deve stare in un GhostField:
+        // è quello che la rete riporta indietro quando il client si corregge.
+        GhostField<StatoMovimento> corsa;
+        GhostField<StatoAzione> azione;
+        GhostField<StatoCombattente> combattente;
+        GhostField<SetSpell> set;
+        GhostField<int> sottoclasse;
+        GhostField<int> bersaglio;
+        GhostField<Vector3> partenza;
+
+        CharacterController controller;
+        GhostObject fantasma;
+        InputAction muovi, salta, scatta, attacca, para, schiva;
+        InputAction[] spell;
+
+        /// <summary>Il personaggio comandato da questo PC, se c'è.</summary>
+        public static PersonaggioInRete Locale { get; private set; }
+        /// <summary>Tutti i personaggi in gioco, su questo PC.</summary>
+        public static IReadOnlyList<PersonaggioInRete> Tutti => tutti;
+        static readonly List<PersonaggioInRete> tutti = new();
+
+        // ---------- impostati in locale da telecamera, mira e aggancio ----------
+
+        public float AngoloVista { get; set; }
+        public int BersaglioScelto { get; set; }
+        public Vector3 Mira { get; set; }
+        public float AngoloAttacco { get; set; }
+        public bool Avvicina { get; set; }
+        public int Configurazione { get; set; }
+        /// <summary>Un bit per ogni posto la cui spell non arriva al bersaglio: premerla non fa nulla e non spreca risorsa.</summary>
+        public int PostiFuoriPortata { get; set; }
+        public bool FuoriPortata(int posto) => (PostiFuoriPortata & 1 << posto) != 0;
+
+        // ---------- stato, in sola lettura ----------
+
+        public int Numero => Fantasma.GhostId;
+        public int Proprietario => Fantasma.OwnerNetworkId.Value;
+        public StatoMovimento Corsa => corsa.Value;
+        public StatoAzione Azione => azione.Value;
+        public StatoCombattente Combattente => combattente.Value;
+        public SetSpell Set => set.Value;
+        public Sottoclasse Sottoclasse => (Sottoclasse)sottoclasse.Value;
+        /// <summary>L'avversario agganciato secondo il server: è quello che conta per colpi e spell.</summary>
+        public int Bersaglio => bersaglio.Value;
+        GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
+
+        /// <summary>Se è impostato, sul server il personaggio obbedisce al computer invece che al giocatore.</summary>
+        public Bot Bot { get; set; }
+
+        /// <summary>Solo sul server: la configurazione che il giocatore ha chiesto.</summary>
+        public int ConfigurazioneChiesta { get; private set; }
+
+        public override void OnGhostSpawn()
+        {
+            tutti.Add(this);
+            int istanti = Netcode.ClientServerTickRate.SimulationTickRate;
+            if (istanti != Tempo.IstantiAlSecondo)
+                Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Tempo.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
+        }
+
+        public override void OnGhostDespawn()
+        {
+            tutti.Remove(this);
+            if (Locale == this) Locale = null;
+        }
+
+        // ---------- solo server ----------
+
+        /// <summary>Sceglie chi è e con quali spell gioca.</summary>
+        public void Configura(Sottoclasse chi, SetSpell quali)
+        {
+            sottoclasse.Value = (int)chi;
+            set.Value = quali;
+        }
+
+        /// <summary>Le quattro configurazioni di prova: insieme coprono tutte le 24 spell.</summary>
+        public void Configura(int numero)
+        {
+            Sottoclasse chi = numero <= 2 ? Sottoclasse.Lava : Sottoclasse.Ghiaccio;
+            Configura(chi, numero % 2 == 1 ? Schede.SetIniziale(chi) : Schede.SetAvanzato(chi));
+            ConfigurazioneAttuale = numero;
+        }
+
+        public int ConfigurazioneAttuale { get; private set; }
+
+        public void ImpostaPartenza(Vector3 posizione) => partenza.Value = posizione;
+
+        /// <summary>Riporta il personaggio al punto di partenza, come nuovo.</summary>
+        public void TornaAllaPartenza()
+        {
+            transform.position = partenza.Value;
+            Vector3 centro = -partenza.Value;
+            centro.y = 0f;
+            if (centro.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(centro);
+            corsa.Value = default;
+        }
+
+        /// <summary>Passa all'arbitro lo stato di questo istante.</summary>
+        public void Leggi(Combattente c)
+        {
+            c.a = azione.Value;
+            c.s = combattente.Value;
+            c.posizione = transform.position;
+            c.fronte = transform.forward;
+            c.bersaglio = bersaglio.Value;
+        }
+
+        /// <summary>Riceve dall'arbitro lo stato deciso.</summary>
+        public void Scrivi(Combattente c)
+        {
+            azione.Value = c.a;
+            combattente.Value = c.s;
+        }
+
+        // ---------- comandi: gira solo sul PC di chi comanda questo personaggio ----------
+
+        public override void PredictionGatherInput(PredictionGatherInputContext context)
+        {
+            if (Locale != this) DiventaLocale();
+
+            ComandoGiocatore nuovo = comando.PrepareToCapture();
+            nuovo.muovi = muovi.ReadValue<Vector2>();
+            nuovo.vista = AngoloVista;
+            nuovo.siAggrappa = salta.IsPressed();
+            nuovo.bersaglio = BersaglioScelto;
+            nuovo.mira = Mira;
+            nuovo.angolo = AngoloAttacco;
+            nuovo.avvicina = Avvicina;
+            nuovo.configurazione = Configurazione;
+            if (salta.WasPressedThisFrame()) nuovo.salta.Set();
+            if (scatta.WasPressedThisFrame()) nuovo.scatta.Set();
+            if (attacca.WasPressedThisFrame()) nuovo.attacca.Set();
+            if (para.WasPressedThisFrame()) nuovo.para.Set();
+            if (schiva.WasPressedThisFrame()) nuovo.schiva.Set();
+            for (int i = 0; i < spell.Length; i++)
+            {
+                if (spell[i].WasPressedThisFrame() && !FuoriPortata(i + 1)) nuovo.PremiSpell(i + 1);
+                if (spell[i].IsPressed()) nuovo.tenuta = i + 1;
+            }
+            comando.Capture(nuovo);
+        }
+
+        void DiventaLocale()
+        {
+            Locale = this;
+            AngoloVista = AngoloAttacco = transform.eulerAngles.y;
+            muovi = Tasto("Move");
+            salta = Tasto("Jump");
+            scatta = Tasto("Sprint");
+            attacca = Tasto("Attack");
+            para = Tasto("Para");
+            schiva = Tasto("Schiva");
+            spell = System.Array.ConvertAll(NomiSpell, Tasto);
+        }
+
+        static InputAction Tasto(string nome)
+        {
+            InputAction a = InputSystem.actions.FindAction("Player/" + nome, true);
+            a.Enable();
+            return a;
+        }
+
+        // ---------- simulazione: gira sul server e sul client che prevede, anche più volte per lo stesso istante ----------
+
+        public override void PredictionUpdate(PredictionUpdateContext context)
+        {
+            if (controller == null) controller = GetComponent<CharacterController>();
+            ComandoGiocatore c = comando.GetForCurrentTick();
+
+            // Se il server è in affanno la rete unisce più istanti: qui si contano comunque uno per uno.
+            int istanti = Mathf.Max(1, Mathf.RoundToInt(context.TickedDeltaTime * Tempo.IstantiAlSecondo));
+            uint ultimo = Netcode.Tick.TickIndexForValidTick;
+            for (int i = 0; i < istanti; i++) Istante(c, ultimo - (uint)(istanti - 1 - i), i == 0);
+        }
+
+        void Istante(ComandoGiocatore c, uint ora, bool primo)
+        {
+            StatoAzione a = azione.Value;
+            StatoCombattente s = combattente.Value;
+            StatoMovimento m = corsa.Value;
+
+            Vector3 direzione = Movimento.Direzione(c.muovi, c.vista);
+            var richiesta = new RichiestaMovimento
+            {
+                direzione = direzione,
+                scatta = primo && c.scatta.IsSet,
+                salta = primo && c.salta.IsSet,
+                siAggrappa = c.siAggrappa,
+                avvicina = c.avvicina
+            };
+            var ordine = new ComandoCombattimento
+            {
+                attacca = primo && c.attacca.IsSet,
+                para = primo && c.para.IsSet,
+                schiva = primo && c.schiva.IsSet,
+                spell = primo ? c.SpellPremuta() : 0,
+                tenuta = c.tenuta,
+                mira = c.mira,
+                angolo = c.angolo,
+                direzione = direzione
+            };
+            int scelto = c.bersaglio;
+            if (IsServer && Bot == null) ConfigurazioneChiesta = c.configurazione;
+            if (Bot != null) IncontroInRete.Attuale?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);
+
+            EseguiAzioni(ref a, s, ordine, ora);
+
+            // La rete può aver riportato indietro la posizione: il CharacterController se ne accorge solo così.
+            Physics.SyncTransforms();
+            richiesta.fronte = transform.forward;
+            Vector3 cerca = richiesta.direzione.sqrMagnitude > 0.01f ? richiesta.direzione.normalized : transform.forward;
+            richiesta.pareteDavanti = richiesta.siAggrappa && PareteDavanti(cerca);
+            Sumi.Regole.Azioni.Vincola(ref richiesta, a, s, ora);
+
+            Vector3 spostamento = Movimento.Avanza(ref m, richiesta, parametri, ora, Tempo.Istante);
+            m.aTerra = (controller.Move(spostamento) & CollisionFlags.Below) != 0;
+            Gira(a, s, richiesta.direzione, ora);
+
+            azione.Value = a;
+            corsa.Value = m;
+            bersaglio.Value = scelto;
+        }
+
+        void EseguiAzioni(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento ordine, uint ora) =>
+            Sumi.Regole.Azioni.Avanza(ref a, s, ordine, Sottoclasse, set.Value, ora);
+
+        void Gira(in StatoAzione a, in StatoCombattente s, Vector3 direzione, uint ora)
+        {
+            if (s.Bloccato(ora) || ora < s.spintaFino) return;
+            Quaternion verso;
+            if (a.azione != 0) verso = Quaternion.Euler(0f, a.angolo, 0f);
+            else if (direzione.sqrMagnitude > 0.01f) verso = Quaternion.LookRotation(direzione);
+            else return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, verso, velocitaRotazione * Tempo.Istante);
+        }
+
+        // Cerca all'altezza dei piedi, così la presa dura finché non si è superato il bordo.
+        bool PareteDavanti(Vector3 verso)
+        {
+            float raggio = controller.radius * 0.8f;
+            Vector3 piedi = transform.position + Vector3.up * (raggio + 0.05f);
+            float distanza = controller.radius - raggio + controller.skinWidth + PortataParete;
+            return Physics.SphereCast(piedi, raggio, verso, out RaycastHit urto, distanza, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && Mathf.Abs(urto.normal.y) < 0.3f
+                && urto.collider is not CharacterController;
+        }
+    }
+}

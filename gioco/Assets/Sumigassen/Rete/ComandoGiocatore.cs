@@ -8,18 +8,57 @@ namespace Sumi.Rete
     {
         /// <summary>W A S D: x è destra e sinistra, y è avanti e indietro.</summary>
         public Vector2 muovi;
-
         /// <summary>Direzione in cui guarda la telecamera, in gradi.</summary>
         public float vista;
 
         // Una pressione dura un solo fotogramma: InputEvent garantisce che arrivi a un istante, e a uno soltanto.
         public InputEvent scatta;
         public InputEvent salta;
-
         /// <summary>Il tasto del salto è tenuto premuto: serve ad arrampicarsi.</summary>
         public bool siAggrappa;
 
+        public InputEvent attacca;
+        public InputEvent para;
+        public InputEvent schiva;
+        public InputEvent spell1, spell2, spell3, spell4, spell5, spell6, spell7;
+        /// <summary>Posto della spell tenuta premuta, per quelle con carica. Zero se nessuna.</summary>
+        public int tenuta;
+
         /// <summary>Numero di rete dell'avversario agganciato, zero se non c'è.</summary>
         public int bersaglio;
+        /// <summary>Il punto dell'arena a cui si mira.</summary>
+        public Vector3 mira;
+        /// <summary>Verso dove partono i colpi, in gradi.</summary>
+        public float angolo;
+        /// <summary>L'avversario è appena fuori portata: l'attacco base può fare un passo avanti.</summary>
+        public bool avvicina;
+
+        /// <summary>Provvisorio: quale personaggio e quale set si vogliono, da 1 a 4. La schermata di scelta arriva nella fase 3.</summary>
+        public int configurazione;
+
+        public int SpellPremuta()
+        {
+            if (spell1.IsSet) return 1;
+            if (spell2.IsSet) return 2;
+            if (spell3.IsSet) return 3;
+            if (spell4.IsSet) return 4;
+            if (spell5.IsSet) return 5;
+            if (spell6.IsSet) return 6;
+            return spell7.IsSet ? 7 : 0;
+        }
+
+        public void PremiSpell(int posto)
+        {
+            switch (posto)
+            {
+                case 1: spell1.Set(); break;
+                case 2: spell2.Set(); break;
+                case 3: spell3.Set(); break;
+                case 4: spell4.Set(); break;
+                case 5: spell5.Set(); break;
+                case 6: spell6.Set(); break;
+                case 7: spell7.Set(); break;
+            }
+        }
     }
 }
