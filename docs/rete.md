@@ -15,8 +15,9 @@ Versioni: Unity 6000.7.1f1, `com.unity.netcode` 7.2.0, `com.unity.multiplayer.pl
 | --- | --- | --- |
 | Posizione e rotazione | trasformazione del GhostObject | server, previsto dal proprietario |
 | Stato del movimento (velocità, a terra, ricariche, arrampicata), punto di partenza | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
-| Tasti e direzione della telecamera | `GhostInput<ComandoGiocatore>` | client proprietario |
-| Colore, telecamera | solo in locale | ogni PC per sé |
+| Tasti, direzione della telecamera, bersaglio scelto | `GhostInput<ComandoGiocatore>` | client proprietario |
+| Bersaglio confermato | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
+| Colore, telecamera, segnale a terra | solo in locale | ogni PC per sé |
 
 ## Regole da non dimenticare
 

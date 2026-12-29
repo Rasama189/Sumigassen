@@ -27,6 +27,7 @@ namespace Sumi.Rete
         // è quello che la rete riporta indietro quando il client si corregge.
         GhostField<StatoMovimento> stato;
         GhostField<Vector3> partenza;
+        GhostField<int> bersaglio;
 
         CharacterController controller;
         InputAction muovi, salta, scatta;
@@ -36,6 +37,12 @@ namespace Sumi.Rete
 
         /// <summary>Direzione della telecamera su questo PC. La imposta chi gestisce la telecamera.</summary>
         public float AngoloVista { get; set; }
+
+        /// <summary>L'avversario scelto su questo PC. Lo imposta chi gestisce l'aggancio.</summary>
+        public int BersaglioScelto { get; set; }
+
+        /// <summary>L'avversario agganciato secondo il server: è quello che conta per colpi e spell.</summary>
+        public int Bersaglio => bersaglio.Value;
 
         /// <summary>Ricariche e velocità, in sola lettura: le usa l'interfaccia.</summary>
         public StatoMovimento Stato => stato.Value;
@@ -71,6 +78,7 @@ namespace Sumi.Rete
             nuovo.muovi = muovi.ReadValue<Vector2>();
             nuovo.vista = AngoloVista;
             nuovo.siAggrappa = salta.IsPressed();
+            nuovo.bersaglio = BersaglioScelto;
             if (salta.WasPressedThisFrame()) nuovo.salta.Set();
             if (scatta.WasPressedThisFrame()) nuovo.scatta.Set();
             comando.Capture(nuovo);
@@ -118,6 +126,7 @@ namespace Sumi.Rete
                 s.velocita = Vector3.zero;
             }
             stato.Value = s;
+            bersaglio.Value = c.bersaglio;
         }
 
         // Cerca all'altezza dei piedi, così la presa dura finché non si è superato il bordo.

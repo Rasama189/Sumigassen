@@ -18,9 +18,27 @@ namespace Sumi.Aspetto
         [SerializeField] float angoloMinimo = -30f;
         [SerializeField] float angoloMassimo = 60f;
 
+        [Header("Con un avversario agganciato")]
+        [Tooltip("Secondi senza muovere il mouse prima che la telecamera torni sull'avversario")]
+        [SerializeField] float attesaRitorno = 0.5f;
+        [Tooltip("Più è basso, più in fretta ci torna")]
+        [SerializeField] float tempoRitorno = 0.18f;
+
+        const float VerticaleDiBase = 12f;
+
         InputAction guarda;
         MovimentoInRete seguito;
-        float verticale = 12f;
+        Transform inquadrato;
+        float verticale = VerticaleDiBase;
+        float ultimoMouse = float.NegativeInfinity;
+        float velocitaOrizzontale, velocitaVerticale;
+
+        /// <summary>Tiene d'occhio un avversario. Con null la telecamera torna libera.</summary>
+        public void Inquadra(Transform avversario)
+        {
+            if (avversario != inquadrato) ultimoMouse = float.NegativeInfinity;
+            inquadrato = avversario;
+        }
 
         void Awake() => guarda = InputSystem.actions.FindAction("Player/Look", true);
         void OnEnable() => guarda.Enable();
@@ -38,7 +56,24 @@ namespace Sumi.Aspetto
             Vector2 mouse = guarda.ReadValue<Vector2>() * sensibilita;
             seguito.AngoloVista = Mathf.Repeat(seguito.AngoloVista + mouse.x, 360f);
             verticale = Mathf.Clamp(verticale - mouse.y, angoloMinimo, angoloMassimo);
+
+            // Il mouse comanda sempre: serve a puntare le spell. L'inquadratura torna da sola quando sta fermo.
+            if (mouse.sqrMagnitude > 0.0001f) ultimoMouse = Time.unscaledTime;
+            else if (inquadrato != null && Time.unscaledTime - ultimoMouse > attesaRitorno) TornaSullAvversario();
+
             transform.rotation = Quaternion.Euler(verticale, seguito.AngoloVista, 0f);
+        }
+
+        void TornaSullAvversario()
+        {
+            Vector3 verso = inquadrato.position - seguito.transform.position;
+            float distanza = new Vector2(verso.x, verso.z).magnitude;
+            if (distanza < 0.5f) return;
+
+            float orizzontale = Mathf.Atan2(verso.x, verso.z) * Mathf.Rad2Deg;
+            float alzo = Mathf.Atan2(verso.y, distanza) * Mathf.Rad2Deg;
+            seguito.AngoloVista = Mathf.Repeat(Mathf.SmoothDampAngle(seguito.AngoloVista, orizzontale, ref velocitaOrizzontale, tempoRitorno), 360f);
+            verticale = Mathf.SmoothDamp(verticale, Mathf.Clamp(VerticaleDiBase - alzo * 0.6f, angoloMinimo, angoloMassimo), ref velocitaVerticale, tempoRitorno);
         }
 
         // Dopo che la rete ha spostato il personaggio, prima che Cinemachine sposti la telecamera.

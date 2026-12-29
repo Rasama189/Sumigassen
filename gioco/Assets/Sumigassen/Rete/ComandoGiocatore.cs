@@ -18,5 +18,8 @@ namespace Sumi.Rete
 
         /// <summary>Il tasto del salto è tenuto premuto: serve ad arrampicarsi.</summary>
         public bool siAggrappa;
+
+        /// <summary>Numero di rete dell'avversario agganciato, zero se non c'è.</summary>
+        public int bersaglio;
     }
 }
