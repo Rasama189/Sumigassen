@@ -1,0 +1,14 @@
+{
+    "name": "Sumi.Rete",
+    "rootNamespace": "Sumi.Rete",
+    "references": [
+        "Sumi.Regole",
+        "Unity.NetCode",
+        "Unity.Entities",
+        "Unity.Collections",
+        "Unity.Burst",
+        "Unity.Mathematics",
+        "Unity.Networking.Transport",
+        "Unity.InputSystem"
+    ]
+}

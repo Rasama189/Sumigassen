@@ -2,7 +2,9 @@
     "name": "Sumi.Aspetto",
     "rootNamespace": "Sumi.Aspetto",
     "references": [
-        "Sumi.Regole",
+        "Sumi.Rete",
+        "Unity.NetCode",
+        "Unity.Entities",
         "Unity.InputSystem"
     ]
 }
