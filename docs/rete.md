@@ -14,9 +14,13 @@ Versioni: Unity 6000.7.1f1, `com.unity.netcode` 7.2.0, `com.unity.multiplayer.pl
 | Dato | Dove | Chi lo scrive |
 | --- | --- | --- |
 | Posizione e rotazione | trasformazione del GhostObject | server, previsto dal proprietario |
-| Stato del movimento (velocità, a terra, ricariche, arrampicata), punto di partenza | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
+| Azione in corso, risorsa, ricariche, difesa | `GhostField<StatoAzione>` | server, previsto dal proprietario |
+| Vita, scudi, controlli, stagger, minaccia in arrivo | `GhostField<StatoCombattente>` | solo server |
+| Proiettili, pozze, muri, scoppi | oggetti `EntitaInRete` | solo server |
+| Fase, tempo e vincitore | `IncontroInRete` | solo server |
+| Stato del movimento (velocità, a terra, ricariche, arrampicata), punto di partenza | `GhostField` in `PersonaggioInRete` | server, previsto dal proprietario |
 | Tasti, direzione della telecamera, bersaglio scelto | `GhostInput<ComandoGiocatore>` | client proprietario |
-| Bersaglio confermato | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
+| Bersaglio confermato | `GhostField` in `PersonaggioInRete` | server, previsto dal proprietario |
 | Colore, telecamera, segnale a terra | solo in locale | ogni PC per sé |
 
 ## Regole da non dimenticare
@@ -25,3 +29,4 @@ Versioni: Unity 6000.7.1f1, `com.unity.netcode` 7.2.0, `com.unity.multiplayer.pl
 - In `PredictionUpdate` il codice è lo stesso su server e client. Suoni ed effetti vanno protetti con `Netcode.Time.IsFirstTimeFullyPredictingTick`.
 - Ogni `GhostBehaviour` sta in un file con il suo stesso nome.
 - Soluzione di riserva, se questa non regge: FishNet, da decidere prima di costruire le spell.
+- Gli oggetti di rete si creano dentro `PredictionUpdate`, mai a fine fotogramma: altrimenti possono comparire nell'origine con scala zero.

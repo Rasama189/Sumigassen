@@ -5,10 +5,10 @@
 .grassetto { -unity-font-style: bold; }
 
 .barra { flex-direction: row; justify-content: space-between; align-items: center; }
-.barra-testo { color: white; -unity-font-style: bold; font-size: 22px; margin: 0 12px; padding: 0; -unity-text-outline-width: 1.5px; -unity-text-outline-color: #15161C; }
+.barra-testo { color: white; -unity-font-style: bold; font-size: 22px; margin: 0 12px; padding: 0; text-shadow: 0 0 3px #15161C; }
 .vita { height: 38px; }
 .risorsa { height: 22px; margin-top: 6px; }
-.risorsa .barra-testo { font-size: 16px; -unity-text-outline-width: 1px; }
+.risorsa .barra-testo { font-size: 17px; }
 .stagger { height: 14px; flex-grow: 1; margin-left: 4px; }
 
 .alto { position: absolute; left: 0; right: 0; top: 28px; align-items: center; }
@@ -37,7 +37,7 @@
 .slot-costo { position: absolute; right: 7px; bottom: 3px; font-size: 16px; -unity-font-style: bold; margin: 0; padding: 0; }
 .slot-costo.manca { color: #D3222F; }
 .grande .slot-costo { right: 44px; bottom: 6px; }
-.slot-secondi { color: white; font-size: 32px; -unity-font-style: bold; -unity-text-outline-width: 2px; -unity-text-outline-color: #15161C; margin: 0; padding: 0; }
+.slot-secondi { color: white; font-size: 34px; -unity-font-style: bold; text-shadow: 0 0 4px #15161C; margin: 0; padding: 0; }
 .piccolo .slot-secondi { font-size: 21px; }
 .distacco { width: 18px; }
 
@@ -45,10 +45,10 @@
 .segnale-tasto { position: absolute; top: 134px; width: 60px; color: white; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-center; margin: 0; padding: 0; }
 .segnale-nome { position: absolute; top: 230px; left: -40px; right: -40px; -unity-text-align: middle-center; font-size: 21px; -unity-font-style: bold; background-color: #FBFAF5; padding: 2px 10px; margin: 0; align-self: center; }
 
-.grido { position: absolute; left: 0; right: 0; top: 330px; -unity-text-align: middle-center; font-size: 44px; -unity-font-style: bold; color: #15161C; -unity-text-outline-width: 5px; -unity-text-outline-color: #FBFAF5; }
-.annuncio { position: absolute; left: 0; right: 0; top: 380px; -unity-text-align: middle-center; font-size: 130px; -unity-font-style: bold; color: #D3222F; -unity-text-outline-width: 9px; -unity-text-outline-color: #FBFAF5; }
-.numero { position: absolute; font-size: 36px; -unity-font-style: bold; -unity-text-outline-width: 4px; -unity-text-outline-color: #FBFAF5; margin: 0; padding: 0; }
+.grido { position: absolute; left: 0; right: 0; top: 320px; -unity-text-align: middle-center; font-size: 48px; -unity-font-style: bold; color: #15161C; text-shadow: 0 0 6px #FBFAF5; -unity-text-outline-width: 0.6px; -unity-text-outline-color: #FBFAF5; }
+.annuncio { position: absolute; left: 0; right: 0; top: 380px; -unity-text-align: middle-center; font-size: 140px; -unity-font-style: bold; color: #D3222F; text-shadow: 0 0 10px #FBFAF5; -unity-text-outline-width: 1.5px; -unity-text-outline-color: #FBFAF5; }
+.numero { position: absolute; font-size: 36px; -unity-font-style: bold; text-shadow: 0 0 5px #FBFAF5; -unity-text-outline-width: 0.5px; -unity-text-outline-color: #FBFAF5; margin: 0; padding: 0; }
 .mirino { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; border-width: 2px; border-color: #15161C; background-color: #FBFAF5; }
 .aiuto { position: absolute; left: 60px; bottom: 40px; font-size: 17px; white-space: normal; padding: 14px 20px; }
 .aiuto Label { margin: 0; padding: 1px 0; }
-.barra-testo.scuro { color: #15161C; -unity-text-outline-width: 0; }
+.barra-testo.scuro { color: #15161C; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
