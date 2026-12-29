@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Sumigassen, anteprima GUI</title>
+<meta name="claude:search" content="Prototipo cliccabile e documento di design dell'interfaccia di Sumigassen, un gioco PvP a torneo in stile anime e inchiostro. Si passa tra studio, scelta della sottoclasse, duello, squadra, 8 contro 8, tabellone, risultati e opzioni, e si provano parata, schivata, ricariche e combo. HUD, mockup, game UI, wireframe.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;600;700;800&family=Yusei+Magic&display=swap">
+<link rel="stylesheet" href="stile.css"></head><body>
+<header class="fascia testa"><h1>Sumigassen, anteprima della GUI</h1>
+<p>Prototipo da provare: scegli una schermata, oppure usa i pulsanti dentro il gioco. Nel duello funzionano anche i tasti veri, dopo un clic sullo schermo.</p></header>
+<main>
+<section class="fascia prova" aria-label="Prototipo">
+<nav class="linguette" id="linguette" aria-label="Schermate"></nav>
+<div class="tavolo"><div id="schermo" tabindex="0" aria-label="Schermo di gioco"></div></div>
+<div class="comandi" id="comandi"></div>
+<div class="nota" id="nota"></div>
+</section>
+
+<section class="fascia nero"><h2>Cinque regole decidono cosa sta dove</h2>
+<ol>
+<li><b>Il centro è per l’azione.</b> Accanto al personaggio compaiono solo segnali a cui rispondere subito: difesa a sinistra, combo a destra. Tutto il resto sta ai bordi.</li>
+<li><b>Una cosa urgente alla volta.</b> L’ordine è difesa, combo, ultimate pronta, avvisi. Il segnale di difesa non viene mai coperto.</li>
+<li><b>Il colore non basta mai da solo.</b> Difesa e combo differiscono anche per forma, posizione e suono; gli elementi hanno sempre la loro icona.</li>
+<li><b>La carta incornicia, l’inchiostro informa.</b> Le cornici sono strappate e disegnate, ma numeri e tasti usano un carattere pulito.</li>
+<li><b>Tutto si può spegnere.</b> Ogni informazione sull’avversario è visibile di base e ha il suo interruttore nelle opzioni.</li>
+</ol></section>
+
+<section class="fascia"><h2>Difesa e combo non si possono confondere</h2>
+<div class="confronto">
+<div><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="52" fill="#15161c"/><circle r="52" fill="none" stroke="#ff2b8a" stroke-width="9" stroke-dasharray="230 400" transform="rotate(-90)"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M-30-18l14-6 14 6v14q0 14-14 20-14-6-14-20z"/><path d="M8 14q14 2 22-12M22-2l9 3-2 9M12-16h12M8-6h8"/></g></svg>
+<h3>Difesa: cerchio magenta</h3><p>L’anello si chiude in 0,4 secondi, 0,3 contro un’ultimate. La punta indica da dove arriva il colpo. L’ultimo decimo di secondo diventa bianco: è la parata perfetta. Suono secco e acuto.</p></div>
+<div><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-54-26h108l-10 52h-108z" fill="#15161c" stroke="#ffb700" stroke-width="7"/><text x="-2" y="13" fill="#ffb700" text-anchor="middle" font-family="M PLUS 1,sans-serif" font-weight="800" font-size="36">2</text></svg>
+<h3>Combo: striscia oro</h3><p>Mostra il nome della combo e il tasto da premere, e si consuma in 2 secondi. Si accendono anche il tasto giusto nella barra e il contorno del bersaglio. Suono grave e lungo.</p></div>
+</div></section>
+
+<section class="fascia campo"><h2>Ogni spell dice da sola se è pronta</h2><div class="stati" id="stati"></div></section>
+
+<section><div class="fascia" style="padding-bottom:20px"><h2>Carta, inchiostro e sei elementi</h2><p>Il magenta è riservato alla difesa, l’oro alla combo e il rosso sigillo all’avversario e ai danni. Per questo la Luce usa un avorio caldo e non il giallo.</p></div>
+<div class="colori" id="colori"></div>
+<div class="fascia due" style="padding-top:32px"><div style="margin:0"><h3 style="font-size:34px">Yusei Magic</h3><p>Titoli, nomi delle spell e scritte d’effetto. Sembra un pennarello, ha le accentate italiane ed è gratuito su Google Fonts.</p></div><div style="margin:0"><h3 style="font:800 34px/1.1 var(--testo)">M PLUS 1 · 0123456789</h3><p>Numeri, tasti e testi. Le cifre hanno tutte la stessa larghezza, quindi timer e barre non tremano.</p></div></div></section>
+
+<section class="fascia campo"><h2>Tasti di partenza</h2><div class="scroll"><table><thead><tr><th>Azione</th><th>Tasto</th><th>Dove si vede</th></tr></thead><tbody id="tasti"></tbody></table></div></section>
+
+<section class="fascia"><div class="due"><div><h2>Decise da te</h2><ul>
+<li>Stile inchiostro e carta, con testi leggibili.</li><li>Le tue barre in basso, l’avversario in alto al centro.</li><li>Tutto visibile sull’avversario, con un interruttore per ogni voce.</li><li>Minimappa in ogni modalità.</li><li>Studio a tutto schermo con menu leggero.</li><li>Mouse e tastiera al lancio, controller più avanti. Testi in italiano e inglese.</li></ul></div>
+<div><h2>Proposte mie da confermare</h2><ul>
+<li><b>V</b> per la richiesta di combo, che nel documento non ha un tasto.</li><li>Difesa magenta, combo oro, avversario rosso sigillo.</li><li>La vita è inchiostro nero e diventa rossa sotto il 30%.</li><li>Nel duello singolo, fuori dal torneo, si scelgono 6 spell e un’ultimate tra tutte e dodici. Così ogni spell è usabile anche senza turni.</li><li>Nell’8v8 i compagni mostrano solo elemento e vita.</li></ul></div></div></section>
+
+<section class="fascia nero"><h2>Punti del documento da completare</h2><ul>
+<li><b>Colpi istantanei.</b> Scarica è istantanea, ma la finestra di difesa dura 0,4 secondi. Serve una regola: ogni spell colpisce almeno 0,4 secondi dopo il suo avviso.</li>
+<li><b>Costi mancanti.</b> La tabella dei numeri copre attacchi, controlli e ultimate. Per difese, cure, terreni, evocazioni e potenziamenti mancano costo e ricarica: nel prototipo sono valori d’esempio.</li>
+<li><b>Salto e arrampicata sullo stesso tasto.</b> Va deciso quale vince vicino a un muro. Proposta: Spazio salta, tenuto premuto contro una parete arrampica.</li>
+<li><b>Minimappa e invisibilità.</b> La Coltre di fumo nasconde tutti anche lì. Lo stesso dovrebbe valere per Dissolvenza e Velo iridato.</li>
+<li><b>Posti vuoti nel torneo.</b> Da aggiungere la tua scelta: bot dichiarati, che danno meno punti.</li></ul></section>
+
+<section class="fascia"><h2>Misure per rifarla in Unity</h2><div class="due"><div><p>Lo schermo di riferimento è 1920 × 1080. L’interfaccia si ingrandisce insieme alla finestra, e nelle opzioni si regola tra 80% e 120%.</p><ul><li>Spell normali: 80 × 80 px, con 8 px di distanza.</li><li>Ultimate: 108 px. Movimento e schivata: 52 px.</li><li>Vita: 520 × 38 px. Risorsa: 520 × 22 px.</li><li>Segnale di difesa: 220 px di diametro.</li></ul></div><div><p>Ogni elemento della GUI legge lo stato del match e non lo modifica mai. Così lo stesso HUD serve per 1v1, squadra, 8v8 e modalità osservatore.</p><p>I tasti disegnati si leggono dalla configurazione, quindi il controller cambierà solo le etichette. I testi stanno in tabelle separate per lingua.</p></div></div>
+<p class="piede">Classi, spell, talenti e medaglie vengono dal documento di design, revisione 83. Nomi dei giocatori, punteggi, prezzi e livelli dei crediti sono d’esempio.</p></section>
+</main>
+<script src="dati.js"></script><script src="app.js"></script></body></html>

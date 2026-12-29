@@ -1,0 +1,33 @@
+# Unity: cartelle che l'editor ricrea da solo
+/gioco/[Ll]ibrary/
+/gioco/[Tt]emp/
+/gioco/[Oo]bj/
+/gioco/[Bb]uild/
+/gioco/[Bb]uilds/
+/gioco/[Ll]ogs/
+/gioco/[Uu]ser[Ss]ettings/
+/gioco/[Mm]emoryCaptures/
+/gioco/[Rr]ecordings/
+
+# File generati per VS Code e Visual Studio
+.vs/
+/gioco/.vscode/
+/gioco/*.csproj
+/gioco/*.sln
+/gioco/*.slnx
+/gioco/*.user
+*.pidb
+*.booproj
+
+# Pacchetti compilati e registri
+*.apk
+*.aab
+*.unitypackage
+sysinfo.txt
+crashlytics-build.properties
+
+# Impostazioni locali e segreti
+.claude/settings.local.json
+.env
+.DS_Store
+Thumbs.db

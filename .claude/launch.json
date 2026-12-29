@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"gui","runtimeExecutable":"npx","runtimeArgs":["-y","http-server","docs/gui","-p","5178","-c-1"],"port":5178}]}
