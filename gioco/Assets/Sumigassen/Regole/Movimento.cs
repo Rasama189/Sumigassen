@@ -70,6 +70,16 @@ namespace Sumi.Regole
         /// <summary>Il tasto del salto è tenuto premuto.</summary>
         public bool siAggrappa;
         public bool pareteDavanti;
+
+        /// <summary>Frazione di velocità persa. Negativa se si corre di più.</summary>
+        public float rallentamento;
+        /// <summary>Sul ghiaccio: si parte e ci si ferma con fatica.</summary>
+        public bool scivola;
+        /// <summary>Spinta di un colpo o della schivata, in metri al secondo. Prende il posto della corsa.</summary>
+        public Vector3 spinta;
+        public bool spinto;
+        /// <summary>L'attacco base può fare un passo verso l'avversario.</summary>
+        public bool avvicina;
     }
 
     /// <summary>
@@ -78,7 +88,6 @@ namespace Sumi.Regole
     /// </summary>
     public static class Movimento
     {
-        public const int IstantiAlSecondo = 60;
         const float SpintaATerra = -2f;
 
         /// <summary>Trasforma il comando (W A S D) in una direzione nel mondo, rispetto a dove guarda la telecamera.</summary>
@@ -106,12 +115,21 @@ namespace Sumi.Regole
         {
             if (r.scatta && istante >= stato.scattoPronto) return Scatta(ref stato, r, p, istante);
 
+            if (r.spinto)
+            {
+                if (stato.inArrampicata) FinisciArrampicata(ref stato, p, istante);
+                stato.velocita = r.spinta.y != 0f ? r.spinta : new Vector3(r.spinta.x, stato.aTerra ? SpintaATerra : stato.velocita.y - p.gravita * tempo, r.spinta.z);
+                return stato.velocita * tempo;
+            }
+
+            p.velocita *= Mathf.Clamp(1f - r.rallentamento, 0.1f, 1.6f);
+            if (r.scivola) p.accelerazione *= 0.2f;
             stato.velocita = Passo(stato.velocita, r.direzione, stato.aTerra, p, tempo);
 
             if (r.salta && stato.aTerra && istante >= stato.saltoPronto)
             {
                 stato.velocita.y = Mathf.Sqrt(2f * p.gravita * p.altezzaSalto);
-                stato.saltoPronto = istante + Istanti(p.ricaricaSalto);
+                stato.saltoPronto = istante + Tempo.Istanti(p.ricaricaSalto);
             }
 
             Arrampica(ref stato, r, p, istante);
@@ -122,7 +140,7 @@ namespace Sumi.Regole
         {
             Vector3 verso = r.direzione.sqrMagnitude > 0.01f ? r.direzione.normalized : r.fronte;
             if (stato.inArrampicata) FinisciArrampicata(ref stato, p, istante);
-            stato.scattoPronto = istante + Istanti(p.ricaricaScatto);
+            stato.scattoPronto = istante + Tempo.Istanti(p.ricaricaScatto);
 
             // La caduta si azzera: chi è finito oltre il bordo può salvarsi con uno scatto.
             stato.velocita = r.direzione * p.velocita;
@@ -143,7 +161,7 @@ namespace Sumi.Regole
             else if (!stato.inArrampicata && aggrappato && istante >= stato.arrampicataPronta && stato.velocita.y < p.velocitaArrampicata)
             {
                 stato.inArrampicata = true;
-                stato.fineArrampicata = istante + Istanti(p.durataArrampicata);
+                stato.fineArrampicata = istante + Tempo.Istanti(p.durataArrampicata);
             }
 
             if (stato.inArrampicata) stato.velocita.y = p.velocitaArrampicata;
@@ -152,9 +170,7 @@ namespace Sumi.Regole
         static void FinisciArrampicata(ref StatoMovimento stato, ParametriMovimento p, uint istante)
         {
             stato.inArrampicata = false;
-            stato.arrampicataPronta = istante + Istanti(p.ricaricaArrampicata);
+            stato.arrampicataPronta = istante + Tempo.Istanti(p.ricaricaArrampicata);
         }
-
-        static uint Istanti(float secondi) => (uint)Mathf.RoundToInt(secondi * IstantiAlSecondo);
     }
 }

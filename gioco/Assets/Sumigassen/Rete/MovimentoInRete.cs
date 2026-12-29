@@ -53,8 +53,8 @@ namespace Sumi.Rete
         public override void OnGhostSpawn()
         {
             int istanti = Netcode.ClientServerTickRate.SimulationTickRate;
-            if (istanti != Movimento.IstantiAlSecondo)
-                Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Movimento.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
+            if (istanti != Tempo.IstantiAlSecondo)
+                Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Tempo.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
         }
 
         public override void OnGhostDespawn()

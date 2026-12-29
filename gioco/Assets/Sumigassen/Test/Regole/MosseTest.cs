@@ -19,7 +19,7 @@ namespace Sumi.Regole.Test
             istante = 1000;
         }
 
-        static uint Istanti(float secondi) => (uint)Mathf.RoundToInt(secondi * Movimento.IstantiAlSecondo);
+        static uint Istanti(float secondi) => (uint)Mathf.RoundToInt(secondi * Tempo.IstantiAlSecondo);
 
         // Pavimento a quota zero, nient'altro attorno.
         void Avanza(RichiestaMovimento r, int volte = 1)
