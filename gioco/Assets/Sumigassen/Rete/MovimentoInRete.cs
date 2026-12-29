@@ -15,6 +15,7 @@ namespace Sumi.Rete
     public partial class MovimentoInRete : GhostBehaviour
     {
         const float QuotaDiCaduta = -10f;
+        const float PortataParete = 0.25f;
 
         [SerializeField] ParametriMovimento parametri = ParametriMovimento.Base;
         [Tooltip("Gradi al secondo")]
@@ -24,12 +25,11 @@ namespace Sumi.Rete
 
         // Tutto ciò che serve a ricalcolare un istante passato deve stare in un GhostField:
         // è quello che la rete riporta indietro quando il client si corregge.
-        GhostField<Vector3> velocita;
-        GhostField<bool> aTerra;
+        GhostField<StatoMovimento> stato;
         GhostField<Vector3> partenza;
 
         CharacterController controller;
-        InputAction muovi;
+        InputAction muovi, salta, scatta;
 
         /// <summary>Il personaggio comandato da questo PC, se c'è.</summary>
         public static MovimentoInRete Locale { get; private set; }
@@ -37,8 +37,18 @@ namespace Sumi.Rete
         /// <summary>Direzione della telecamera su questo PC. La imposta chi gestisce la telecamera.</summary>
         public float AngoloVista { get; set; }
 
+        /// <summary>Ricariche e velocità, in sola lettura: le usa l'interfaccia.</summary>
+        public StatoMovimento Stato => stato.Value;
+
         /// <summary>Il server decide dove il personaggio nasce e dove torna dopo una caduta.</summary>
         public void ImpostaPartenza(Vector3 posizione) => partenza.Value = posizione;
+
+        public override void OnGhostSpawn()
+        {
+            int istanti = Netcode.ClientServerTickRate.SimulationTickRate;
+            if (istanti != Movimento.IstantiAlSecondo)
+                Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Movimento.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
+        }
 
         public override void OnGhostDespawn()
         {
@@ -52,14 +62,25 @@ namespace Sumi.Rete
             {
                 Locale = this;
                 AngoloVista = transform.eulerAngles.y;
+                muovi = Azione("Player/Move");
+                salta = Azione("Player/Jump");
+                scatta = Azione("Player/Sprint");
             }
-            muovi ??= InputSystem.actions.FindAction("Player/Move", true);
-            if (!muovi.enabled) muovi.Enable();
 
             ComandoGiocatore nuovo = comando.PrepareToCapture();
             nuovo.muovi = muovi.ReadValue<Vector2>();
             nuovo.vista = AngoloVista;
+            nuovo.siAggrappa = salta.IsPressed();
+            if (salta.WasPressedThisFrame()) nuovo.salta.Set();
+            if (scatta.WasPressedThisFrame()) nuovo.scatta.Set();
             comando.Capture(nuovo);
+        }
+
+        static InputAction Azione(string nome)
+        {
+            InputAction azione = InputSystem.actions.FindAction(nome, true);
+            azione.Enable();
+            return azione;
         }
 
         // Gira sul server e sul client che prevede, anche più volte per lo stesso istante.
@@ -73,8 +94,20 @@ namespace Sumi.Rete
             Physics.SyncTransforms();
 
             Vector3 direzione = Movimento.Direzione(c.muovi, c.vista);
-            velocita.Value = Movimento.Passo(velocita.Value, direzione, aTerra.Value, parametri, tempo);
-            aTerra.Value = (controller.Move(velocita.Value * tempo) & CollisionFlags.Below) != 0;
+            Vector3 fronte = transform.forward;
+            var richiesta = new RichiestaMovimento
+            {
+                direzione = direzione,
+                fronte = fronte,
+                scatta = c.scatta.IsSet,
+                salta = c.salta.IsSet,
+                siAggrappa = c.siAggrappa,
+                pareteDavanti = c.siAggrappa && PareteDavanti(direzione.sqrMagnitude > 0.01f ? direzione.normalized : fronte)
+            };
+
+            StatoMovimento s = stato.Value;
+            Vector3 spostamento = Movimento.Avanza(ref s, richiesta, parametri, Netcode.Tick.TickIndexForValidTick, tempo);
+            s.aTerra = (controller.Move(spostamento) & CollisionFlags.Below) != 0;
 
             if (direzione.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direzione), velocitaRotazione * tempo);
@@ -82,8 +115,20 @@ namespace Sumi.Rete
             if (transform.position.y < QuotaDiCaduta)
             {
                 transform.position = partenza.Value;
-                velocita.Value = Vector3.zero;
+                s.velocita = Vector3.zero;
             }
+            stato.Value = s;
+        }
+
+        // Cerca all'altezza dei piedi, così la presa dura finché non si è superato il bordo.
+        bool PareteDavanti(Vector3 verso)
+        {
+            float raggio = controller.radius * 0.8f;
+            Vector3 piedi = transform.position + Vector3.up * (raggio + 0.05f);
+            float distanza = controller.radius - raggio + controller.skinWidth + PortataParete;
+            return Physics.SphereCast(piedi, raggio, verso, out RaycastHit urto, distanza, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && Mathf.Abs(urto.normal.y) < 0.3f
+                && urto.collider is not CharacterController;
         }
     }
 }

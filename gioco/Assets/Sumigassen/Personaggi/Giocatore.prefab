@@ -217,6 +217,14 @@ MonoBehaviour:
     velocita: 6
     accelerazione: 50
     gravita: 25
+    distanzaScatto: 5
+    ricaricaScatto: 5
+    altezzaSalto: 3
+    ricaricaSalto: 3
+    velocitaArrampicata: 4
+    durataArrampicata: 1.2
+    ricaricaArrampicata: 6
+    spintaInCima: 4
   velocitaRotazione: 900
 --- !u!114 &3096887012645495017
 MonoBehaviour:

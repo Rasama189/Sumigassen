@@ -14,7 +14,7 @@ Versioni: Unity 6000.7.1f1, `com.unity.netcode` 7.2.0, `com.unity.multiplayer.pl
 | Dato | Dove | Chi lo scrive |
 | --- | --- | --- |
 | Posizione e rotazione | trasformazione del GhostObject | server, previsto dal proprietario |
-| Velocità, a terra, punto di partenza | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
+| Stato del movimento (velocità, a terra, ricariche, arrampicata), punto di partenza | `GhostField` in `MovimentoInRete` | server, previsto dal proprietario |
 | Tasti e direzione della telecamera | `GhostInput<ComandoGiocatore>` | client proprietario |
 | Colore, telecamera | solo in locale | ogni PC per sé |
 

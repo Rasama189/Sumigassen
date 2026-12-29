@@ -11,5 +11,12 @@ namespace Sumi.Rete
 
         /// <summary>Direzione in cui guarda la telecamera, in gradi.</summary>
         public float vista;
+
+        // Una pressione dura un solo fotogramma: InputEvent garantisce che arrivi a un istante, e a uno soltanto.
+        public InputEvent scatta;
+        public InputEvent salta;
+
+        /// <summary>Il tasto del salto è tenuto premuto: serve ad arrampicarsi.</summary>
+        public bool siAggrappa;
     }
 }

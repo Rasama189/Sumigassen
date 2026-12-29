@@ -7,6 +7,7 @@ namespace Sumi.Regole
     [Serializable]
     public struct ParametriMovimento
     {
+        [Header("Corsa")]
         [Tooltip("Velocità massima, in metri al secondo")]
         public float velocita;
         [Tooltip("Quanto in fretta si raggiunge la velocità e ci si ferma")]
@@ -14,7 +15,61 @@ namespace Sumi.Regole
         [Tooltip("Spinta verso il basso, in metri al secondo quadrato")]
         public float gravita;
 
-        public static ParametriMovimento Base => new ParametriMovimento { velocita = 6f, accelerazione = 50f, gravita = 25f };
+        [Header("Scatto")]
+        [Tooltip("Metri percorsi in un istante")]
+        public float distanzaScatto;
+        [Tooltip("Secondi prima di poterlo rifare")]
+        public float ricaricaScatto;
+
+        [Header("Grande salto")]
+        [Tooltip("Altezza massima, in metri")]
+        public float altezzaSalto;
+        [Tooltip("Secondi prima di poterlo rifare")]
+        public float ricaricaSalto;
+
+        [Header("Arrampicata")]
+        [Tooltip("Metri al secondo verso l'alto")]
+        public float velocitaArrampicata;
+        [Tooltip("Secondi al massimo su una parete")]
+        public float durataArrampicata;
+        [Tooltip("Secondi prima di poterla rifare, da quando finisce")]
+        public float ricaricaArrampicata;
+        [Tooltip("Spinta verso l'alto quando si arriva in cima, per superare il bordo")]
+        public float spintaInCima;
+
+        public static ParametriMovimento Base => new ParametriMovimento
+        {
+            velocita = 6f, accelerazione = 50f, gravita = 25f,
+            distanzaScatto = 5f, ricaricaScatto = 5f,
+            altezzaSalto = 3f, ricaricaSalto = 3f,
+            velocitaArrampicata = 4f, durataArrampicata = 1.2f, ricaricaArrampicata = 6f, spintaInCima = 4f
+        };
+    }
+
+    /// <summary>Tutto ciò che il movimento ricorda da un istante all'altro. Gli istanti sono contati a 60 al secondo.</summary>
+    [Serializable]
+    public struct StatoMovimento
+    {
+        public Vector3 velocita;
+        public bool aTerra;
+        public bool inArrampicata;
+        public uint fineArrampicata;
+        public uint scattoPronto;
+        public uint saltoPronto;
+        public uint arrampicataPronta;
+    }
+
+    /// <summary>Cosa vuole fare il giocatore in questo istante e cosa ha attorno.</summary>
+    public struct RichiestaMovimento
+    {
+        public Vector3 direzione;
+        /// <summary>Dove è girato il personaggio: lo scatto va qui se non si preme nessuna direzione.</summary>
+        public Vector3 fronte;
+        public bool scatta;
+        public bool salta;
+        /// <summary>Il tasto del salto è tenuto premuto.</summary>
+        public bool siAggrappa;
+        public bool pareteDavanti;
     }
 
     /// <summary>
@@ -23,6 +78,7 @@ namespace Sumi.Regole
     /// </summary>
     public static class Movimento
     {
+        public const int IstantiAlSecondo = 60;
         const float SpintaATerra = -2f;
 
         /// <summary>Trasforma il comando (W A S D) in una direzione nel mondo, rispetto a dove guarda la telecamera.</summary>
@@ -33,7 +89,7 @@ namespace Sumi.Regole
             return Quaternion.Euler(0f, angoloVista, 0f) * new Vector3(comando.x, 0f, comando.y);
         }
 
-        /// <summary>Calcola la nuova velocità dopo un intervallo di tempo.</summary>
+        /// <summary>Calcola la nuova velocità dopo un intervallo di tempo, senza mosse speciali.</summary>
         public static Vector3 Passo(Vector3 velocita, Vector3 direzione, bool aTerra, ParametriMovimento p, float tempo)
         {
             var orizzontale = new Vector3(velocita.x, 0f, velocita.z);
@@ -44,5 +100,61 @@ namespace Sumi.Regole
 
             return new Vector3(orizzontale.x, verticale, orizzontale.z);
         }
+
+        /// <summary>Fa avanzare il movimento di un istante e restituisce lo spostamento da compiere, in metri.</summary>
+        public static Vector3 Avanza(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante, float tempo)
+        {
+            if (r.scatta && istante >= stato.scattoPronto) return Scatta(ref stato, r, p, istante);
+
+            stato.velocita = Passo(stato.velocita, r.direzione, stato.aTerra, p, tempo);
+
+            if (r.salta && stato.aTerra && istante >= stato.saltoPronto)
+            {
+                stato.velocita.y = Mathf.Sqrt(2f * p.gravita * p.altezzaSalto);
+                stato.saltoPronto = istante + Istanti(p.ricaricaSalto);
+            }
+
+            Arrampica(ref stato, r, p, istante);
+            return stato.velocita * tempo;
+        }
+
+        static Vector3 Scatta(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante)
+        {
+            Vector3 verso = r.direzione.sqrMagnitude > 0.01f ? r.direzione.normalized : r.fronte;
+            if (stato.inArrampicata) FinisciArrampicata(ref stato, p, istante);
+            stato.scattoPronto = istante + Istanti(p.ricaricaScatto);
+
+            // La caduta si azzera: chi è finito oltre il bordo può salvarsi con uno scatto.
+            stato.velocita = r.direzione * p.velocita;
+            return verso * p.distanzaScatto;
+        }
+
+        static void Arrampica(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante)
+        {
+            bool aggrappato = r.siAggrappa && r.pareteDavanti;
+
+            if (stato.inArrampicata && (!aggrappato || istante >= stato.fineArrampicata))
+            {
+                FinisciArrampicata(ref stato, p, istante);
+                bool inCima = r.siAggrappa && !r.pareteDavanti;
+                if (inCima) stato.velocita.y = p.spintaInCima;
+            }
+            // Finché il salto porta su più in fretta dell'arrampicata, si lascia fare al salto.
+            else if (!stato.inArrampicata && aggrappato && istante >= stato.arrampicataPronta && stato.velocita.y < p.velocitaArrampicata)
+            {
+                stato.inArrampicata = true;
+                stato.fineArrampicata = istante + Istanti(p.durataArrampicata);
+            }
+
+            if (stato.inArrampicata) stato.velocita.y = p.velocitaArrampicata;
+        }
+
+        static void FinisciArrampicata(ref StatoMovimento stato, ParametriMovimento p, uint istante)
+        {
+            stato.inArrampicata = false;
+            stato.arrampicataPronta = istante + Istanti(p.ricaricaArrampicata);
+        }
+
+        static uint Istanti(float secondi) => (uint)Mathf.RoundToInt(secondi * IstantiAlSecondo);
     }
 }
