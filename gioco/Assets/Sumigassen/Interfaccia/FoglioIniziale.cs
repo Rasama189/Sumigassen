@@ -28,6 +28,12 @@ namespace Sumi.Interfaccia
 
             mosse = colonna.Dentro(new VisualElement(), "menu-mosse");
             mosse.Dentro(Pezzi.Bottone("Apri una stanza per un duello", () => Vai(s => s.Crea(Modo.Duello))), "menu-bottone");
+            var squadre = mosse.Dentro(new VisualElement(), "menu-riga");
+            var due = squadre.Dentro(Pezzi.Bottone("2 contro 2", () => Vai(s => s.Crea(Modo.DueControDue))), "menu-bottone");
+            due.AddToClassList("meta");
+            var tre = squadre.Dentro(Pezzi.Bottone("3 contro 3", () => Vai(s => s.Crea(Modo.TreControTre))), "menu-bottone");
+            tre.AddToClassList("meta");
+            tre.style.marginLeft = 14;
             mosse.Dentro(Pezzi.Bottone("Apri un torneo da sedici", () => Vai(s => s.Crea(Modo.Torneo))), "menu-bottone");
             mosse.Dentro(Pezzi.Bottone("Allenati o sfida il computer", () => Vai(s => s.Ospita(Modo.Duello))), "menu-bottone");
 

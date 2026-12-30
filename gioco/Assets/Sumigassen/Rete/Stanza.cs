@@ -6,7 +6,17 @@ using UnityEngine;
 
 namespace Sumi.Rete
 {
-    public enum Modo { Duello, Torneo }
+    public enum Modo { Duello, Torneo, DueControDue, TreControTre }
+
+    public static class Modi
+    {
+        /// <summary>Quanti giocatori per squadra.</summary>
+        public static int Taglia(this Modo m) => m == Modo.DueControDue ? 2 : m == Modo.TreControTre ? 3 : 1;
+        public static bool ASquadre(this Modo m) => m.Taglia() > 1;
+        /// <summary>Il nome che usano la portineria e la riga di comando.</summary>
+        public static string Nome(this Modo m) => m switch { Modo.Torneo => "torneo", Modo.DueControDue => "squadre2", Modo.TreControTre => "squadre3", _ => "duello" };
+        public static Modo Da(string nome) => nome switch { "torneo" => Modo.Torneo, "squadre2" => Modo.DueControDue, "squadre3" => Modo.TreControTre, _ => Modo.Duello };
+    }
 
     /// <summary>
     /// Sul server: chi c'è nella stanza. Fa entrare chi si presenta, tiene il posto per 20 secondi a chi perde la connessione
@@ -15,7 +25,7 @@ namespace Sumi.Rete
     public class Stanza : MonoBehaviour
     {
         /// <summary>Va aumentata quando due copie del gioco non possono più giocare insieme.</summary>
-        public const int Versione = 4;
+        public const int Versione = 5;
         public const float SecondiPerRientrare = 20f;
         /// <summary>Il computer occupa posti con numeri che nessuna connessione può avere: -1, -2 e così via.</summary>
         public const int Computer = -1;
@@ -57,7 +67,7 @@ namespace Sumi.Rete
         /// Vero finché il posto di chi è caduto va tenuto. Nel duello dura anche per la schermata finale: se il personaggio sparisse subito,
         /// chi è rimasto non vedrebbe di aver vinto.
         /// </summary>
-        bool PostiTenuti => InGioco || Modo == Modo.Duello && incontro != null && incontro.Fase == Fase.Finito;
+        bool PostiTenuti => InGioco || Modo != Modo.Torneo && incontro != null && incontro.Fase == Fase.Finito;
 
         void OnEnable() => Netcode.OnConnectionEvent += QuandoCambiaUnaConnessione;
         void OnDisable() => Netcode.OnConnectionEvent -= QuandoCambiaUnaConnessione;
@@ -93,7 +103,7 @@ namespace Sumi.Rete
             Partecipante capo = partecipanti.Find(p => p.Umano);
             if (torneo != null && capo?.personaggio != null && torneo.Stato.capo != capo.personaggio.Numero) torneo.ImpostaCapo(capo.personaggio.Numero);
             // Chiusa la schermata finale, chi non è rientrato lascia il posto.
-            if (Modo == Modo.Duello && !PostiTenuti)
+            if (Modo != Modo.Torneo && !PostiTenuti)
                 for (int i = partecipanti.Count - 1; i >= 0; i--) if (partecipanti[i].connessione == 0) Togli(partecipanti[i]);
         }
 
@@ -119,7 +129,8 @@ namespace Sumi.Rete
             if (motivo != Rifiuto.Nessuno) { Rifiuta(connessione, motivo); return; }
 
             string nome = Ripulisci(p.nome.ToString());
-            if (Modo == Modo.Duello) Togli(partecipanti.Find(x => !x.Umano));
+            // Un giocatore vero prende il posto del computer.
+            if (Modo == Modo.Duello || Modo.ASquadre() && partecipanti.Count >= Modo.Taglia() * 2) Togli(partecipanti.Find(x => !x.Umano));
             Partecipante nuovo = Metti(numero, p.identita, nome);
             nuovo.personaggio.GetComponent<GhostObject>().OwnerNetworkId = connessione.NetworkId;
         }
@@ -129,7 +140,7 @@ namespace Sumi.Rete
             if (InGioco) return false;
             int umani = 0;
             foreach (Partecipante p in partecipanti) if (p.Umano) umani++;
-            return umani < (Modo == Modo.Torneo ? Tabellone.Partecipanti : 2);
+            return umani < (Modo == Modo.Torneo ? Tabellone.Partecipanti : Modo.Taglia() * 2);
         }
 
         // Il messaggio ha qualche secondo per arrivare, poi il collegamento si chiude: chi non entra non resta a guardare.
@@ -183,10 +194,49 @@ namespace Sumi.Rete
             if (incontro == null)
             {
                 incontro = Instantiate(prefabIncontro).GetComponent<IncontroInRete>();
-                incontro.Prepara(1, ArenaScelta, daSolo: true);
+                incontro.Prepara(1, ArenaScelta, daSolo: true, Modo.Taglia());
             }
             nuovo.personaggio = Crea(nome, 1, incontro.Partenza(posto));
+            if (Modo.ASquadre()) nuovo.personaggio.ImpostaSquadra(posto % 2 + 1, incontro.Partenza(posto));
             return nuovo;
+        }
+
+        // I posti pari sono la prima squadra, i dispari la seconda. Se di là è tutto pieno si fa cambio con un computer.
+        void CambiaSquadra(Partecipante chi)
+        {
+            if (chi == null || !Modo.ASquadre() || InGioco || incontro == null) return;
+            int altra = 1 - chi.posto % 2;
+            for (int posto = altra; posto < Modo.Taglia() * 2; posto += 2)
+            {
+                Partecipante occupa = partecipanti.Find(p => p.posto == posto);
+                if (occupa != null && occupa.Umano) continue;
+                if (occupa != null) Siedi(occupa, chi.posto);
+                Siedi(chi, posto);
+                return;
+            }
+
+            void Siedi(Partecipante p, int posto)
+            {
+                p.posto = posto;
+                p.personaggio.ImpostaSquadra(posto % 2 + 1, incontro.Partenza(posto));
+                p.personaggio.TornaAllaPartenza();
+            }
+        }
+
+        // Riempie i posti vuoti con computer dichiarati: da qui si passa alla scelta delle spell.
+        void CominciaSquadre()
+        {
+            if (!Modo.ASquadre() || InGioco) return;
+            var caso = new System.Random();
+            var nomi = new List<string>(NomiComputer);
+            for (int n = 1; partecipanti.Count < Modo.Taglia() * 2; n++)
+            {
+                int quale = caso.Next(nomi.Count);
+                Partecipante bot = Metti(-n, 0, "Bot " + nomi[quale]);
+                nomi.RemoveAt(quale);
+                bot.personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = -n };
+                bot.personaggio.Bot = new Bot(BravuraComputer + 0.15f * (float)caso.NextDouble(), caso.Next());
+            }
         }
 
         /// <summary>Dove aspetta chi non sta giocando: lontano da ogni foglio.</summary>
@@ -220,9 +270,11 @@ namespace Sumi.Rete
 
         public void Esegui(int connessione, Ordine ordine)
         {
+            if (ordine == Ordine.CambiaSquadra) { CambiaSquadra(partecipanti.Find(p => p.Umano && p.connessione == connessione)); return; }
             Partecipante capo = partecipanti.Find(p => p.Umano);
             if (capo == null || capo.connessione != connessione) return;
             if (ordine == Ordine.Computer) CambiaComputer();
+            if (ordine == Ordine.CominciaSquadre) CominciaSquadre();
             if (ordine == Ordine.CominciaTorneo && Modo == Modo.Torneo && torneo != null) CominciaTorneo();
         }
 

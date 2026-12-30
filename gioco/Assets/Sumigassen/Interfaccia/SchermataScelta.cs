@@ -30,7 +30,8 @@ namespace Sumi.Interfaccia
 
         VisualElement schermo, foglio, fascia, griglia, ultimate, corpo, scelteASinistra;
         Label nome, ruolo, conto, tempo, titoloDettagli, testoDettagli, avversario;
-        Button pronto, computer;
+        Button pronto, computer, cambiaSquadra;
+        bool inSquadra;
         readonly List<CartaSpell> carte = new();
         readonly List<(Sottoclasse chi, Button bottone)> personaggi = new();
         readonly Slot[] posti = new Slot[SetSpell.Posti];
@@ -166,7 +167,8 @@ namespace Sumi.Interfaccia
             sezioneAvversario = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "gruppi");
             Dentro(sezioneAvversario, new Label("Avversario"), "scelta-sezione");
             avversario = Dentro(sezioneAvversario, new Label(), "scelta-avversario");
-            computer = Dentro(sezioneAvversario, Bottone("", () => AvvioSessione.Attuale.Ordina(Ordine.Computer)), "piccolo-bottone");
+            computer = Dentro(sezioneAvversario, Bottone("", () => AvvioSessione.Attuale.Ordina(inSquadra ? Ordine.CominciaSquadre : Ordine.Computer)), "piccolo-bottone");
+            cambiaSquadra = Dentro(sezioneAvversario, Bottone("Passa all'altra squadra", () => AvvioSessione.Attuale.Ordina(Ordine.CambiaSquadra)), "piccolo-bottone");
         }
 
         void CostruisciTitolo()
@@ -393,6 +395,9 @@ namespace Sumi.Interfaccia
         {
             Mostra(sezioneAvversario, true);
             Mostra(gruppi, true);
+            inSquadra = incontro.ASquadre;
+            Mostra(cambiaSquadra, inSquadra);
+            if (inSquadra) { AggiornaSquadre(incontro); return; }
             PersonaggioInRete altro = null;
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p)) altro = p;
             bool colComputer = altro != null && altro.Proprietario == Stanza.Computer;
@@ -410,6 +415,32 @@ namespace Sumi.Interfaccia
             pronto.SetEnabled(scelta.Completa || aspetta);
         }
 
+        // Chi c'è e da che parte sta. Chi ha aperto la stanza decide quando i posti vuoti vanno al computer.
+        void AggiornaSquadre(IncontroInRete incontro)
+        {
+            int posti = incontro.Stato.taglia * 2, dentro = 0;
+            string noi = "", loro = "";
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                if (p.Incontro != incontro.Stato.numero) continue;
+                dentro++;
+                string riga = "\n   " + p.Nome + (p == io ? " (tu)" : p.Pronto && incontro.Fase == Fase.Scelta ? " · pronto" : "");
+                if (p.Squadra == io.Squadra) noi += riga; else loro += riga;
+            }
+            bool pieni = dentro >= posti;
+            string codice = AvvioSessione.Attuale.Codice;
+            Scrivi(avversario, $"La tua squadra:{noi}\nGli altri:{(loro.Length > 0 ? loro : " ancora nessuno")}" + (pieni || codice.Length == 0 ? "" : "\nCodice per gli amici: " + CodiceStanza.Mostra(codice)));
+            Mostra(computer, !pieni);
+            Scrivi(computer, $"Comincia: {posti - dentro} al computer");
+
+            bool conTempo = incontro.Fase == Fase.Scelta;
+            int secondi = conTempo ? Mathf.CeilToInt(Tempo.Mancano(incontro.Stato.fine, AnimaFigura.OraDi(io))) : 0;
+            Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
+            tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
+            Scrivi(pronto, aspetta ? "Cambia" : pieni ? "Pronto" : "Allenati");
+            pronto.SetEnabled(scelta.Completa || aspetta);
+        }
+
         static void Scrivi(TextElement dove, string testo)
         {
             if (dove.text != testo) dove.text = testo;
@@ -420,8 +451,8 @@ namespace Sumi.Interfaccia
             titoloDettagli.EnableInClassList("attesa", aspetta);
             if (aspetta)
             {
-                Scrivi(titoloDettagli, "Aspettiamo l'avversario");
-                Scrivi(testoDettagli, "Il duello comincia appena è pronto, o quando scade il tempo. Se ci hai ripensato, premi Cambia.");
+                Scrivi(titoloDettagli, inSquadra ? "Aspettiamo gli altri" : "Aspettiamo l'avversario");
+                Scrivi(testoDettagli, inSquadra ? "La partita comincia appena tutti sono pronti, o quando scade il tempo. Se ci hai ripensato, premi Cambia." : "Il duello comincia appena è pronto, o quando scade il tempo. Se ci hai ripensato, premi Cambia.");
                 return;
             }
             if (Time.unscaledTime < avvisoFino) { Scrivi(titoloDettagli, "Non c'è più posto"); Scrivi(testoDettagli, avviso); return; }
@@ -439,7 +470,8 @@ namespace Sumi.Interfaccia
                 return;
             }
             Scrivi(titoloDettagli, s.nome);
-            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.Castata ? $" Si casta in {s.cast:0.#} s: nel frattempo l'avversario può fermarla." : " Istantanea.")}\n{Costo(s)} e si ricarica in {Azioni.RicaricaDi(s, scelta.set, default):0} secondi.");
+            string combo = !inSquadra || !TutteLeCombo.DaCombo(s) ? "" : s == TutteLeCombo.Reazione(s.sottoclasse) ? "\nCombo: chi viene colpito ha addosso il tuo ingrediente per 2 secondi." : "\nCombo: un compagno può caricarla con la sua energia mentre la lanci.";
+            Scrivi(testoDettagli, $"{s.descrizione}.{combo}\n{ComeSiMira(s)}{(s.Castata ? $" Si casta in {s.cast:0.#} s: nel frattempo l'avversario può fermarla." : " Istantanea.")}\n{Costo(s)} e si ricarica in {Azioni.RicaricaDi(s, scelta.set, default):0} secondi.");
         }
 
         static string Costo(Spell s) => Schede.RisorsaDi(s.sottoclasse) == Risorsa.Potere

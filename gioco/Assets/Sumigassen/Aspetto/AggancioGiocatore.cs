@@ -19,10 +19,32 @@ namespace Sumi.Aspetto
         readonly List<Candidato> candidati = new();
         TelecameraGiocatore telecamera;
         InputAction aggancia;
-        PersonaggioInRete bersaglio;
+        PersonaggioInRete bersaglio, compagno;
 
         /// <summary>L'avversario agganciato su questo PC, se c'è.</summary>
         public PersonaggioInRete Bersaglio => bersaglio;
+
+        /// <summary>Il compagno scelto con G, se c'è.</summary>
+        public PersonaggioInRete Compagno => compagno;
+
+        // G passa da un compagno all'altro; dopo l'ultimo la scelta torna al gioco.
+        void ScegliCompagno(PersonaggioInRete io)
+        {
+            if (compagno != null && (!io.Con(compagno) || compagno.Combattente.vita <= 0f)) compagno = null;
+            if (io.Squadra != 0 && Tasti.Azione("Compagno").WasPressedThisFrame())
+            {
+                bool dopo = compagno == null;
+                PersonaggioInRete nuovo = null;
+                foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+                {
+                    if (!io.Con(p) || p.Combattente.vita <= 0f) continue;
+                    if (dopo) { nuovo = p; break; }
+                    dopo = p == compagno;
+                }
+                compagno = nuovo;
+            }
+            io.CompagnoScelto = compagno != null ? compagno.Numero : 0;
+        }
 
         void Awake()
         {
@@ -38,6 +60,8 @@ namespace Sumi.Aspetto
             PersonaggioInRete io = PersonaggioInRete.Locale;
             if (io == null || io.ComandiSospesi) return;
 
+            ScegliCompagno(io);
+            if (bersaglio != null && bersaglio.Combattente.vita <= 0f) bersaglio = null;
             if (aggancia.WasPressedThisFrame()) Scegli(io);
             else if (bersaglio != null && (!Vista.SiVede(bersaglio) || !io.Contro(bersaglio) || !Aggancio.Resta(io.transform.position, bersaglio.transform.position))) bersaglio = null;
 

@@ -17,7 +17,14 @@ namespace Sumi.Aspetto
         {
             get
             {
-                if (IncontroInRete.Osservato == 0) return PersonaggioInRete.Locale;
+                if (IncontroInRete.Osservato == 0)
+                {
+                    PersonaggioInRete io = PersonaggioInRete.Locale;
+                    // In squadra chi è fuori segue un compagno ancora in piedi, fino alla fine.
+                    if (io == null || io.Squadra == 0 || io.Combattente.vita > 0f || IncontroInRete.Attuale?.Fase != Fase.InCorso) return io;
+                    foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Con(p) && p.Combattente.vita > 0f) return p;
+                    return io;
+                }
                 PersonaggioInRete primo = null, scelto = null;
                 int n = 0;
                 foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)

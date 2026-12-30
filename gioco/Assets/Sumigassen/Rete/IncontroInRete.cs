@@ -27,6 +27,10 @@ namespace Sumi.Rete
         public int ripresa;
         /// <summary>Cambia ogni volta che si torna a scegliere: chi era pronto prima non lo è più. Parte da 1.</summary>
         public int scelta;
+        /// <summary>Quanti giocatori per squadra. Uno nel duello.</summary>
+        public int taglia;
+        /// <summary>La squadra che ha vinto, zero in parità.</summary>
+        public int squadraVincente;
     }
 
     /// <summary>
@@ -80,13 +84,25 @@ namespace Sumi.Rete
         /// Solo sul server, appena creato. Con daSolo l'incontro passa da sé dalla scelta al duello e viceversa;
         /// altrimenti lo comanda il torneo.
         /// </summary>
-        public void Prepara(int numero, int qualeArena, bool daSolo)
+        public void Prepara(int numero, int qualeArena, bool daSolo, int taglia = 1)
         {
             this.daSolo = daSolo;
-            stato.Value = new StatoIncontro { numero = numero, arena = qualeArena, scelta = 1 };
+            stato.Value = new StatoIncontro { numero = numero, arena = qualeArena, scelta = 1, taglia = taglia };
         }
 
-        public Vector3 Partenza(int posto) => Centro + Foglio.partenze[posto % Foglio.partenze.Length];
+        /// <summary>I posti pari stanno da una parte, i dispari dall'altra. I compagni partono fianco a fianco.</summary>
+        public Vector3 Partenza(int posto)
+        {
+            int taglia = Mathf.Max(1, stato.Value.taglia), fila = posto / 2;
+            Vector3 lato = Vector3.right * ((fila - (taglia - 1) / 2f) * 2.6f);
+            return Centro + Foglio.partenze[posto % Foglio.partenze.Length] + (taglia > 1 ? lato : default);
+        }
+
+        public bool ASquadre => stato.Value.taglia > 1;
+        int Previsti => Mathf.Max(1, stato.Value.taglia) * 2;
+
+        public bool HaVinto(PersonaggioInRete p) => ASquadre ? stato.Value.squadraVincente != 0 && stato.Value.squadraVincente == p.Squadra : stato.Value.vincitore == p.Numero;
+        public bool Pari => stato.Value.vincitore == 0 && stato.Value.squadraVincente == 0;
 
         public override void OnGhostSpawn()
         {
@@ -175,8 +191,9 @@ namespace Sumi.Rete
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
                 if (p.Incontro != stato.Value.numero || combattenti.ContainsKey(p)) continue;
-                var c = new Combattente(p.Numero, p.Sottoclasse, p.Set);
+                var c = new Combattente(p.Numero, p.Sottoclasse, p.Set) { squadra = p.Squadra };
                 combattenti[p] = c;
+                fuoriDa.Remove(p);
                 arena.Aggiungi(c);
                 p.Scrivi(c);
                 if (daSolo) CambiaFase(Fase.Attesa, 0);
@@ -208,6 +225,7 @@ namespace Sumi.Rete
         void Vesti(PersonaggioInRete p, Combattente c)
         {
             Scelta scelta = p.Bot != null ? Scelta.ACaso(caso) : p.SceltaChiesta.Riempita();
+            if (p.Bot != null && ASquadre) scelta = new Scelta(scelta.sottoclasse, TutteLeCombo.ConLeSue(scelta.set, scelta.sottoclasse));
             p.Configura(scelta);
             c.sottoclasse = scelta.sottoclasse;
             c.set = scelta.set;
@@ -240,7 +258,7 @@ namespace Sumi.Rete
             if (fase == Fase.ContoAllaRovescia) i.ripresa++;
             i.fase = (int)fase;
             i.fine = fine;
-            if (fase != Fase.Finito) { i.vincitore = 0; i.motivo = 0; }
+            if (fase != Fase.Finito) { i.vincitore = 0; i.motivo = 0; i.squadraVincente = 0; }
             stato.Value = i;
         }
 
@@ -250,7 +268,7 @@ namespace Sumi.Rete
             {
                 case Fase.Attesa:
                     if (!daSolo) TieniFermi(ora);
-                    else if (combattenti.Count < 2) Allenamento();
+                    else if (combattenti.Count < Previsti) Allenamento();
                     else if (TuttiPronti()) Comincia(ora);
                     else CambiaFase(Fase.Scelta, ora + Tempo.Istanti(Numeri.TempoDiScelta));
                     break;
@@ -294,22 +312,36 @@ namespace Sumi.Rete
         }
 
         readonly List<FineMatch.Posizione> posizioni = new();
+        /// <summary>In squadra: da quando ognuno è fuori, e se è uscito cadendo dal foglio.</summary>
+        readonly Dictionary<PersonaggioInRete, (uint da, bool caduto)> fuoriDa = new();
+        const float SecondiPrimaDiSparire = 2.5f;
 
         void Giudica(uint ora)
         {
             posizioni.Clear();
             foreach (var (p, c) in combattenti)
-                posizioni.Add(new FineMatch.Posizione
+            {
+                bool giaFuori = fuoriDa.TryGetValue(p, out var fuori);
+                var q = new FineMatch.Posizione
                 {
-                    id = c.id, vita = c.s.vita / c.VitaMassima, danni = c.r.danni, caduto = c.posizione.y <= Arena.QuotaEliminazione,
+                    id = c.id, squadra = c.squadra, vita = c.s.vita / c.VitaMassima, danni = c.r.danni, caduto = giaFuori ? fuori.caduto : c.posizione.y <= Arena.QuotaEliminazione,
                     assente = p.Assente != 0 && ora >= p.Assente
-                });
-            if (!FineMatch.Decidi(posizioni, ora >= stato.Value.fine, out FineMatch.Esito esito)) return;
+                };
+                posizioni.Add(q);
+                if (!ASquadre || !q.Eliminato) continue;
+                // Il match va avanti senza di lui: resta un attimo a terra, poi la gomma lo cancella dal foglio.
+                c.s.vita = 0f;
+                if (!giaFuori) fuoriDa[p] = (ora, q.caduto);
+                else if (ora == fuori.da + Tempo.Istanti(SecondiPrimaDiSparire)) c.teletrasporto = Centro + Vector3.down * 40f;
+            }
+            FineMatch.Esito esito;
+            if (!(ASquadre ? FineMatch.DecidiSquadre(posizioni, ora >= stato.Value.fine, out esito) : FineMatch.Decidi(posizioni, ora >= stato.Value.fine, out esito))) return;
 
             for (int i = 0; i < posizioni.Count; i++)
                 if (posizioni[i].Eliminato) foreach (Combattente c in combattenti.Values) if (c.id == posizioni[i].id) c.s.vita = 0f;
             StatoIncontro s = stato.Value;
             s.vincitore = esito.vincitore;
+            s.squadraVincente = esito.squadra;
             s.motivo = (int)esito.motivo;
             s.durata = Mathf.RoundToInt(Numeri.DurataMatch - Tempo.Mancano(s.fine, ora));
             stato.Value = s;
@@ -338,6 +370,7 @@ namespace Sumi.Rete
         {
             Monta();
             Allinea();
+            fuoriDa.Clear();
             arena.Ricomincia();
             foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); }
             CambiaFase(Fase.ContoAllaRovescia, ora + Tempo.Istanti(SecondiContoAllaRovescia));

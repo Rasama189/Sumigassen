@@ -271,7 +271,10 @@ namespace Sumi.Aspetto
                 uint miaOra = OraDi(locale);
                 minaccia = mio.minacciaIstanza != 0 && miaOra >= mio.minacciaApertura && miaOra <= mio.minacciaImpatto;
             }
+            // Oro: è chi va colpito, o il compagno a cui passare energia, per fare la combo.
+            bool oro = locale != null && locale.Combattente.comboTipo != 0 && locale.Combattente.comboBersaglio == io.Numero && OraDi(locale) < locale.Combattente.comboFino;
             if (minaccia) figura.Contorna(Tavolozza.Difesa, ContornoNormale * 2.4f);
+            else if (oro) figura.Contorna(Tavolozza.Oro, ContornoNormale * 3.2f);
             else if (ora < s.cuoreGelidoFino) figura.Contorna(Tavolozza.Acqua, ContornoNormale * 1.8f);
             else if (ora < s.cuoreDiMagmaFino) figura.Contorna(Tavolozza.Fuoco, ContornoNormale * 1.8f);
             else if (s.Ha(Stato.Potenziato, ora) || s.Ha(Stato.CorpoDiFulmine, ora)) figura.Contorna(Tavolozza.Oro, ContornoNormale * 1.8f);

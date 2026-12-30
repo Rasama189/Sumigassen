@@ -105,6 +105,65 @@ public static class Provino
         Object.Destroy(c.gameObject);
     }
 
+    // Tante combo in una foto, tre attimi ciascuna, in una partita a squadre con tutti fermi. Elenco: "Lava+Ghiaccio Warlock+ProfonditaMarine"
+    public static string Combo(string dove, string elenco)
+    {
+        IncontroInRete.Attuale.StartCoroutine(GiroDiCombo(dove, elenco.Split(' ')));
+        return elenco;
+    }
+
+    static IEnumerator GiroDiCombo(string dove, string[] voci)
+    {
+        const int L = 400, A = 260, Per = 3;
+        IncontroInRete incontro = IncontroInRete.Attuale;
+        Vector3 mezzo = incontro.Centro;
+        PersonaggioInRete io = PersonaggioInRete.Locale, amico = null, altro = null;
+        foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Con(p)) amico ??= p; else if (io.Contro(p)) altro ??= p;
+        var c = new GameObject("Provino").AddComponent<Camera>();
+        c.CopyFrom(Camera.main);
+        c.fieldOfView = 50f;
+        var r = new RenderTexture(L, A, 24) { antiAliasing = 4 };
+        c.targetTexture = r;
+        c.enabled = false;
+        c.transform.position = mezzo + new Vector3(8.5f, 4.2f, -3f);
+        c.transform.LookAt(mezzo + Vector3.up * 1.5f);
+        int colonne = 2, righe = Mathf.CeilToInt(voci.Length / (float)colonne);
+        var foto = new Texture2D(L * Per * colonne, A * righe, TextureFormat.RGB24, false);
+        MethodInfo scatta = typeof(Combattimento).GetMethod("Scatta", BindingFlags.NonPublic | BindingFlags.Instance);
+        for (int v = 0; v < voci.Length; v++)
+        {
+            string[] due = voci[v].Split('+');
+            int k = 0;
+            foreach (PersonaggioInRete p in new[] { io, amico })
+            {
+                var s = (Sottoclasse)System.Enum.Parse(typeof(Sottoclasse), due[k++]);
+                p.Configura(new Scelta(s, Schede.SetIniziale(s)));
+                incontro.Di(p).sottoclasse = s;
+            }
+            incontro.Giudice.Sgombra();
+            incontro.Di(io).teletrasporto = mezzo + new Vector3(-1.4f, 0.1f, -5f);
+            incontro.Di(amico).teletrasporto = mezzo + new Vector3(1.4f, 0.1f, -5f);
+            incontro.Di(altro).teletrasporto = mezzo;
+            foreach (PersonaggioInRete p in new[] { io, amico, altro }) Cambia(p, "combattente", (ref StatoCombattente w) => { w = new StatoCombattente { vita = Numeri.Vita }; });
+            yield return new WaitForSeconds(0.4f);
+            float inizio = Time.time;
+            scatta.Invoke(incontro.Giudice, new object[] { incontro.Di(io), incontro.Di(amico), incontro.Di(altro), true });
+            float[] attimi = { 0.2f, 0.5f, 0.9f };
+            for (int i = 0; i < Per; i++)
+            {
+                while (Time.time - inizio < attimi[i]) yield return null;
+                yield return new WaitForEndOfFrame();
+                c.Render();
+                RenderTexture.active = r;
+                foto.ReadPixels(new Rect(0, 0, L, A), v % colonne * L * Per + i * L, (righe - 1 - v / colonne) * A);
+                RenderTexture.active = null;
+            }
+            yield return new WaitForSeconds(0.6f);
+        }
+        File.WriteAllBytes(dove, foto.EncodeToPNG());
+        Object.Destroy(c.gameObject);
+    }
+
     static readonly Key[] Tasti = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.R };
 
     static IEnumerator Giro(PersonaggioInRete io, string dove, int posto, float[] istanti, float fermaA)

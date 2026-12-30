@@ -76,6 +76,27 @@
 .targa .stagger { height: 7px; margin: 0 1px; border-width: 1px; border-color: #15161C; }
 .targa .effetti { justify-content: center; margin-bottom: 3px; }
 .targa .effetto { font-size: 13px; padding: 0 6px; margin: 0 2px 2px 2px; border-radius: 4px; }
+.combo { position: absolute; left: 1160px; top: 470px; height: 92px; min-width: 380px; flex-direction: row; align-items: center; padding: 0 44px 0 16px; }
+.combo.di-lato { left: 1330px; top: 560px; opacity: 0.8; }
+.combo-tasto { background-color: #15161C; color: #FFB700; font-size: 38px; -unity-font-style: bold; -unity-text-align: middle-center; min-width: 62px; height: 62px; border-radius: 10px; margin: 0 16px 0 0; padding: 0 8px; }
+.combo-nome { font-size: 30px; -unity-font-style: bold; color: #15161C; margin: 0; padding: 0; text-shadow: 0 0 4px #FFF6CC; }
+.combo-chi { font-size: 19px; color: #15161C; margin: 0; padding: 0; text-shadow: 0 0 4px #FFF6CC; }
+.compagni { position: absolute; left: 60px; top: 190px; width: 330px; }
+.compagno { padding: 10px 16px 12px 16px; margin-bottom: 12px; border-left-width: 0; border-color: #3FBF5F; }
+.compagno.scelto { border-left-width: 9px; }
+.compagno.fuori { opacity: 0.45; }
+.compagno .vita { height: 26px; }
+.compagno .vita .barra-testo { font-size: 17px; margin: 0 8px; }
+.compagno .risorsa { height: 11px; margin-top: 3px; }
+.compagno .risorsa .barra-testo { display: none; }
+.compagno-nome { font-size: 19px; -unity-font-style: bold; margin: 0 0 4px 0; padding: 0; }
+.compagno-nota { font-size: 16px; margin: 0; padding: 0; color: #4B4C55; }
+.compagno-nota.oro { background-color: #FFB700; color: #15161C; -unity-font-style: bold; padding: 0 8px; border-radius: 5px; }
+.amico { position: absolute; width: 200px; translate: -50% -100%; -unity-text-align: middle-center; font-size: 18px; -unity-font-style: bold; color: #1F7A3A; margin: 0; padding: 0; text-shadow: 0 0 4px #FBFAF5; -unity-text-outline-width: 0.5px; -unity-text-outline-color: #FBFAF5; }
+.amico.chiama { color: #15161C; background-color: #FFB700; width: auto; padding: 2px 14px; border-radius: 8px; font-size: 24px; }
+.pallini { flex-direction: row; align-items: center; }
+.pallino { width: 20px; height: 20px; border-radius: 10px; border-width: 3px; border-color: #15161C; margin: 0 3px; }
+.tempo-riga { flex-direction: row; align-items: center; justify-content: center; }
 .slot-lancio { position: absolute; left: 6px; bottom: 3px; font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; color: #4B4C55; }
 .grande .slot-lancio { left: 22px; bottom: 18px; }
 .pennellata { position: absolute; left: 0; width: 640px; top: 250px; height: 128px; justify-content: center; align-items: center; }

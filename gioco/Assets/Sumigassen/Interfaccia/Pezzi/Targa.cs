@@ -28,7 +28,7 @@ namespace Sumi.Interfaccia
             Add(vita);
             Add(risorsa);
             Add(tacche);
-            for (int i = 0; i < Numeri.StaggerPieno; i++) { var t = new VisualElement(); t.AddToClassList("stagger"); tacche.Add(t); }
+            for (int i = 0; i < Numeri.StaggerSquadra; i++) { var t = new VisualElement(); t.AddToClassList("stagger"); tacche.Add(t); }
             foreach (VisualElement e in Children()) e.pickingMode = PickingMode.Ignore;
         }
 

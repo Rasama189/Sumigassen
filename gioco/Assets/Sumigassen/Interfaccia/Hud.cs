@@ -37,6 +37,14 @@ namespace Sumi.Interfaccia
         readonly List<PersonaggioInRete> andati = new();
         int tastiLetti;
         SegnaleDifesa segnale;
+        SegnaleCombo oro;
+        Compagni compagni;
+        VisualElement pallini, amici;
+        readonly VisualElement[] pallino = new VisualElement[6];
+        readonly Dictionary<PersonaggioInRete, Label> nomeDi = new();
+        uint comboVista;
+        float comboTotale;
+        uint comboFinoVista;
         Veli veli;
         Mappa mappa;
         InputAction[] premute;
@@ -59,12 +67,16 @@ namespace Sumi.Interfaccia
             mirino = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "mirino");
             targhe = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
             targaDi.Clear();
+            amici = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
+            nomeDi.Clear();
+            compagni = Dentro(hud, new Compagni(), "compagni");
             CostruisciAlto(hud);
             CostruisciBasso(hud);
 
             foglioMappa = Dentro(hud, new Foglietto(5), "mappa-foglio");
             mappa = Dentro(foglioMappa, new Mappa(), "mappa");
             segnale = Dentro(hud, new SegnaleDifesa(), "segnale");
+            oro = Dentro(hud, new SegnaleCombo(), "combo");
             pennellata = Dentro(hud, new Pennellata(), "pennellata");
             grido = Dentro(hud, new Label(), "grido");
             annuncio = Dentro(hud, new Label(), "annuncio");
@@ -85,7 +97,15 @@ namespace Sumi.Interfaccia
         void CostruisciAlto(VisualElement hud)
         {
             var alto = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "alto");
-            tempo = Dentro(Dentro(alto, new Foglietto(3), "tempo"), new Label("3:00"), "grassetto");
+            var riga = Dentro(Dentro(alto, new Foglietto(3), "tempo"), new VisualElement(), "tempo-riga");
+            tempo = new Label("3:00");
+            // Quanti sono ancora in piedi: noi a sinistra del tempo, loro a destra.
+            for (int lato = 0; lato < 2; lato++)
+            {
+                pallini = Dentro(riga, new VisualElement(), "pallini");
+                for (int i = 0; i < 3; i++) pallino[lato * 3 + i] = Dentro(pallini, new VisualElement(), "pallino");
+                if (lato == 0) Dentro(riga, tempo, "grassetto");
+            }
             nemico = Dentro(alto, new Foglietto(7), "nemico");
             var testa = Dentro(nemico, new VisualElement(), "riga");
             testa.AddToClassList("tra");
@@ -97,7 +117,7 @@ namespace Sumi.Interfaccia
             nomeStagger = Dentro(rigaStagger, new Label(), "stagger-nome");
             tacche = Dentro(rigaStagger, new VisualElement(), "riga");
             tacche.style.flexGrow = 1;
-            for (int i = 0; i < Numeri.StaggerPieno; i++) Dentro(tacche, new VisualElement(), "stagger");
+            for (int i = 0; i < Numeri.StaggerSquadra; i++) Dentro(tacche, new VisualElement(), "stagger");
             lancioNemico = Dentro(alto, new BarraLancio("avversario"), "lancio");
         }
 
@@ -161,18 +181,20 @@ namespace Sumi.Interfaccia
             Tastiera();
             bool pronto = io != null && io.Azione.risorsa + io.Combattente.vita > 0f;
             basso.style.display = foglioMappa.style.display = mirino.style.display = pronto ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!pronto) { nemico.style.display = segnale.style.display = lancioNemico.style.display = targhe.style.display = spiegazioni.style.display = DisplayStyle.None; return; }
+            if (!pronto) { compagni.style.display = oro.style.display = amici.style.display = nemico.style.display = segnale.style.display = lancioNemico.style.display = targhe.style.display = spiegazioni.style.display = DisplayStyle.None; return; }
 
             uint ora = AnimaFigura.OraDi(io);
             basso.style.scale = new Scale(Vector3.one * OpzioniGioco.Grandezza);
             veli.Aggiorna(io.Combattente, ora);
             AggiornaMie(io, ora);
             AggiornaTarghe(io);
+            AggiornaSquadra(io, ora);
             AggiornaNemico(io);
             AggiornaScritte(io);
             Spiega(io, spettatore);
             pennellata.Aggiorna();
             AggiornaDifesa(io, ora);
+            AggiornaOro(io, ora, spettatore);
             AggiornaIncontro(io, ora);
             AggiornaRete(io, ora);
             AggiornaNumeri();
@@ -267,11 +289,14 @@ namespace Sumi.Interfaccia
             // La barra dello stagger compare solo quando si sta riempiendo.
             Mostra(rigaStagger, OpzioniGioco.Stagger);
             rigaStagger.style.visibility = s.stagger > 0 ? Visibility.Visible : Visibility.Hidden;
-            bool pieno = s.stagger >= Numeri.StaggerPieno;
-            nomeStagger.text = pieno ? "Pronto! " + Tempo.Mancano(s.staggerProntoFino, ora).ToString("0") : $"Stagger {s.stagger}/{Numeri.StaggerPieno}";
+            bool pieno = s.stagger >= StaggerDi(n);
+            nomeStagger.text = pieno ? "Pronto! " + Tempo.Mancano(s.staggerProntoFino, ora).ToString("0") : $"Stagger {s.stagger}/{StaggerDi(n)}";
+            for (int i = 0; i < tacche.childCount; i++) Mostra(tacche[i], i < StaggerDi(n));
             for (int i = 0; i < tacche.childCount; i++)
                 tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : pieno ? Tavolozza.Sigillo : Tavolozza.China;
         }
+
+        static int StaggerDi(PersonaggioInRete p) => p.Squadra != 0 ? Numeri.StaggerSquadra : Numeri.StaggerPieno;
 
         static bool SiPuoFermare(PersonaggioInRete io)
         {
@@ -316,8 +341,9 @@ namespace Sumi.Interfaccia
                 Mostra(t.effetti, OpzioniGioco.EffettiAvversario);
                 ScriviEffetti(t.effetti, s, p.Azione, ora);
                 Mostra(t.tacche, OpzioniGioco.Stagger && s.stagger > 0);
+                for (int i = 0; i < t.tacche.childCount; i++) Mostra(t.tacche[i], i < StaggerDi(p));
                 for (int i = 0; i < t.tacche.childCount; i++)
-                    t.tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : s.stagger >= Numeri.StaggerPieno ? Tavolozza.Sigillo : Tavolozza.China;
+                    t.tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : s.stagger >= StaggerDi(p) ? Tavolozza.Sigillo : Tavolozza.China;
                 t.lancio.Aggiorna(p.Azione, s, ora, siFerma, OpzioniGioco.NomiSpell);
 
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(radice.panel, testa, camera);
@@ -329,6 +355,84 @@ namespace Sumi.Interfaccia
             foreach (PersonaggioInRete p in andati) { targaDi[p].RemoveFromHierarchy(); targaDi.Remove(p); if (p != io) { prima.Remove(p); cure.Remove(p); } }
         }
 
+        // ---------- squadra ----------
+
+        void AggiornaSquadra(PersonaggioInRete io, uint ora)
+        {
+            bool squadre = io.Squadra != 0;
+            compagni.Aggiorna(io, aggancio.Compagno, ora);
+            for (int i = 0; i < pallino.Length; i++) Mostra(pallino[i], false);
+            Mostra(amici, squadre);
+            if (!squadre) return;
+            int noi = 0, loro = 3;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                if (p.Incontro != io.Incontro) continue;
+                bool nostro = p == io || io.Con(p), vivo = p.Combattente.vita > 0f;
+                int i = nostro ? noi++ : loro++;
+                if (i >= (nostro ? 3 : 6)) continue;
+                Mostra(pallino[i], true);
+                pallino[i].style.backgroundColor = !vivo ? Color.clear : nostro ? Tavolozza.Cura : Tavolozza.Sigillo;
+            }
+
+            // Sopra la testa dei compagni sta solo il nome: le loro barre sono a sinistra. Quando chiamano una combo, si vede da lontano.
+            Camera camera = Camera.main;
+            andati.Clear();
+            foreach (PersonaggioInRete p in nomeDi.Keys) if (p == null || !io.Con(p)) andati.Add(p);
+            foreach (PersonaggioInRete p in andati) { nomeDi[p].RemoveFromHierarchy(); nomeDi.Remove(p); }
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                if (!io.Con(p)) continue;
+                if (!nomeDi.TryGetValue(p, out Label l)) nomeDi[p] = l = Dentro(amici, new Label { pickingMode = PickingMode.Ignore }, "amico");
+                AnimaFigura figura = AnimaFigura.Di(p);
+                Vector3 testa = figura != null ? figura.SopraLaTesta : p.transform.position + Vector3.up * 2f, v = camera != null ? camera.WorldToViewportPoint(testa) : default;
+                bool si = p.Combattente.vita > 0f && v.z > 0f && v.x is > 0f and < 1f && v.y is > 0f and < 1f;
+                Mostra(l, si);
+                if (!si) continue;
+                bool chiama = ora < p.Azione.chiamaFino;
+                l.Scrivi(chiama ? "Combo! " + TutteLeCombo.Infusione(p.Sottoclasse).nome : p.Nome);
+                l.EnableInClassList("chiama", chiama);
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(radice.panel, testa, camera);
+                l.style.left = punto.x;
+                l.style.top = punto.y;
+            }
+        }
+
+        // Il segnale oro: lo decide il server, qui si mostra soltanto. Se c'è, premere quel tasto funziona.
+        void AggiornaOro(PersonaggioInRete io, uint ora, bool spettatore)
+        {
+            StatoCombattente s = io.Combattente;
+            bool acceso = !spettatore && s.comboTipo != 0 && ora < s.comboFino;
+            Mostra(oro, acceso);
+            for (int i = 0; i < SetSpell.Posti; i++) spell[i].Accendi(acceso && s.comboPosto == i + 1);
+            if (acceso)
+            {
+                if (s.comboFino != comboFinoVista)
+                {
+                    if (s.comboFino > comboFinoVista + 30) Suoni.Fai("inizio.ultimate", io.transform.position, 0.6f, 0.75f);
+                    comboFinoVista = s.comboFino;
+                    comboTotale = Mathf.Max(0.3f, Tempo.Mancano(s.comboFino, ora));
+                }
+                Combo combo = TutteLeCombo.Trova(s.comboQuale);
+                PersonaggioInRete con = null;
+                foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+                    if (io.Con(p) && combo != null && (p.Sottoclasse == combo.a || p.Sottoclasse == combo.b) && (s.comboTipo != (int)ComboTipo.Infusione || p.Numero == s.comboBersaglio)) con = p;
+                string come = s.comboTipo == (int)ComboTipo.Infusione ? "Passa energia a " : "Con ";
+                oro.Imposta(Tasti.Nome(Tasti.Spell[s.comboPosto - 1]), combo?.nome ?? "", con != null ? $"{come}{con.Nome} · {Schede.NomeDi(con.Sottoclasse)}" : "", Tempo.Mancano(s.comboFino, ora) / comboTotale, segnale.style.display == DisplayStyle.Flex);
+            }
+
+            // Riuscita: il nome compare a tutta la squadra.
+            uint nuova = s.comboFattaIstante;
+            int quale = s.comboFatta;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Con(p) && p.Combattente.comboFattaIstante > nuova) { nuova = p.Combattente.comboFattaIstante; quale = p.Combattente.comboFatta; }
+            if (nuova <= comboVista) { if (nuova == 0) comboVista = 0; return; }
+            bool fresca = ora < nuova + 60;
+            comboVista = nuova;
+            if (!fresca || TutteLeCombo.Trova(quale) is not { } fatta) return;
+            pennellata.Scrivi(fatta.nome, fatta.leggendaria ? "Combo leggendaria" : fatta.soffice ? "Soft combo" : "Combo", Tavolozza.Oro);
+            Suoni.Fai("ultimate." + (fatta.a == Sottoclasse.Lava ? "lava" : Stili.Di(fatta.a).materia.ToString().ToLowerInvariant()), io.transform.position, 0.8f, 0.9f);
+        }
+
         // ---------- cosa è successo ----------
 
         static readonly Color Viola = new(0.42f, 0.2f, 0.66f);
@@ -338,7 +442,7 @@ namespace Sumi.Interfaccia
         {
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
-                if (p != io && !io.Contro(p)) continue;
+                if (p != io && !io.Contro(p) && !io.Con(p)) continue;
                 StatoCombattente s = p.Combattente;
                 StatoAzione a = p.Azione;
                 uint ora = AnimaFigura.OraDi(p);
@@ -453,7 +557,7 @@ namespace Sumi.Interfaccia
             {
                 Fase.ContoAllaRovescia => Mathf.CeilToInt(mancano).ToString(),
                 // Nel torneo non c'è una schermata di fine: basta la scritta, poi si torna al tabellone.
-                Fase.Finito when TorneoInRete.Attuale != null => i.Stato.vincitore == io.Numero ? "Vittoria" : "Sconfitta",
+                Fase.Finito when TorneoInRete.Attuale != null => i.HaVinto(io) ? "Vittoria" : "Sconfitta",
                 Fase.InCorso when mancano > Numeri.DurataMatch - 0.8f => "Via!",
                 _ => ""
             };

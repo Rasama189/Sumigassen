@@ -20,9 +20,16 @@ namespace Sumi.Rete
         public int motivo;
     }
 
-    public enum Ordine { Nessuno, Computer, CominciaTorneo }
+    public enum Ordine
+    {
+        Nessuno, Computer, CominciaTorneo,
+        /// <summary>Fa partire una partita a squadre: i posti vuoti vanno al computer.</summary>
+        CominciaSquadre,
+        /// <summary>Passa all'altra squadra. Questo può chiederlo chiunque, per sé.</summary>
+        CambiaSquadra
+    }
 
-    /// <summary>Un comando per la stanza. Vale solo se arriva da chi è entrato per primo.</summary>
+    /// <summary>Un comando per la stanza. Quasi tutti valgono solo se arrivano da chi è entrato per primo.</summary>
     public struct OrdineStanza : ICustomMessage
     {
         public int cosa;

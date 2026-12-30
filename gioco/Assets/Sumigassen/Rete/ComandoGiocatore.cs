@@ -23,6 +23,10 @@ namespace Sumi.Rete
         public InputEvent spell1, spell2, spell3, spell4, spell5, spell6, spell7;
         /// <summary>Rinuncia alla spell che sta castando.</summary>
         public InputEvent annulla;
+        /// <summary>Chiama una combo ai compagni.</summary>
+        public InputEvent chiama;
+        /// <summary>Numero di rete del compagno scelto per le cure. Zero: decide il gioco. -1: solo a sé stessi.</summary>
+        public int compagno;
 
         /// <summary>Numero di rete dell'avversario agganciato, zero se non c'è.</summary>
         public int bersaglio;

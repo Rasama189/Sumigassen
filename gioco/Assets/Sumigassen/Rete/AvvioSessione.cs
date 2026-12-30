@@ -84,7 +84,7 @@ namespace Sumi.Rete
             Application.targetFrameRate = Tempo.IstantiAlSecondo;
             string Dopo(string nome, string altrimenti) { int i = Array.IndexOf(a, nome); return i >= 0 && i + 1 < a.Length ? a[i + 1] : altrimenti; }
             Codice = Dopo("-codice", "");
-            Modo = Dopo("-modo", "duello") == "torneo" ? Modo.Torneo : Modo.Duello;
+            Modo = Modi.Da(Dopo("-modo", "duello"));
             ushort porta = ushort.TryParse(Dopo("-porta", ""), out ushort p) ? p : CodiceStanza.PrimaPorta;
             stanza.Apri(Modo);
             if (Netcode.Listen(NetworkEndpoint.AnyIpv4.WithPort(porta))) { Debug.Log($"SUMI server pronto, porta {porta}, {Modo}"); Stato = StatoSessione.Dentro; return; }
@@ -117,7 +117,7 @@ namespace Sumi.Rete
             if (Stato != StatoSessione.Fuori) return;
             Modo = modo;
             if (Server.Length == 0) { Ospita(modo); return; }
-            await Chiedi($"CREA {(modo == Modo.Torneo ? "torneo" : "duello")}");
+            await Chiedi("CREA " + modo.Nome());
         }
 
         /// <summary>Questo PC fa da server e gioca anche lui.</summary>
@@ -194,7 +194,7 @@ namespace Sumi.Rete
             if (p.Length >= 4 && p[0] == "OK" && ushort.TryParse(p[2], out ushort porta))
             {
                 Codice = p[1];
-                Modo = p[3] == "torneo" ? Modo.Torneo : Modo.Duello;
+                Modo = Modi.Da(p[3]);
                 string ip = null;
                 try { foreach (IPAddress x in await Dns.GetHostAddressesAsync(ospite)) if (x.AddressFamily == AddressFamily.InterNetwork) { ip = x.ToString(); break; } }
                 catch (Exception) { /* Senza indirizzo si avvisa qui sotto. */ }

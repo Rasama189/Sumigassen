@@ -17,7 +17,8 @@ namespace Sumi.Interfaccia
             ("Precisione delle spell", r => r.spellLanciate == 0 ? "-" : r.Precisione + "%"),
             ("Colpi parati", r => r.perfette > 0 ? $"{r.parate} ({r.perfette} perfetti)" : r.parate.ToString()),
             ("Cast fermati", r => r.interruzioni.ToString()),
-            ("Colpi schivati", r => r.schivate.ToString())
+            ("Colpi schivati", r => r.schivate.ToString()),
+            ("Combo", r => r.combo.ToString())
         };
 
         readonly Label esito, motivo, mio, suo;
@@ -49,23 +50,51 @@ namespace Sumi.Interfaccia
             return (r.Dentro(new Label(), "fine-mio"), r.Dentro(new Label(nome), "fine-voce"), r.Dentro(new Label(), "fine-suo"));
         }
 
+        // In squadra la colonna degli altri somma tutti gli avversari, la mia tutti noi.
+        static Riepilogo Somma(PersonaggioInRete io, bool nostri)
+        {
+            var r = new Riepilogo();
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                if (nostri ? p != io && !io.Con(p) : !io.Contro(p)) continue;
+                Riepilogo x = p.Riepilogo;
+                r.danni += x.danni; r.cure += x.cure; r.subiti += x.subiti;
+                r.spellLanciate += x.spellLanciate; r.spellASegno += x.spellASegno; r.parate += x.parate; r.perfette += x.perfette;
+                r.schivate += x.schivate; r.ultimate += x.ultimate; r.interruzioni += x.interruzioni; r.combo += x.combo; r.eliminazioni += x.eliminazioni;
+            }
+            // Una combo la fanno in due: contarla a entrambi la raddoppierebbe.
+            r.combo /= 2;
+            return r;
+        }
+
+        static string Nomi(PersonaggioInRete io, bool nostri)
+        {
+            string t = nostri ? io.Nome : "";
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (nostri ? io.Con(p) : io.Contro(p)) t += (t.Length > 0 ? ", " : "") + p.Nome;
+            return t;
+        }
+
         public void Aggiorna(IncontroInRete i, PersonaggioInRete io, PersonaggioInRete altro, uint ora)
         {
             StatoIncontro s = i.Stato;
-            esito.Scrivi(s.vincitore == 0 ? "Pari" : s.vincitore == io.Numero ? "Vittoria" : "Sconfitta");
-            esito.style.color = s.vincitore == io.Numero ? Tavolozza.Sigillo : Tavolozza.China;
+            bool vinto = i.HaVinto(io), squadre = i.ASquadre;
+            esito.Scrivi(i.Pari ? "Pari" : vinto ? "Vittoria" : "Sconfitta");
+            esito.style.color = vinto ? Tavolozza.Sigillo : Tavolozza.China;
             motivo.Scrivi($"{FineMatch.Racconta(i.Motivo)} dopo {s.durata / 60}:{s.durata % 60:00}");
-            mio.Scrivi($"{io.Nome} · {Schede.NomeDi(io.Sottoclasse)}");
-            suo.Scrivi(altro != null ? $"{altro.Nome} · {Schede.NomeDi(altro.Sottoclasse)}" : "");
+            mio.Scrivi(squadre ? Nomi(io, true) : $"{io.Nome} · {Schede.NomeDi(io.Sottoclasse)}");
+            suo.Scrivi(squadre ? Nomi(io, false) : altro != null ? $"{altro.Nome} · {Schede.NomeDi(altro.Sottoclasse)}" : "");
+            Riepilogo miei = squadre ? Somma(io, true) : io.Riepilogo, suoi = squadre ? Somma(io, false) : altro != null ? altro.Riepilogo : default;
             for (int v = 0; v < Voci.Length; v++)
             {
-                righe[v].mio.Scrivi(Voci[v].valore(io.Riepilogo));
-                righe[v].suo.Scrivi(altro != null ? Voci[v].valore(altro.Riepilogo) : "");
+                righe[v].mio.Scrivi(Voci[v].valore(miei));
+                righe[v].suo.Scrivi(altro != null ? Voci[v].valore(suoi) : "");
             }
+            // Le combo esistono solo in squadra.
+            righe[^1].mio.parent.Mostra(squadre);
             bool aspetta = io.ContinuaPer == s.ripresa;
             avanti.SetEnabled(!aspetta);
             bool solo = altro == null || altro.Assente != 0;
-            avanti.Scrivi((aspetta ? "Aspettiamo l'altro" : solo ? "Continua" : "Rivincita") + $" ({Mathf.CeilToInt(Tempo.Mancano(s.fine, ora))})");
+            avanti.Scrivi((aspetta ? squadre ? "Aspettiamo gli altri" : "Aspettiamo l'altro" : solo ? "Continua" : "Rivincita") + $" ({Mathf.CeilToInt(Tempo.Mancano(s.fine, ora))})");
         }
     }
 }

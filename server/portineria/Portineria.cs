@@ -17,7 +17,8 @@ namespace Sumi.Portineria
     /// <summary>
     /// Assegna le stanze. Ascolta sulla porta 7970, accende un server del gioco per ogni stanza e ne ricorda il codice.
     /// Una domanda e una risposta per collegamento, una riga ciascuna:
-    ///   CREA duello        risponde  OK CODICE PORTA MODO   oppure  NO motivo
+    ///   CREA duello        (oppure torneo, squadre2, squadre3)
+    ///                      risponde  OK CODICE PORTA MODO   oppure  NO motivo
     ///   ENTRA CODICE       risponde  OK CODICE PORTA MODO   oppure  NO motivo
     /// Uso: Portineria percorso-del-gioco [stanze al massimo]
     /// </summary>
@@ -115,7 +116,7 @@ namespace Sumi.Portineria
                 lock (stanze)
                     return stanze.TryGetValue(CodiceStanza.Pulisci(p[1]), out Stanza s) ? Bene(s) : "NO Nessuna stanza con questo codice.";
             }
-            if (p[0] != "CREA" || p[1] is not ("duello" or "torneo")) return "NO Richiesta non valida.";
+            if (p[0] != "CREA" || p[1] is not ("duello" or "torneo" or "squadre2" or "squadre3")) return "NO Richiesta non valida.";
 
             Stanza nuova;
             lock (stanze)

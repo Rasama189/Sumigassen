@@ -31,6 +31,7 @@ namespace Sumi.Aspetto
         Figura copia;
         Colata colata, pozza;
         CorpoFluido fluido;
+        AspettoCombo combo;
 
         bool atterrata, indurita;
         float orologio, nata, prossimaGoccia, passo, velocita;
@@ -70,6 +71,7 @@ namespace Sumi.Aspetto
                 case GenereEntita.Stella: Stella(); break;
                 case GenereEntita.Creatura: Creatura(); break;
                 case GenereEntita.Colata: NasceColata(); break;
+                case GenereEntita.Combo: if (TutteLeCombo.Trova(dati.aspetto) is { } quale) combo = new AspettoCombo(corpo, quale, dati.raggio, (c, l) => Pieno(c, l), (c, a, o) => Velato(c, a, o)); break;
             }
         }
 
@@ -104,6 +106,7 @@ namespace Sumi.Aspetto
                 case GenereEntita.Stella: corpo.localRotation = Quaternion.Euler(0, eta * 90f, 0); break;
                 case GenereEntita.Creatura: AvanzaCreatura(eta); break;
                 case GenereEntita.Colata: AvanzaColata(); break;
+                case GenereEntita.Combo: combo?.Aggiorna(eta); break;
             }
         }
 

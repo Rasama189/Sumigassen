@@ -34,6 +34,8 @@ namespace Sumi.Rete
         GhostField<SetSpell> set;
         GhostField<int> sottoclasse;
         GhostField<int> bersaglio;
+        GhostField<int> squadra;
+        GhostField<int> compagno;
         GhostField<Vector3> partenza;
         GhostField<bool> pronto;
         GhostField<int> incontro;
@@ -45,7 +47,7 @@ namespace Sumi.Rete
 
         CharacterController controller;
         GhostObject fantasma;
-        InputAction muovi, diagonaleSinistra, diagonaleDestra, salta, scatta, attacca, para, schiva, annulla;
+        InputAction muovi, diagonaleSinistra, diagonaleDestra, salta, scatta, attacca, para, schiva, annulla, chiama, suDiMe;
         InputAction[] spell;
 
         /// <summary>Il personaggio comandato da questo PC, se c'è.</summary>
@@ -65,6 +67,8 @@ namespace Sumi.Rete
 
         public float AngoloVista { get; set; }
         public int BersaglioScelto { get; set; }
+        /// <summary>Il compagno a cui vanno cure e protezioni, zero se decide il gioco.</summary>
+        public int CompagnoScelto { get; set; }
         public Vector3 Mira { get; set; }
         public float AngoloAttacco { get; set; }
         public bool Avvicina { get; set; }
@@ -95,8 +99,12 @@ namespace Sumi.Rete
         public bool Pronto => pronto.Value;
         /// <summary>L'avversario agganciato secondo il server: è quello che conta per colpi e spell.</summary>
         public int Bersaglio => bersaglio.Value;
-        /// <summary>Vero se è un altro personaggio dello stesso incontro.</summary>
-        public bool Contro(PersonaggioInRete altro) => altro != null && altro != this && altro.Incontro == Incontro;
+        /// <summary>Zero se ognuno gioca per sé, altrimenti il numero della sua squadra: 1 o 2.</summary>
+        public int Squadra => squadra.Value;
+        /// <summary>Vero se è un avversario nello stesso incontro.</summary>
+        public bool Contro(PersonaggioInRete altro) => altro != null && altro != this && altro.Incontro == Incontro && (Squadra == 0 || altro.Squadra != Squadra);
+        /// <summary>Vero se è un compagno di squadra, diverso da sé.</summary>
+        public bool Con(PersonaggioInRete altro) => altro != null && altro != this && altro.Incontro == Incontro && Squadra != 0 && altro.Squadra == Squadra;
         /// <summary>L'incontro a cui partecipa, zero se sta solo guardando.</summary>
         public int Incontro => incontro.Value;
         public string Nome => nome.Value.ToString();
@@ -162,6 +170,12 @@ namespace Sumi.Rete
             if (numero != 0) TornaAllaPartenza();
         }
 
+        public void ImpostaSquadra(int quale, Vector3 posizione)
+        {
+            squadra.Value = quale;
+            partenza.Value = posizione;
+        }
+
         /// <summary>Esce dal foglio e aspetta il prossimo incontro.</summary>
         public void TogliDiScena()
         {
@@ -188,6 +202,8 @@ namespace Sumi.Rete
             c.posizione = transform.position;
             c.fronte = transform.forward;
             c.bersaglio = bersaglio.Value;
+            c.squadra = squadra.Value;
+            c.compagno = compagno.Value;
             c.doti = doti.Value;
         }
 
@@ -229,6 +245,7 @@ namespace Sumi.Rete
             nuovo.muovi = Vector2.ClampMagnitude(passo, 1f);
             nuovo.siAggrappa = salta.IsPressed();
             nuovo.bersaglio = BersaglioScelto;
+            nuovo.compagno = suDiMe.IsPressed() ? -1 : CompagnoScelto;
             nuovo.mira = Mira;
             nuovo.avvicina = Avvicina;
             if (salta.WasPressedThisFrame()) nuovo.salta.Set();
@@ -237,11 +254,12 @@ namespace Sumi.Rete
             if (para.WasPressedThisFrame()) nuovo.para.Set();
             if (schiva.WasPressedThisFrame()) nuovo.schiva.Set();
             if (annulla.WasPressedThisFrame()) nuovo.annulla.Set();
+            if (Squadra != 0 && chiama.WasPressedThisFrame()) nuovo.chiama.Set();
             for (int i = 0; i < spell.Length; i++)
             {
                 // Lo stesso tasto annulla il lancio, anche se nel frattempo l'avversario si è allontanato.
-                bool laSto = Azione.azione > 0 && Azione.posto == i + 1;
-                if (spell[i].WasPressedThisFrame() && (laSto || !FuoriPortata(i + 1))) nuovo.PremiSpell(i + 1);
+                bool laSto = Azione.azione > 0 && Azione.posto == i + 1, combo = Combattente.comboTipo != 0 && Combattente.comboPosto == i + 1;
+                if (spell[i].WasPressedThisFrame() && (laSto || combo || !FuoriPortata(i + 1))) nuovo.PremiSpell(i + 1);
             }
         }
 
@@ -253,6 +271,8 @@ namespace Sumi.Rete
             diagonaleSinistra = Tasto("DiagonaleSinistra");
             diagonaleDestra = Tasto("DiagonaleDestra");
             annulla = Tasto("Annulla");
+            chiama = Tasto("Combo");
+            suDiMe = Tasto("Spiega");
             salta = Tasto("Jump");
             scatta = Tasto("Sprint");
             attacca = Tasto("Attack");
@@ -304,6 +324,7 @@ namespace Sumi.Rete
                 schiva = primo && c.schiva.IsSet,
                 spell = primo ? c.SpellPremuta() : 0,
                 annulla = primo && c.annulla.IsSet,
+                chiama = primo && c.chiama.IsSet,
                 mira = c.mira,
                 angolo = c.angolo,
                 direzione = direzione
@@ -316,8 +337,9 @@ namespace Sumi.Rete
                 ContinuaChiesto = c.continuaPer;
                 CamminoChiesto = Cammino.Da(c.cammino);
             }
-            // Fuori dagli incontri non c'è niente da calcolare, nemmeno la caduta.
-            if (incontro.Value == 0) return;
+            // Fuori dagli incontri non c'è niente da calcolare, nemmeno la caduta. Lo stesso per chi è già stato tolto dal foglio.
+            if (incontro.Value == 0 || squadra.Value != 0 && s.vita <= 0f && transform.position.y < Arena.QuotaEliminazione - 10f) return;
+            compagno.Value = c.compagno;
             // Chi ha perso la connessione resta fermo: i suoi ultimi comandi non valgono più.
             if (assenza.Value != 0) { richiesta = default; ordine = default; }
             if (Bot != null) IncontroInRete.Trova(Incontro)?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);

@@ -34,6 +34,16 @@ namespace Sumi.Interfaccia
 
         public void ImpostaTasto(string nome) => tasto.Scrivi(nome);
 
+        bool oro;
+        /// <summary>Il tasto da premere adesso per completare una combo.</summary>
+        public void Accendi(bool si)
+        {
+            if (oro == si) return;
+            oro = si;
+            EnableInClassList("oro", si);
+            MarkDirtyRepaint();
+        }
+
         /// <summary>Un fulmine se la spell parte subito, i secondi di lancio se si casta.</summary>
         public void ImpostaLancio(Sumi.Regole.Spell s)
         {
@@ -67,6 +77,7 @@ namespace Sumi.Interfaccia
             Painter2D p = c.painter2D;
             var centro = new Vector2(w / 2f, h / 2f);
 
+            if (oro) { Contorno(p, w, h, 9f); p.fillColor = Tavolozza.Oro; p.Fill(); }
             if (accesa) { Contorno(p, w, h, 5f); p.fillColor = Tavolozza.Oro; p.Fill(); }
             Contorno(p, w, h, 0f);
             p.fillColor = Tavolozza.Carta;
