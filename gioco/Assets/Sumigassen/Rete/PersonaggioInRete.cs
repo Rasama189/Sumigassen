@@ -34,6 +34,7 @@ namespace Sumi.Rete
         GhostField<int> sottoclasse;
         GhostField<int> bersaglio;
         GhostField<Vector3> partenza;
+        GhostField<bool> pronto;
 
         CharacterController controller;
         GhostObject fantasma;
@@ -53,7 +54,12 @@ namespace Sumi.Rete
         public Vector3 Mira { get; set; }
         public float AngoloAttacco { get; set; }
         public bool Avvicina { get; set; }
-        public int Configurazione { get; set; }
+        /// <summary>Ciò che il giocatore ha scelto finora nella schermata di scelta, anche se incompleto.</summary>
+        public Scelta Scelta { get; set; }
+        /// <summary>Il numero della scelta confermata con Pronto, zero se si sta ancora scegliendo.</summary>
+        public int ProntoPer { get; set; }
+        /// <summary>Vero mentre è aperta una schermata: il personaggio non riceve comandi e il mouse è libero.</summary>
+        public bool ComandiSospesi { get; set; }
         /// <summary>Un bit per ogni posto la cui spell non arriva al bersaglio: premerla non fa nulla e non spreca risorsa.</summary>
         public int PostiFuoriPortata { get; set; }
         public bool FuoriPortata(int posto) => (PostiFuoriPortata & 1 << posto) != 0;
@@ -67,6 +73,8 @@ namespace Sumi.Rete
         public StatoCombattente Combattente => combattente.Value;
         public SetSpell Set => set.Value;
         public Sottoclasse Sottoclasse => (Sottoclasse)sottoclasse.Value;
+        /// <summary>Ha confermato la sua scelta ed è pronto a combattere.</summary>
+        public bool Pronto => pronto.Value;
         /// <summary>L'avversario agganciato secondo il server: è quello che conta per colpi e spell.</summary>
         public int Bersaglio => bersaglio.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
@@ -74,8 +82,9 @@ namespace Sumi.Rete
         /// <summary>Se è impostato, sul server il personaggio obbedisce al computer invece che al giocatore.</summary>
         public Bot Bot { get; set; }
 
-        /// <summary>Solo sul server: la configurazione che il giocatore ha chiesto.</summary>
-        public int ConfigurazioneChiesta { get; private set; }
+        /// <summary>Solo sul server: ciò che il giocatore ha chiesto. Può essere incompleto o sbagliato: va sempre passato da Riempita.</summary>
+        public Scelta SceltaChiesta { get; private set; }
+        public int ProntoChiesto { get; private set; }
 
         public override void OnGhostSpawn()
         {
@@ -93,22 +102,14 @@ namespace Sumi.Rete
 
         // ---------- solo server ----------
 
-        /// <summary>Sceglie chi è e con quali spell gioca.</summary>
-        public void Configura(Sottoclasse chi, SetSpell quali)
+        /// <summary>Decide chi è e con quali spell gioca.</summary>
+        public void Configura(Scelta scelta)
         {
-            sottoclasse.Value = (int)chi;
-            set.Value = quali;
+            sottoclasse.Value = (int)scelta.sottoclasse;
+            set.Value = scelta.set;
         }
 
-        /// <summary>Le quattro configurazioni di prova: insieme coprono tutte le 24 spell.</summary>
-        public void Configura(int numero)
-        {
-            Sottoclasse chi = numero <= 2 ? Sottoclasse.Lava : Sottoclasse.Ghiaccio;
-            Configura(chi, numero % 2 == 1 ? Schede.SetIniziale(chi) : Schede.SetAvanzato(chi));
-            ConfigurazioneAttuale = numero;
-        }
-
-        public int ConfigurazioneAttuale { get; private set; }
+        public void ImpostaPronto(bool si) => pronto.Value = si;
 
         public void ImpostaPartenza(Vector3 posizione) => partenza.Value = posizione;
 
@@ -146,14 +147,22 @@ namespace Sumi.Rete
             if (Locale != this) DiventaLocale();
 
             ComandoGiocatore nuovo = comando.PrepareToCapture();
-            nuovo.muovi = muovi.ReadValue<Vector2>();
+            nuovo.sceltaSottoclasse = (int)Scelta.sottoclasse;
+            nuovo.sceltaSpell = Scelta.Codice;
+            nuovo.prontoPer = ProntoPer;
             nuovo.vista = AngoloVista;
+            nuovo.angolo = AngoloAttacco;
+            if (!ComandiSospesi) RaccogliMosse(ref nuovo);
+            comando.Capture(nuovo);
+        }
+
+        void RaccogliMosse(ref ComandoGiocatore nuovo)
+        {
+            nuovo.muovi = muovi.ReadValue<Vector2>();
             nuovo.siAggrappa = salta.IsPressed();
             nuovo.bersaglio = BersaglioScelto;
             nuovo.mira = Mira;
-            nuovo.angolo = AngoloAttacco;
             nuovo.avvicina = Avvicina;
-            nuovo.configurazione = Configurazione;
             if (salta.WasPressedThisFrame()) nuovo.salta.Set();
             if (scatta.WasPressedThisFrame()) nuovo.scatta.Set();
             if (attacca.WasPressedThisFrame()) nuovo.attacca.Set();
@@ -164,7 +173,6 @@ namespace Sumi.Rete
                 if (spell[i].WasPressedThisFrame() && !FuoriPortata(i + 1)) nuovo.PremiSpell(i + 1);
                 if (spell[i].IsPressed()) nuovo.tenuta = i + 1;
             }
-            comando.Capture(nuovo);
         }
 
         void DiventaLocale()
@@ -227,7 +235,11 @@ namespace Sumi.Rete
                 direzione = direzione
             };
             int scelto = c.bersaglio;
-            if (IsServer && Bot == null) ConfigurazioneChiesta = c.configurazione;
+            if (IsServer)
+            {
+                SceltaChiesta = Scelta.Da(c.sceltaSottoclasse, c.sceltaSpell);
+                ProntoChiesto = c.prontoPer;
+            }
             if (Bot != null) IncontroInRete.Attuale?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);
 
             EseguiAzioni(ref a, s, ordine, ora);

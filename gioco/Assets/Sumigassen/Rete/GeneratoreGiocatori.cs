@@ -14,7 +14,7 @@ namespace Sumi.Rete
         [SerializeField] Transform[] partenze;
 
         // Il computer occupa un posto con un numero che nessuna connessione può avere.
-        const int Computer = -1;
+        public const int Computer = -1;
 
         readonly Dictionary<int, (GameObject personaggio, int posto)> giocatori = new();
         GameObject incontro;
@@ -46,8 +46,8 @@ namespace Sumi.Rete
             GameObject personaggio = Instantiate(prefabGiocatore, partenza.position, partenza.rotation);
             var p = personaggio.GetComponent<PersonaggioInRete>();
             p.ImpostaPartenza(partenza.position);
-            // Il primo gioca Lava, il secondo Ghiaccio.
-            p.Configura(posto % 2 == 0 ? 1 : 3);
+            // Un punto di partenza valido: poi decide il giocatore nella schermata di scelta.
+            p.Configura(default(Scelta).Riempita());
             giocatori[id] = (personaggio, posto);
             return personaggio;
         }
@@ -67,7 +67,7 @@ namespace Sumi.Rete
                 return;
             }
             GameObject personaggio = Metti(Computer);
-            personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = -1 };
+            personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = Computer };
             personaggio.GetComponent<PersonaggioInRete>().Bot = new Bot(bravura, System.Environment.TickCount);
         }
 

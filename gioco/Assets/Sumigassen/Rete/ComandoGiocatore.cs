@@ -33,8 +33,10 @@ namespace Sumi.Rete
         /// <summary>L'avversario è appena fuori portata: l'attacco base può fare un passo avanti.</summary>
         public bool avvicina;
 
-        /// <summary>Provvisorio: quale personaggio e quale set si vogliono, da 1 a 4. La schermata di scelta arriva nella fase 3.</summary>
-        public int configurazione;
+        /// <summary>Chi si vuole giocare e con quali spell, nella forma di <see cref="Sumi.Regole.Scelta.Codice"/>. Il server la controlla.</summary>
+        public int sceltaSottoclasse, sceltaSpell;
+        /// <summary>Il numero della scelta che si è confermata con Pronto. Zero se si sta ancora scegliendo.</summary>
+        public int prontoPer;
 
         public int SpellPremuta()
         {

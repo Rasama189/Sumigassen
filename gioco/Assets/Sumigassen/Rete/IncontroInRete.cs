@@ -7,7 +7,8 @@ using UnityEngine;
 
 namespace Sumi.Rete
 {
-    public enum Fase { Attesa, ContoAllaRovescia, InCorso, Finito }
+    /// <summary>Attesa: c'è un solo giocatore, che può allenarsi. Scelta: ci sono tutti e si decidono le spell.</summary>
+    public enum Fase { Attesa, Scelta, ContoAllaRovescia, InCorso, Finito }
 
     [Serializable]
     public struct StatoIncontro
@@ -18,6 +19,8 @@ namespace Sumi.Rete
         /// <summary>Numero di rete di chi ha vinto, zero in caso di parità.</summary>
         public int vincitore;
         public int ripresa;
+        /// <summary>Cambia ogni volta che si torna a scegliere: chi era pronto prima non lo è più. Parte da 1.</summary>
+        public int scelta;
     }
 
     /// <summary>
@@ -42,6 +45,7 @@ namespace Sumi.Rete
         readonly List<Entita> daMostrare = new();
         readonly List<EntitaInRete> daTogliere = new();
         readonly Dictionary<Combattente, float> dannoInflitto = new();
+        readonly System.Random caso = new();
 
         public static IncontroInRete Attuale { get; private set; }
         public StatoIncontro Stato => stato.Value;
@@ -54,6 +58,7 @@ namespace Sumi.Rete
         {
             Attuale = this;
             if (!IsServer) return;
+            stato.Value = new StatoIncontro { scelta = 1 };
             arena = new Combattimento(new MondoUnity());
             arena.Nata += e => daMostrare.Add(e);
             arena.Finita += e =>
@@ -94,7 +99,7 @@ namespace Sumi.Rete
         void Istante(uint ora)
         {
             Allinea();
-            CambiaConfigurazioni(ora);
+            LeggiChiEPronto();
             foreach (var (p, c) in combattenti)
             {
                 p.Leggi(c);
@@ -129,22 +134,39 @@ namespace Sumi.Rete
             CambiaFase(Fase.Attesa, 0);
         }
 
-        // Chi cambia personaggio o set fa ripartire la ripresa, così si comincia sempre alla pari.
-        void CambiaConfigurazioni(uint ora)
+        // Vale solo la conferma data per questa scelta, e solo con un set completo.
+        void LeggiChiEPronto()
         {
-            bool cambiato = false;
+            foreach (PersonaggioInRete p in combattenti.Keys)
+                p.ImpostaPronto(p.Bot != null || p.ProntoChiesto == stato.Value.scelta && p.SceltaChiesta.Completa);
+        }
+
+        bool TuttiPronti()
+        {
+            foreach (PersonaggioInRete p in combattenti.Keys) if (!p.Pronto) return false;
+            return true;
+        }
+
+        // L'avversario scopre personaggio e spell solo da qui in poi: prima li conosce soltanto il server.
+        void Vesti(PersonaggioInRete p, Combattente c)
+        {
+            Scelta scelta = p.Proprietario == GeneratoreGiocatori.Computer ? Scelta.ACaso(caso) : p.SceltaChiesta.Riempita();
+            p.Configura(scelta);
+            c.sottoclasse = scelta.sottoclasse;
+            c.set = scelta.set;
+        }
+
+        // Da soli ci si allena: ogni nuova conferma vale subito e si riparte come nuovi.
+        void Allenamento()
+        {
             foreach (var (p, c) in combattenti)
             {
-                int chiesta = p.ConfigurazioneChiesta;
-                if (chiesta < 1 || chiesta > 4 || chiesta == p.ConfigurazioneAttuale) continue;
-                p.Configura(chiesta);
-                c.sottoclasse = p.Sottoclasse;
-                c.set = p.Set;
-                cambiato = true;
+                bool nuova = p.Pronto && !p.SceltaChiesta.Riempita().Equals(new Scelta(p.Sottoclasse, p.Set));
+                if (nuova) Vesti(p, c);
+                if (!nuova && InPiedi(c)) continue;
+                c.Ricomincia();
+                p.TornaAllaPartenza();
             }
-            if (!cambiato) return;
-            Prepara(ora);
-            foreach (var (p, c) in combattenti) p.Scrivi(c);
         }
 
         static bool Contiene(IReadOnlyList<PersonaggioInRete> elenco, PersonaggioInRete p)
@@ -170,8 +192,19 @@ namespace Sumi.Rete
             switch (Fase)
             {
                 case Fase.Attesa:
-                    if (combattenti.Count >= 2) Prepara(ora);
-                    else foreach (var (p, c) in combattenti) if (!InPiedi(c)) { c.Ricomincia(); p.TornaAllaPartenza(); }
+                    if (combattenti.Count < 2) Allenamento();
+                    else if (TuttiPronti()) Comincia(ora);
+                    else CambiaFase(Fase.Scelta, ora + Tempo.Istanti(Numeri.TempoDiScelta));
+                    break;
+
+                case Fase.Scelta:
+                    // Nessuno può colpire chi sta ancora scegliendo.
+                    foreach (var (p, c) in combattenti)
+                    {
+                        c.s.scopertoFino = ora + 2;
+                        if (!InPiedi(c)) { c.Ricomincia(); p.TornaAllaPartenza(); }
+                    }
+                    if (TuttiPronti() || ora >= stato.Value.fine) Comincia(ora);
                     break;
 
                 case Fase.ContoAllaRovescia:
@@ -191,12 +224,26 @@ namespace Sumi.Rete
                     break;
 
                 case Fase.Finito:
-                    if (ora >= stato.Value.fine) Prepara(ora);
+                    if (ora >= stato.Value.fine) TornaAScegliere(ora);
                     break;
             }
         }
 
         static bool InPiedi(Combattente c) => c.Vivo && c.posizione.y > QuotaEliminazione;
+
+        void TornaAScegliere(uint ora)
+        {
+            StatoIncontro i = stato.Value;
+            i.scelta++;
+            stato.Value = i;
+            CambiaFase(Fase.Scelta, ora + Tempo.Istanti(Numeri.TempoDiScelta));
+        }
+
+        void Comincia(uint ora)
+        {
+            foreach (var (p, c) in combattenti) Vesti(p, c);
+            Prepara(ora);
+        }
 
         /// <summary>Rimette tutti al posto di partenza e fa partire il conto alla rovescia.</summary>
         void Prepara(uint ora)

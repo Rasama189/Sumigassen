@@ -19,6 +19,7 @@ namespace Sumi.Interfaccia
         public const string Difesa = "M12 2L20 5V12Q20 19 12 22Q4 19 4 12V5Z";
         public const string Potenziamento = "|M4 13L12 5L20 13M4 20L12 12L20 20";
         public const string Ultimate = "M12 1L14.6 8.2L22 6L17.2 12L22 18L14.6 15.8L12 23L9.4 15.8L2 18L6.8 12L2 6L9.4 8.2Z";
+        public const string Vuoto = "|M5 12H19M12 5V19";
         public const string Scatto = "|M3 7H12M1 12H10M3 17H12M13 5L20 12L13 19";
         public const string Salto = "|M12 21V5M5 12L12 4L19 12";
         public const string Schivata = "|M4 20Q19 20 18 7M12 11L18 4L22 12";

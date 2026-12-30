@@ -29,8 +29,12 @@ namespace Sumi.Regole
         }
 
         public static Spell Trova(int id) => perNumero.TryGetValue(id, out Spell s) ? s : null;
+        public static bool Esiste(Sottoclasse sottoclasse) => perSottoclasse.ContainsKey(sottoclasse);
         public static IReadOnlyList<Spell> Di(Sottoclasse sottoclasse) => perSottoclasse[sottoclasse];
         public static IEnumerable<Spell> TutteLeSpell => perNumero.Values;
+
+        /// <summary>Una riga che dice come si gioca.</summary>
+        public static string RuoloDi(Sottoclasse sottoclasse) => sottoclasse == Sottoclasse.Lava ? "Resiste in mischia: muri, pozze e armature di roccia fusa" : "Congela e rallenta da lontano";
 
         public static Risorsa RisorsaDi(Sottoclasse sottoclasse) => sottoclasse == Sottoclasse.Lava ? Risorsa.Energia : Risorsa.Mana;
         public static Elemento ElementoDi(Sottoclasse sottoclasse) => sottoclasse == Sottoclasse.Lava ? Elemento.Fuoco : Elemento.Acqua;

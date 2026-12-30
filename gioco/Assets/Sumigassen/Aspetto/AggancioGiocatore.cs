@@ -36,7 +36,7 @@ namespace Sumi.Aspetto
         void Update()
         {
             PersonaggioInRete io = PersonaggioInRete.Locale;
-            if (io == null) return;
+            if (io == null || io.ComandiSospesi) return;
 
             if (aggancia.WasPressedThisFrame()) Scegli(io);
             else if (bersaglio != null && !Aggancio.Resta(io.transform.position, bersaglio.transform.position)) bersaglio = null;

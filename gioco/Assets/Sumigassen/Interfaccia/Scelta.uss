@@ -1,0 +1,56 @@
+.scelta { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #FBFAF5; color: #15161C; font-size: 20px; overflow: hidden; }
+.scelta-foglio { position: absolute; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
+.scelta Label { margin: 0; padding: 0; }
+.scelta-fascia { position: absolute; left: 470px; top: -400px; width: 560px; bottom: -400px; }
+.scelta-figura { position: absolute; left: 440px; top: 150px; width: 600px; bottom: 20px; }
+.scelta-corpo { position: absolute; left: 48px; top: 36px; right: 48px; bottom: 36px; flex-direction: row; justify-content: space-between; }
+
+.scelta-sinistra { width: 430px; }
+.scelta .scelta-titolo { font-size: 42px; -unity-font-style: bold; margin-bottom: 20px; }
+.scelta .slot-tasto { padding: 0 7px 1px 7px; }
+.scelta .scelta-sezione { font-size: 21px; -unity-font-style: bold; margin: 14px 0 8px 0; }
+.scelta .scelta-nota { font-size: 18px; color: #4B4C55; margin: 6px 0 10px 0; }
+.scelta .scelta-avversario { font-size: 20px; margin-bottom: 10px; white-space: normal; }
+.spinge { flex-grow: 1; }
+
+.carta { flex-direction: row; align-items: center; background-color: #ECEBE6; color: #15161C; border-width: 3px; border-color: rgba(21, 22, 28, 0); border-radius: 6px 14px 7px 12px; padding: 8px 14px; margin: 0; -unity-text-align: middle-left; transition-property: background-color; transition-duration: 0.1s; }
+.carta:hover { border-color: #15161C; }
+.carta:focus { border-color: #FF2B8A; }
+.carta.presa { background-color: #15161C; color: white; }
+.scelte:disabled, .scelta-griglia:disabled { opacity: 0.5; }
+.carta:disabled, .piccolo-bottone:disabled { opacity: 1; }
+.carta-testi { flex-grow: 1; flex-shrink: 1; }
+.carta-icona { width: 40px; height: 40px; margin-right: 14px; flex-shrink: 0; }
+.scelta .carta-nome { font-size: 22px; -unity-font-style: bold; }
+.scelta .carta-sotto { font-size: 17px; }
+.scelta .carta-tasto { background-color: #FBFAF5; color: #15161C; font-size: 22px; -unity-font-style: bold; width: 36px; height: 36px; border-radius: 7px; -unity-text-align: middle-center; flex-shrink: 0; }
+
+.personaggio { height: 104px; margin-bottom: 10px; width: 330px; }
+.personaggio-icona { width: 54px; height: 54px; margin-right: 18px; flex-shrink: 0; }
+.scelta .personaggio-nome { font-size: 30px; -unity-font-style: bold; }
+
+.piccolo-bottone { background-color: #FBFAF5; color: #15161C; border-width: 3px; border-color: #15161C; border-radius: 6px 12px 7px 11px; font-size: 19px; -unity-font-style: bold; height: 46px; padding: 0 16px; margin: 0 8px 0 0; align-self: flex-start; -unity-text-align: middle-center; }
+.piccolo-bottone:hover { background-color: #15161C; color: white; }
+.piccolo-bottone:focus { border-color: #FF2B8A; }
+
+.scelta-centro { position: absolute; left: 477px; top: 0; width: 480px; }
+.scelta .scelta-nome { color: white; font-size: 64px; -unity-font-style: bold; margin-left: 116px; }
+.scelta .scelta-ruolo { color: white; font-size: 21px; -unity-font-style: bold; margin-left: 116px; width: 330px; white-space: normal; }
+
+.scelta-destra { width: 820px; }
+.scelta .scelta-conto { font-size: 30px; -unity-font-style: bold; height: 46px; }
+.scelta .scelta-tempo { font-size: 40px; -unity-font-style: bold; height: 46px; }
+.scelta .scelta-tempo.fretta { color: #D3222F; }
+.scelta-griglia { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.scelta-griglia .carta { width: 405px; height: 80px; margin-bottom: 9px; }
+.scelta-dettagli { height: 158px; margin-top: 8px; padding: 0; }
+.scelta .dettagli-titolo { font-size: 29px; -unity-font-style: bold; }
+.scelta .dettagli-testo { font-size: 23px; white-space: normal; margin-top: 4px; }
+.scelta-piede { flex-direction: row; align-items: flex-end; margin-top: auto; }
+.scelta-piede .slot { margin: 0 6px 0 0; flex-shrink: 0; }
+.pronto { background-color: #D3222F; color: white; font-size: 34px; -unity-font-style: bold; height: 84px; min-width: 180px; padding: 0 16px; margin: 0; border-width: 3px; border-color: #D3222F; border-radius: 6px 16px 8px 14px; -unity-text-align: middle-center; }
+.pronto:hover { background-color: #15161C; border-color: #15161C; }
+.pronto:focus { border-color: #FF2B8A; }
+.pronto:disabled { opacity: 0.4; }
+
+.scelta .dettagli-titolo.attesa { color: #D3222F; }

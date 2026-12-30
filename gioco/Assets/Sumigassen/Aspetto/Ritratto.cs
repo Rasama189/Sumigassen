@@ -1,0 +1,68 @@
+using Sumi.Regole;
+using UnityEngine;
+
+namespace Sumi.Aspetto
+{
+    /// <summary>
+    /// Il personaggio mostrato nelle schermate: una figura in posa, lontana dall'arena, ripresa da una telecamera tutta sua.
+    /// Consuma solo mentre è acceso.
+    /// </summary>
+    [DefaultExecutionOrder(-40)]
+    public class Ritratto : MonoBehaviour
+    {
+        const int Larghezza = 640, Altezza = 1000;
+        static readonly Vector3 Lontano = new(0f, -400f, 0f);
+
+        [SerializeField] Shader inchiostro;
+
+        Figura figura;
+        Sottoclasse vestito;
+        Camera camera_;
+
+        public RenderTexture Immagine { get; private set; }
+
+        void Awake()
+        {
+            transform.SetPositionAndRotation(Lontano, Quaternion.identity);
+            Immagine = new RenderTexture(Larghezza, Altezza, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Ritratto" };
+            camera_ = new GameObject("Telecamera del ritratto").AddComponent<Camera>();
+            camera_.transform.SetParent(transform, false);
+            camera_.transform.localPosition = new Vector3(0.35f, 1.15f, 4.6f);
+            camera_.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, 1f, 0f) - camera_.transform.localPosition);
+            camera_.fieldOfView = 28f;
+            camera_.farClipPlane = 12f;
+            camera_.clearFlags = CameraClearFlags.SolidColor;
+            camera_.backgroundColor = Color.clear;
+            // Con l'HDR la trasparenza dello sfondo andrebbe persa.
+            camera_.allowHDR = false;
+            camera_.targetTexture = Immagine;
+            camera_.enabled = false;
+        }
+
+        void OnDestroy()
+        {
+            figura?.Distruggi();
+            if (Immagine != null) Immagine.Release();
+            Destroy(Immagine);
+        }
+
+        public void Mostra(Sottoclasse chi)
+        {
+            if (figura == null || vestito != chi)
+            {
+                figura?.Distruggi();
+                vestito = chi;
+                figura = new Figura(transform, inchiostro, chi);
+                figura.Contorna(Tavolozza.China, 0.014f);
+            }
+            camera_.enabled = true;
+        }
+
+        public void Spegni() => camera_.enabled = false;
+
+        void LateUpdate()
+        {
+            if (figura != null && camera_.enabled) Posa.Guardia(Time.unscaledTime, vestito == Sottoclasse.Ghiaccio).Applica(figura);
+        }
+    }
+}

@@ -23,7 +23,7 @@ namespace Sumi.Interfaccia
         [SerializeField] StyleSheet stile;
         [SerializeField] AggancioGiocatore aggancio;
 
-        VisualElement radice, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
+        VisualElement radice, hud, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
         Label tempo, nomeNemico, nomeStagger, grido, annuncio;
         Barra vita, risorsa, vitaNemico, risorsaNemico;
         VisualElement tacche;
@@ -43,7 +43,7 @@ namespace Sumi.Interfaccia
             radice.Clear();
             radice.styleSheets.Add(stile);
             radice.pickingMode = PickingMode.Ignore;
-            var hud = Dentro(radice, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
+            hud = Dentro(radice, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
 
             numeri = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
             mirino = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "mirino");
@@ -102,11 +102,10 @@ namespace Sumi.Interfaccia
             }
         }
 
-        // Provvisorio: la schermata di scelta arriva nella fase 3.
         void CostruisciAiuto(VisualElement hud)
         {
             aiuto = Dentro(hud, new Foglietto(13), "aiuto");
-            foreach (string r in new[] { "F1  Lava, spell di base", "F2  Lava, spell avanzate", "F3  Ghiaccio, spell di base", "F4  Ghiaccio, spell avanzate", "B  avversario comandato dal computer", "H  nascondi questo foglietto" })
+            foreach (string r in new[] { "C  cambia personaggio e spell", "B  avversario comandato dal computer", "H  nascondi questo foglietto" })
                 aiuto.Add(new Label(r));
         }
 
@@ -114,8 +113,12 @@ namespace Sumi.Interfaccia
 
         void Update()
         {
-            Tastiera();
             PersonaggioInRete io = PersonaggioInRete.Locale;
+            // Mentre si sceglie si vede solo la schermata di scelta.
+            bool sceglie = io != null && io.ComandiSospesi;
+            Mostra(hud, !sceglie);
+            if (sceglie) return;
+            Tastiera();
             bool pronto = io != null && io.Azione.risorsa + io.Combattente.vita > 0f;
             basso.style.display = foglioMappa.style.display = mirino.style.display = pronto ? DisplayStyle.Flex : DisplayStyle.None;
             if (!pronto) { nemico.style.display = segnale.style.display = DisplayStyle.None; return; }
@@ -139,11 +142,10 @@ namespace Sumi.Interfaccia
             Keyboard k = Keyboard.current;
             if (k == null) return;
             if (k.hKey.wasPressedThisFrame) aiuto.style.display = aiuto.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
-            if (PersonaggioInRete.Locale == null) return;
-            if (k.f1Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 1;
-            if (k.f2Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 2;
-            if (k.f3Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 3;
-            if (k.f4Key.wasPressedThisFrame) PersonaggioInRete.Locale.Configurazione = 4;
+            if (PersonaggioInRete.Locale == null || IncontroInRete.Attuale == null || !k.cKey.wasPressedThisFrame) return;
+            // Togliere la conferma riapre la schermata di scelta.
+            if (IncontroInRete.Attuale.Fase == Fase.Attesa) PersonaggioInRete.Locale.ProntoPer = 0;
+            else Grida("Si cambia tra un duello e l'altro", 1.4f);
         }
 
         void Grida(string testo, float secondi = 1.1f)

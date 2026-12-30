@@ -14,6 +14,7 @@ Il server decide tutto. Le regole stanno in `gioco/Assets/Sumigassen/Regole` e n
 | Aspetto e pose del personaggio | `Aspetto/Figura.cs`, `Aspetto/Posa.cs` |
 | Effetti delle spell | `Aspetto/AspettoEntita.cs` |
 | HUD | `Interfaccia/Hud.cs` e `Interfaccia/Hud.uss` |
+| Schermata di scelta | `Interfaccia/SchermataScelta.cs` e `Interfaccia/Scelta.uss`; le sue regole stanno in `Regole/Scelta.cs` |
 
 Dopo aver cambiato dei numeri si lancia il controllo `ScriviTabella` (Window > General > Test Runner): simula 1.800 duelli e scrive `gioco/Temp/equilibrio.txt`.
 
@@ -25,6 +26,16 @@ Dopo aver cambiato dei numeri si lancia il controllo `ScriviTabella` (Window > G
 4. All'impatto il server controlla chi è a portata, aspetta la risposta della vittima e applica danno ed effetti.
 
 Misurato con 111 millisecondi di ritardo e riflessi di 200-280 millisecondi: 32 parate riuscite su 33.
+
+## Prima del duello: la scelta
+
+1. Si scelgono la sottoclasse, sei spell normali e un'ultimate tra tutte e dodici, e il tasto di ognuna. L'ultima scelta resta salvata su quel PC, una per sottoclasse.
+2. Il PC manda la richiesta, il server la controlla: spell di un'altra sottoclasse, doppioni e numeri inventati vengono scartati.
+3. Il duello comincia quando tutti hanno premuto Pronto, o dopo 60 secondi. In quel caso il server tiene le spell già scelte e completa il resto con il gruppo di base.
+4. Personaggio e spell dell'avversario si scoprono solo quando parte il conto alla rovescia. Prima i dati non lasciano il server, quindi non si possono spiare. Fa eccezione chi si stava già allenando da solo: il personaggio che usava è visibile a chi entra.
+5. Dopo ogni duello si torna a scegliere, con il set di prima già pronto.
+
+Da soli si entra nell'arena ad allenarsi e con C si torna a scegliere. A duello cominciato non si cambia più.
 
 ## Regole scelte dove il documento non diceva nulla
 
@@ -38,6 +49,4 @@ Misurato con 111 millisecondi di ritardo e riflessi di 200-280 millisecondi: 32 
 
 ## Provvisorio, da sostituire nella fase 3
 
-- F1-F4 scelgono personaggio e set. I due set di ogni sottoclasse coprono insieme tutte e dodici le spell.
-- B accende l'avversario comandato dal computer.
-- Dopo ogni ripresa se ne ricomincia subito un'altra.
+- B accende l'avversario comandato dal computer. C'è anche il pulsante nella schermata di scelta.

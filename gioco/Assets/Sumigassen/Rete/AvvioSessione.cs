@@ -29,10 +29,16 @@ namespace Sumi.Rete
 
         void OnDestroy() => Netcode.Shutdown();
 
-        // Provvisorio: B accende e spegne l'avversario di prova, solo per chi ospita.
+        /// <summary>Solo chi ospita può chiamare o mandare via l'avversario comandato dal computer.</summary>
+        public void CambiaComputer()
+        {
+            if (Netcode.IsHostRole) generatore.CambiaComputer(BravuraComputer);
+        }
+
+        // Provvisorio: la scorciatoia B fa la stessa cosa anche fuori dalla schermata di scelta.
         void Update()
         {
-            if (Netcode.IsHostRole && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) generatore.CambiaComputer(BravuraComputer);
+            if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) CambiaComputer();
         }
 
         /// <summary>Questo PC fa da server e gioca anche lui.</summary>

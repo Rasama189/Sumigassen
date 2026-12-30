@@ -28,6 +28,7 @@ namespace Sumi.Aspetto
 
         InputAction guarda;
         PersonaggioInRete seguito;
+        CursorLockMode cursore = CursorLockMode.None;
         Transform inquadrato;
         float verticale = VerticaleDiBase;
         float ultimoMouse = float.NegativeInfinity;
@@ -49,12 +50,12 @@ namespace Sumi.Aspetto
 
         void Update()
         {
-            if (seguito != PersonaggioInRete.Locale)
-            {
-                seguito = PersonaggioInRete.Locale;
-                Cursor.lockState = seguito != null ? CursorLockMode.Locked : CursorLockMode.None;
-            }
-            if (seguito == null) return;
+            seguito = PersonaggioInRete.Locale;
+            // Con una schermata aperta il mouse serve a cliccare, non a guardarsi attorno.
+            bool gioca = seguito != null && !seguito.ComandiSospesi;
+            CursorLockMode voluto = gioca ? CursorLockMode.Locked : CursorLockMode.None;
+            if (voluto != cursore) Cursor.lockState = cursore = voluto;
+            if (!gioca) return;
 
             Vector2 mouse = guarda.ReadValue<Vector2>() * sensibilita;
             seguito.AngoloVista = Mathf.Repeat(seguito.AngoloVista + mouse.x, 360f);

@@ -1,0 +1,395 @@
+using System.Collections.Generic;
+using Sumi.Aspetto;
+using Sumi.Regole;
+using Sumi.Rete;
+using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.UIElements;
+
+namespace Sumi.Interfaccia
+{
+    /// <summary>
+    /// Prima di ogni duello: si sceglie la sottoclasse, sei spell e un'ultimate tra tutte e dodici, e il tasto di ognuna.
+    /// Qui si prepara solo una richiesta: è il server a controllarla e a far cominciare il duello.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    [DefaultExecutionOrder(-30)]
+    [RequireComponent(typeof(UIDocument))]
+    public class SchermataScelta : MonoBehaviour
+    {
+        static readonly string[] Tasti = { "1", "2", "3", "4", "Q", "E", "R" };
+
+        [SerializeField] StyleSheet stileComune;
+        [SerializeField] StyleSheet stile;
+        [SerializeField] Ritratto ritratto;
+        [SerializeField] AvvioSessione sessione;
+
+        const float Larghezza = 1920f, Altezza = 1080f;
+
+        VisualElement schermo, foglio, fascia, griglia, ultimate, corpo, scelteASinistra;
+        Label nome, ruolo, conto, tempo, titoloDettagli, testoDettagli, avversario;
+        Button pronto, computer;
+        readonly List<CartaSpell> carte = new();
+        readonly List<(Sottoclasse chi, Button bottone)> personaggi = new();
+        readonly Slot[] posti = new Slot[SetSpell.Posti];
+
+        PersonaggioInRete io;
+        Scelta scelta;
+        Spell sottoMouse;
+        int postoAttivo;
+        string avviso = "";
+        float avvisoFino;
+        /// <summary>Vero dopo Pronto, mentre l'avversario sceglie ancora: non si tocca nulla finché non si torna indietro.</summary>
+        bool aperta, aspetta;
+
+        void OnEnable()
+        {
+            VisualElement radice = GetComponent<UIDocument>().rootVisualElement;
+            radice.Clear();
+            radice.styleSheets.Add(stileComune);
+            radice.styleSheets.Add(stile);
+            radice.pickingMode = PickingMode.Ignore;
+            schermo = Dentro(radice, new VisualElement(), "scelta");
+            // Il foglio misura sempre 1920 per 1080 e si rimpicciolisce tutto insieme: così niente si accavalla, con qualsiasi finestra.
+            foglio = Dentro(schermo, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-foglio");
+            schermo.RegisterCallback<GeometryChangedEvent>(_ => Adatta());
+            fascia = Dentro(foglio, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-fascia");
+            fascia.generateVisualContent += DisegnaFascia;
+            Dentro(foglio, new Image { image = ritratto.Immagine, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "scelta-figura");
+
+            corpo = Dentro(foglio, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-corpo");
+            CostruisciSinistra();
+            CostruisciTitolo();
+            CostruisciDestra();
+            schermo.style.display = DisplayStyle.None;
+        }
+
+        void OnDisable()
+        {
+            if (io != null) io.ComandiSospesi = false;
+        }
+
+        void Adatta()
+        {
+            float w = schermo.layout.width, h = schermo.layout.height;
+            if (!(w > 1f) || !(h > 1f)) return;
+            float scala = Mathf.Min(w / Larghezza, h / Altezza);
+            foglio.style.scale = new Scale(new Vector3(scala, scala, 1f));
+            foglio.style.left = (w - Larghezza) / 2f;
+            foglio.style.top = (h - Altezza) / 2f;
+        }
+
+        static T Dentro<T>(VisualElement padre, T figlio, string classe) where T : VisualElement
+        {
+            figlio.AddToClassList(classe);
+            padre.Add(figlio);
+            return figlio;
+        }
+
+        static Button Bottone(string testo, System.Action quando)
+        {
+            var b = new Button(quando) { text = testo };
+            b.ClearClassList();
+            return b;
+        }
+
+        static void Mostra(VisualElement e, bool si) => e.style.display = si ? DisplayStyle.Flex : DisplayStyle.None;
+
+        void DisegnaFascia(MeshGenerationContext c)
+        {
+            // Esce di 400 punti sopra e sotto il foglio, per riempire anche le finestre più alte di 16:9.
+            const float Fuori = 400f, h = Altezza;
+            Painter2D p = c.painter2D;
+            p.BeginPath();
+            Vector2 Punto(float sopra, float sotto, float y) => new(Mathf.LerpUnclamped(sopra, sotto, y / h), y + Fuori);
+            p.MoveTo(Punto(150, 0, -Fuori));
+            p.LineTo(Punto(560, 450, -Fuori));
+            p.LineTo(Punto(560, 450, h + Fuori));
+            p.LineTo(Punto(150, 0, h + Fuori));
+            p.ClosePath();
+            p.fillColor = Tavolozza.Di(Schede.ElementoDi(scelta.sottoclasse));
+            p.Fill();
+            // Una pennellata ai piedi della figura.
+            p.BeginPath();
+            p.MoveTo(new Vector2(70, h - 62 + Fuori));
+            p.QuadraticCurveTo(new Vector2(230, h - 96 + Fuori), new Vector2(420, h - 70 + Fuori));
+            p.strokeColor = Tavolozza.China;
+            p.lineWidth = 13f;
+            p.lineCap = LineCap.Round;
+            p.Stroke();
+        }
+
+        // ---------- costruzione ----------
+
+        void CostruisciSinistra()
+        {
+            var colonna = Dentro(corpo, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-sinistra");
+            Dentro(colonna, new Label("Scegli chi disegnare"), "scelta-titolo");
+            scelteASinistra = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "scelte");
+            foreach (Sottoclasse s in System.Enum.GetValues(typeof(Sottoclasse)))
+            {
+                Sottoclasse chi = s;
+                Button b = Dentro(scelteASinistra, Bottone("", () => Cambia(OpzioniGioco.SceltaDi(chi))), "carta");
+                b.AddToClassList("personaggio");
+                var icona = Dentro(b, new VisualElement { pickingMode = PickingMode.Ignore }, "personaggio-icona");
+                Elemento e = Schede.ElementoDi(chi);
+                icona.generateVisualContent += c => Icone.Disegna(c.painter2D, Icone.Di(e), new Rect(0, 0, icona.layout.width, icona.layout.height), chi == scelta.sottoclasse ? Color.white : Tavolozza.Di(e));
+                var testi = Dentro(b, new VisualElement { pickingMode = PickingMode.Ignore }, "carta-testi");
+                Dentro(testi, new Label(chi.ToString()) { pickingMode = PickingMode.Ignore }, "personaggio-nome");
+                Dentro(testi, new Label($"{e} · {Schede.RisorsaDi(chi)}") { pickingMode = PickingMode.Ignore }, "carta-sotto");
+                personaggi.Add((chi, b));
+            }
+            Dentro(scelteASinistra, new Label("Le altre 16 sottoclassi arriveranno a coppie."), "scelta-nota");
+
+            Dentro(scelteASinistra, new Label("Parti da un gruppo pronto"), "scelta-sezione");
+            var riga = Dentro(scelteASinistra, new VisualElement { pickingMode = PickingMode.Ignore }, "riga");
+            Dentro(riga, Bottone("Di base", () => Cambia(new Scelta(scelta.sottoclasse, Schede.SetIniziale(scelta.sottoclasse)))), "piccolo-bottone");
+            Dentro(riga, Bottone("Avanzato", () => Cambia(new Scelta(scelta.sottoclasse, Schede.SetAvanzato(scelta.sottoclasse)))), "piccolo-bottone");
+            Dentro(riga, Bottone("Svuota", () => Cambia(new Scelta(scelta.sottoclasse, default))), "piccolo-bottone");
+
+            Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "spinge");
+            Dentro(colonna, new Label("Avversario"), "scelta-sezione");
+            avversario = Dentro(colonna, new Label(), "scelta-avversario");
+            computer = Dentro(colonna, Bottone("", () => sessione.CambiaComputer()), "piccolo-bottone");
+        }
+
+        void CostruisciTitolo()
+        {
+            var centro = Dentro(corpo, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-centro");
+            nome = Dentro(centro, new Label(), "scelta-nome");
+            ruolo = Dentro(centro, new Label(), "scelta-ruolo");
+        }
+
+        void CostruisciDestra()
+        {
+            var colonna = Dentro(corpo, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-destra");
+            var testa = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "riga");
+            testa.AddToClassList("tra");
+            conto = Dentro(testa, new Label(), "scelta-conto");
+            tempo = Dentro(testa, new Label(), "scelta-tempo");
+            griglia = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-griglia");
+            Dentro(colonna, new Label("Ultimate, una sola"), "scelta-sezione");
+            ultimate = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-griglia");
+
+            var dettagli = Dentro(colonna, new Foglietto(21), "scelta-dettagli");
+            titoloDettagli = Dentro(dettagli, new Label(), "dettagli-titolo");
+            testoDettagli = Dentro(dettagli, new Label(), "dettagli-testo");
+
+            var piede = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-piede");
+            for (int i = 0; i < SetSpell.Posti; i++)
+            {
+                int posto = i + 1;
+                bool grande = posto == SetSpell.Posti;
+                Slot s = Dentro(piede, new Slot(Tasti[i], grande ? "grande" : "normale", grande) { pickingMode = PickingMode.Position }, "scelta-slot");
+                s.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1) Cambia(scelta.Togli(scelta.set[posto])); else ToccaPosto(posto); });
+                s.RegisterCallback<PointerEnterEvent>(_ => sottoMouse = Schede.Trova(scelta.set[posto]));
+                s.RegisterCallback<PointerLeaveEvent>(_ => sottoMouse = null);
+                posti[i] = s;
+            }
+            Dentro(piede, new VisualElement { pickingMode = PickingMode.Ignore }, "spinge");
+            pronto = Dentro(piede, Bottone("Pronto", Conferma), "pronto");
+        }
+
+        void RiempiCarte()
+        {
+            griglia.Clear();
+            ultimate.Clear();
+            carte.Clear();
+            sottoMouse = null;
+            foreach (Spell s in Schede.Di(scelta.sottoclasse))
+            {
+                var carta = new CartaSpell(s);
+                carta.clicked += () => Tocca(s);
+                carta.RegisterCallback<PointerEnterEvent>(_ => sottoMouse = s);
+                carta.RegisterCallback<PointerLeaveEvent>(_ => { if (sottoMouse == s) sottoMouse = null; });
+                carta.RegisterCallback<FocusInEvent>(_ => sottoMouse = s);
+                (s.Ultimate ? ultimate : griglia).Add(carta);
+                carte.Add(carta);
+            }
+        }
+
+        // ---------- mosse del giocatore ----------
+
+        void Tocca(Spell s)
+        {
+            if (postoAttivo != 0 && !s.Ultimate) { Cambia(scelta.Metti(s.id, postoAttivo)); return; }
+            Scelta nuova = scelta.Commuta(s.id);
+            if (nuova.Equals(scelta)) Avvisa("Hai già sei spell: togline una, oppure clicca prima il tasto a cui assegnarla.");
+            else Cambia(nuova);
+        }
+
+        void ToccaPosto(int posto)
+        {
+            if (aspetta || posto > Scelta.Normali) return;
+            if (postoAttivo == 0) postoAttivo = posto;
+            else if (postoAttivo == posto) postoAttivo = 0;
+            else { Cambia(scelta.Scambia(postoAttivo, posto)); return; }
+            Aggiorna();
+        }
+
+        void Cambia(Scelta nuova)
+        {
+            if (aspetta) return;
+            bool altroPersonaggio = nuova.sottoclasse != scelta.sottoclasse || carte.Count == 0;
+            scelta = nuova;
+            postoAttivo = 0;
+            avvisoFino = 0f;
+            OpzioniGioco.UltimaScelta = scelta;
+            if (io != null) io.Scelta = scelta;
+            if (altroPersonaggio)
+            {
+                RiempiCarte();
+                ritratto.Mostra(scelta.sottoclasse);
+                fascia.MarkDirtyRepaint();
+            }
+            Aggiorna();
+        }
+
+        void Conferma()
+        {
+            if (io == null || IncontroInRete.Attuale == null) return;
+            bool giaPronto = io.ProntoPer == IncontroInRete.Attuale.Stato.scelta;
+            io.ProntoPer = giaPronto || !scelta.Completa ? 0 : IncontroInRete.Attuale.Stato.scelta;
+        }
+
+        void Avvisa(string testo)
+        {
+            avviso = testo;
+            avvisoFino = Time.unscaledTime + 3f;
+        }
+
+        // Con il mouse su una spell, il suo nuovo tasto si sceglie premendolo.
+        void Tastiera()
+        {
+            Keyboard k = Keyboard.current;
+            if (k == null || sottoMouse == null || sottoMouse.Ultimate) return;
+            KeyControl[] tasti = { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.qKey, k.eKey };
+            for (int i = 0; i < tasti.Length; i++)
+                if (tasti[i].wasPressedThisFrame) { Cambia(scelta.Metti(sottoMouse.id, i + 1)); return; }
+        }
+
+        // ---------- aggiornamento ----------
+
+        void Update()
+        {
+            IncontroInRete incontro = IncontroInRete.Attuale;
+            if (io != PersonaggioInRete.Locale)
+            {
+                io = PersonaggioInRete.Locale;
+                if (io != null) Cambia(OpzioniGioco.UltimaScelta);
+            }
+
+            bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;
+            bool apri = io != null && io.Bot == null && incontro != null && incontro.Stato.scelta > 0
+                && (incontro.Fase == Fase.Scelta || incontro.Fase == Fase.Attesa && !confermato);
+            if (io != null) io.ComandiSospesi = apri;
+            if (apri != aperta) ApriOChiudi(apri);
+            if (!aperta) return;
+
+            aspetta = confermato && incontro.Fase == Fase.Scelta;
+            if (!aspetta) Tastiera();
+            scelteASinistra.SetEnabled(!aspetta);
+            griglia.SetEnabled(!aspetta);
+            ultimate.SetEnabled(!aspetta);
+            AggiornaIncontro(incontro);
+            AggiornaDettagli();
+        }
+
+        void ApriOChiudi(bool apri)
+        {
+            aperta = apri;
+            aspetta = false;
+            Mostra(schermo, apri);
+            postoAttivo = 0;
+            sottoMouse = null;
+            if (apri) { ritratto.Mostra(scelta.sottoclasse); Aggiorna(); }
+            else { ritratto.Spegni(); PlayerPrefs.Save(); }
+        }
+
+        // Ciò che cambia solo quando cambia la scelta.
+        void Aggiorna()
+        {
+            nome.text = scelta.sottoclasse.ToString();
+            ruolo.text = Schede.RuoloDi(scelta.sottoclasse);
+            conto.text = $"{scelta.QuanteNormali} di {Scelta.Normali} spell" + (scelta.set.s7 != 0 ? " + ultimate" : ", manca l'ultimate");
+            foreach (CartaSpell c in carte)
+            {
+                int posto = scelta.PostoDi(c.spell.id);
+                c.Imposta(posto == 0 ? "" : Tasti[posto - 1]);
+            }
+            foreach (var (chi, b) in personaggi)
+            {
+                b.EnableInClassList("presa", chi == scelta.sottoclasse);
+                b.Q(className: "personaggio-icona").MarkDirtyRepaint();
+            }
+            Color colore = Tavolozza.Di(Schede.ElementoDi(scelta.sottoclasse));
+            for (int i = 0; i < posti.Length; i++)
+            {
+                Spell s = Schede.Trova(scelta.set[i + 1]);
+                posti[i].Imposta(s != null ? Icone.Di(s) : Icone.Vuoto, s != null ? colore : Tavolozza.Grigio, 0f, 0f, "", false, postoAttivo == i + 1);
+            }
+        }
+
+        void AggiornaIncontro(IncontroInRete incontro)
+        {
+            PersonaggioInRete altro = null;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (p != io) altro = p;
+            bool colComputer = altro != null && altro.Proprietario == GeneratoreGiocatori.Computer;
+
+            Scrivi(avversario, altro == null ? "Nessuno. Puoi allenarti da solo finché non arriva." : colComputer ? "Il computer è pronto." : altro.Pronto ? $"Giocatore {altro.Proprietario} è pronto." : $"Giocatore {altro.Proprietario} sta scegliendo.");
+            Mostra(computer, Netcode.IsHostRole && (altro == null || colComputer));
+            Scrivi(computer, colComputer ? "Manda via il computer" : "Sfida il computer");
+
+            bool conTempo = incontro.Fase == Fase.Scelta;
+            int secondi = conTempo ? Mathf.CeilToInt(Tempo.Mancano(incontro.Stato.fine, AnimaFigura.OraDi(io))) : 0;
+            Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
+            tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
+
+            Scrivi(pronto, aspetta ? "Cambia" : altro == null ? "Allenati" : "Pronto");
+            pronto.SetEnabled(scelta.Completa || aspetta);
+        }
+
+        static void Scrivi(TextElement dove, string testo)
+        {
+            if (dove.text != testo) dove.text = testo;
+        }
+
+        void AggiornaDettagli()
+        {
+            titoloDettagli.EnableInClassList("attesa", aspetta);
+            if (aspetta)
+            {
+                Scrivi(titoloDettagli, "Aspettiamo l'avversario");
+                Scrivi(testoDettagli, "Il duello comincia appena è pronto, o quando scade il tempo. Se ci hai ripensato, premi Cambia.");
+                return;
+            }
+            if (Time.unscaledTime < avvisoFino) { Scrivi(titoloDettagli, "Non c'è più posto"); Scrivi(testoDettagli, avviso); return; }
+            Spell s = sottoMouse;
+            if (postoAttivo != 0 && s == null)
+            {
+                Scrivi(titoloDettagli, "Tasto " + Tasti[postoAttivo - 1]);
+                Scrivi(testoDettagli, "Clicca la spell da metterci, oppure un altro tasto per scambiarli.");
+                return;
+            }
+            if (s == null)
+            {
+                Scrivi(titoloDettagli, "Come si sceglie");
+                Scrivi(testoDettagli, "Clicca una spell per prenderla o rimetterla giù. Con il mouse su una spell, premi 1-4, Q o E per decidere il suo tasto.");
+                return;
+            }
+            Scrivi(titoloDettagli, s.nome);
+            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\nCosta {s.costo:0} di {Schede.RisorsaDi(s.sottoclasse).ToString().ToLowerInvariant()} e si ricarica in {s.ricarica:0} secondi.");
+        }
+
+        static string ComeSiMira(Spell s) => s.mira switch
+        {
+            ModoMira.Bersaglio => $"Cerca da sola l'avversario, fino a {s.portata:0.#} metri.",
+            ModoMira.Punto => $"Cade nel punto a cui miri, fino a {s.portata:0.#} metri.",
+            ModoMira.Direzione => $"Parte nella direzione a cui miri, per {s.portata:0.#} metri.",
+            _ => "Si lancia su di sé, non serve mirare."
+        };
+    }
+}

@@ -127,6 +127,23 @@ namespace Sumi.Regole
 
         public int this[int posto] => posto switch { 1 => s1, 2 => s2, 3 => s3, 4 => s4, 5 => s5, 6 => s6, 7 => s7, _ => 0 };
 
+        /// <summary>Una copia con un solo posto cambiato.</summary>
+        public SetSpell Con(int posto, int id)
+        {
+            SetSpell n = this;
+            switch (posto)
+            {
+                case 1: n.s1 = id; break;
+                case 2: n.s2 = id; break;
+                case 3: n.s3 = id; break;
+                case 4: n.s4 = id; break;
+                case 5: n.s5 = id; break;
+                case 6: n.s6 = id; break;
+                case 7: n.s7 = id; break;
+            }
+            return n;
+        }
+
         public static SetSpell Da(params int[] id) => new SetSpell { s1 = id[0], s2 = id[1], s3 = id[2], s4 = id[3], s5 = id[4], s6 = id[5], s7 = id[6] };
     }
 

@@ -10,6 +10,7 @@ namespace Sumi.Regole
         public const float EnergiaPerColpoBase = 10f;
         public const float EnergiaPerColpoSubito = 4f;
         public const float DurataMatch = 180f;
+        public const float TempoDiScelta = 60f;       // (p) dopo, si gioca con ciò che si è scelto fin lì
         public const float VantaggioElementale = 0.15f;
 
         // Attacco base
