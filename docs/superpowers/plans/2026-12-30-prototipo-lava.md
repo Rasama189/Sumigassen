@@ -45,3 +45,11 @@
 - Personaggio Lava che fa il gesto, foglio di carta, clic per lanciare dove si punta, tasto per l'acqua, cursori per allungamento, densità e velocità, rallentatore.
 - Verifica: catture a istanti fissi (corpo allungato, risucchio, impatto, crosta, roccia, acqua) guardate una per una; almeno 60 fotogrammi al secondo con sei colate.
 - Consegna: `pubblica/ProvaLava/ProvaLava.exe`, da aprire con un doppio clic.
+
+## Giudizio di Leo e secondo giro, 30 dicembre 2026
+
+- Movimento approvato. Più lava e chiazza più larga: massa di base da 0,72 a 0,95, larghezza 1,25.
+- Chiesta la roccia impilabile già nel prototipo. La lava misura il terreno quando tocca, segue i dislivelli piccoli, si ferma e cola dai bordi alti.
+- Tre forme per costruire: pozza (0,6 m), colonna (2,8 m), muro (2,5 m). Nel gioco vero corrispondono a Pozza ardente, Eruzione e Muro di lava.
+- Limiti scelti da Leo: sei pezzi, 20 secondi, 6 metri. Se cede il pezzo sotto, crolla anche quello che regge.
+- Per ora l'impilamento vive nella scena di prova. Nel passaggio 4 passa in `Regole/`, deciso dal server.

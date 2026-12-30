@@ -113,6 +113,8 @@ Shader "Sumi/Materia"
                 liquido = lerp(liquido, half3(1, 0.96, 0.82), riflesso * (1 - freddo));
 
                 half3 roccia = lerp(_RocciaOmbra.rgb, _Roccia.rgb, gradino) * (0.88 + placca.y * 0.24);
+                // Dove si può camminare la pietra è più chiara: i piani si leggono da lontano.
+                roccia = lerp(roccia, roccia * 1.5 + 0.03, step(0.8, liscia.y) * gradino);
 
                 // Le crepe restano accese finché dentro c'è calore, e si stringono raffreddandosi.
                 float crosta = smoothstep(0.3, 0.42, freddo - (placca.y - 0.5) * 0.25);
