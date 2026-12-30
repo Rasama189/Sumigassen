@@ -83,6 +83,8 @@ namespace Sumi.Regole
         public event Action<Entita> Finita;
         /// <summary>Danno inflitto: autore, vittima, quantità, numero dell'azione (zero per il danno nel tempo).</summary>
         public event Action<Combattente, Combattente, float, int> Danneggiato;
+        /// <summary>Qualcuno è arrivato a zero: chi, per mano di chi, con quale azione.</summary>
+        public event Action<Combattente, Combattente, int> Eliminato;
 
         /// <summary>
         /// Scorre le entità anche se nel frattempo ne nascono altre: un colpo può far esplodere una copia, e l'esplosione è un'entità nuova.
@@ -114,6 +116,7 @@ namespace Sumi.Regole
             c.arena = this;
             c.precedente = c.posizione;
             combattenti.Add(c);
+            ASquadre |= c.squadra != 0;
         }
 
         public void Togli(Combattente c)
@@ -132,6 +135,8 @@ namespace Sumi.Regole
             annunci.Clear();
             slanci.Clear();
             programma.Clear();
+            infuse.Clear();
+            ricaricaCombo.Clear();
             foreach (Entita e in Tutte) { e.finita = true; e.allaFine = null; }
             TogliFinite();
         }
@@ -153,12 +158,13 @@ namespace Sumi.Regole
                 c.passo = c.posizione - c.precedente;
                 c.precedente = c.posizione;
             }
+            if (ASquadre) LeggiRisposte();
             FermaICast();
             foreach (Combattente c in combattenti)
             {
                 if (c.a.azione == 0 || ora < c.a.impatto + AttesaDellaRete(c) || c.azioneRisolta == c.a.inizio) continue;
                 c.azioneRisolta = c.a.inizio;
-                giaAspettato = Schede.Trova(c.a.azione)?.Castata == true;
+                giaAspettato = c.a.azione > 0 && c.a.ConBarra;
                 Risolvi(c);
                 giaAspettato = false;
             }
@@ -193,7 +199,11 @@ namespace Sumi.Regole
 
             foreach (Combattente c in combattenti) AvanzaStati(c);
             foreach (Combattente c in combattenti) CercaMinaccia(c);
+            if (ASquadre) AvanzaCombo();
         }
+
+        /// <summary>Vero se qualcuno gioca in squadra.</summary>
+        public bool ASquadre { get; private set; }
 
         // ---------- cast ----------
 
@@ -203,14 +213,14 @@ namespace Sumi.Regole
         // Una parata premuta all'ultimo istante arriva dalla rete un attimo dopo: la castata la aspetta.
         uint AttesaDellaRete(Combattente c)
         {
-            if (Schede.Trova(c.a.azione)?.Castata != true) return 0;
+            if (c.a.azione <= 0 || !c.a.ConBarra) return 0;
             int attesa = 0;
             foreach (Combattente v in combattenti) if (Nemico(c, v)) attesa = Math.Max(attesa, v.ritardo);
             return (uint)attesa;
         }
 
         /// <summary>La spell è in lancio e si può ancora fermare. Dura un attimo più della barra, per aspettare la rete.</summary>
-        internal bool Fermabile(Combattente c) => c.a.azione > 0 && c.azioneRisolta != c.a.inizio && Schede.Trova(c.a.azione).Castata;
+        internal bool Fermabile(Combattente c) => c.a.azione > 0 && c.azioneRisolta != c.a.inizio && c.a.ConBarra;
 
         void FermaICast()
         {
@@ -259,6 +269,9 @@ namespace Sumi.Regole
         {
             if (c.a.azione == Azioni.AttaccoBase) { ColpoBase(c); return; }
 
+            // Chi passa la sua energia a un compagno non lancia niente di suo: il resto lo fa la spell dell'altro.
+            if (c.a.infonde) return;
+
             Spell spell = Schede.Trova(c.a.azione);
             if (spell.Ultimate) c.r.ultimate++;
             if (spell.Offensiva)
@@ -266,8 +279,10 @@ namespace Sumi.Regole
                 c.r.spellLanciate++;
                 SiScopre(c);
             }
+            if (ASquadre) PreparaCombo(c);
             var lancio = new Lancio(this, c, spell);
             spell.effetto(lancio);
+            if (ASquadre) FiniscePreparazione(c, spell, lancio);
             if ((spell.raggioMinaccia > 0f || spell.minacciaInLinea > 0f) && !lancio.haColpito) AzzeraSerie(c);
             if (spell.Ultimate && !lancio.haColpito) UltimateFallita(c);
         }
@@ -312,7 +327,9 @@ namespace Sumi.Regole
 
         // ---------- chi può essere colpito ----------
 
-        internal bool Nemico(Combattente autore, Combattente v) => v != autore && v.Vivo;
+        public bool Nemico(Combattente autore, Combattente v) => v != autore && v.Vivo && (autore.squadra == 0 || autore.squadra != v.squadra);
+        /// <summary>Un compagno di squadra ancora in piedi, diverso da sé.</summary>
+        public bool Alleato(Combattente a, Combattente b) => a != b && b.Vivo && a.squadra != 0 && a.squadra == b.squadra;
 
         internal static float Distanza(Vector3 a, Vector3 b)
         {
@@ -384,6 +401,8 @@ namespace Sumi.Regole
             Combattente migliore = null;
             float punteggio = float.MaxValue;
             Vector3 verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
+            // Chi risponde a un segnale oro colpisce quello segnato, anche se ne ha agganciato un altro.
+            if (autore.rispostaA == autore.a.inizio && autore.rispostaSu is { Vivo: true } segnato && Distanza(segnato.posizione, autore.posizione) <= portata + 2f) return segnato;
             foreach (Combattente v in combattenti)
             {
                 if (!Nemico(autore, v) || !Vede(autore, v)) continue;
@@ -530,6 +549,7 @@ namespace Sumi.Regole
             if (e.controllo != Controllo.Nessuno) Controlla(autore, v, e.controllo, e.controlloPer);
 
             if (azione > 0) SegnaSpell(autore, v, istanza);
+            if (ASquadre && azione > 0) ToccaPerCombo(autore, v, azione, istanza);
         }
 
         static uint Max(uint a, uint b) => a > b ? a : b;
@@ -542,7 +562,7 @@ namespace Sumi.Regole
             if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return 0f;
 
             // L'attacco base è uguale per tutti: la taratura tocca solo le spell.
-            if (tarato && azione != Azioni.AttaccoBase) danno *= Schede.TaraturaDi(autore.sottoclasse);
+            if (tarato && azione != Azioni.AttaccoBase && azione < DaCombo) danno *= Schede.TaraturaDi(autore.sottoclasse);
             danno *= 1f + autore.doti.danno;
             if (Schede.Batte(autore.Elemento, v.Elemento) && !v.doti.senzaDebolezza) danno *= 1f + Numeri.VantaggioElementale;
             // L'acqua batte il fuoco, ma il ghiaccio davanti alla lava si scioglie.
@@ -561,8 +581,8 @@ namespace Sumi.Regole
             {
                 danno *= 0.6f;
                 altro.s.vita = Mathf.Max(1f, altro.s.vita - danno * 0.5f);
-                v.r.danni += danno * 0.5f;
-                Cura(v, danno * 0.2f);
+                // In squadra la metà la paga il compagno; nel duello la paga chi colpisce, e chi è legato si cura.
+                if (!Alleato(v, altro)) { v.r.danni += danno * 0.5f; Cura(v, danno * 0.2f); }
             }
 
             if (diretto)
@@ -594,6 +614,7 @@ namespace Sumi.Regole
             autore.r.danni += danno;
             v.r.subiti += danno;
             Danneggiato?.Invoke(autore, v, danno, azione);
+            if (v.s.vita <= 0f) { autore.r.eliminazioni++; Eliminato?.Invoke(v, autore, azione); }
             return danno;
         }
 
@@ -658,6 +679,7 @@ namespace Sumi.Regole
             if (autore.ultimaSpellASegno == istanza) return;
             autore.ultimaSpellASegno = istanza;
             autore.r.spellASegno++;
+            if (ASquadre) { StaggerDiSquadra(autore, v, 1); return; }
 
             if (v.s.stagger >= Numeri.StaggerPieno && Ora <= v.s.staggerProntoFino)
             {
@@ -674,6 +696,8 @@ namespace Sumi.Regole
         /// <summary>La serie di un combattente si legge sulla barra dei suoi avversari.</summary>
         internal void AzzeraSerie(Combattente autore)
         {
+            // In squadra la barra è di tutti: la svuota solo il tempo.
+            if (ASquadre) return;
             foreach (Combattente v in combattenti) if (v != autore) v.s.stagger = 0;
         }
 

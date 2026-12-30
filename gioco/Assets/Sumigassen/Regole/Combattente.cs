@@ -18,6 +18,10 @@ namespace Sumi.Regole
         public Vector3 fronte = Vector3.forward;
         /// <summary>L'avversario agganciato, zero se non c'è.</summary>
         public int bersaglio;
+        /// <summary>Zero: combatte da solo contro tutti. Altrimenti il numero della sua squadra.</summary>
+        public int squadra;
+        /// <summary>Il compagno scelto per cure e protezioni. Zero: decide il gioco. -1: solo a sé stessi.</summary>
+        public int compagno;
         /// <summary>Istanti di ritardo di rete da compensare quando si difende.</summary>
         public int ritardo;
         /// <summary>Il centro dell'arena: i bordi si misurano da qui.</summary>
@@ -49,6 +53,16 @@ namespace Sumi.Regole
         internal uint colpoDaMovimento;
         /// <summary>Da quando è nella lava senza uscirne, l'ultimo istante in cui ci era, e fino a quando non può essere saldato di nuovo.</summary>
         internal uint nellaLavaDa, nellaLavaUltimo, saldabileDa;
+        /// <summary>L'ultima volta che una spell della squadra avversaria lo ha preso, e quali spell hanno già contato.</summary>
+        internal uint staggerUltimo;
+        /// <summary>Gli ingredienti che ha addosso.</summary>
+        internal readonly List<Segno> ingredienti = new();
+        /// <summary>Il lancio con cui sta rispondendo a un segnale oro, e chi deve colpire.</summary>
+        /// <summary>Quanti effetti negativi ha tolto ai compagni e quanta vita ha ridato loro.</summary>
+        internal int purificati;
+        internal float curaCompagni;
+        internal uint rispostaA;
+        internal Combattente rispostaSu;
         /// <summary>Costellazioni completate mentre vale lo Zodiaco.</summary>
         internal int segni;
 
@@ -72,7 +86,11 @@ namespace Sumi.Regole
             a = Azioni.Iniziale(sottoclasse);
             r = default;
             azioneRisolta = ultimaSpellASegno = staggerImmuneFino = ultimoControllo = ultimoColpoSubito = colpoDaMovimento = 0;
-            nellaLavaDa = nellaLavaUltimo = saldabileDa = 0;
+            nellaLavaDa = nellaLavaUltimo = saldabileDa = staggerUltimo = rispostaA = 0;
+            rispostaSu = null;
+            purificati = 0;
+            curaCompagni = 0f;
+            ingredienti.Clear();
             controlliDiFila = colpiGelidi = filoPerfetto = segni = 0;
             scudoAssorbito = scudoQuotaRestituita = scudoRallentaInMischia = ultimoDannoInflitto = voltaico = 0f;
             scudoRotto = null;

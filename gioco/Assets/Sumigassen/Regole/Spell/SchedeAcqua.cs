@@ -28,6 +28,7 @@ namespace Sumi.Regole
             {
                 nome = "Bolla d'acqua", descrizione = "Ti avvolge e assorbe il primo colpo",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, costo = 20, ricarica = 13, preparazione = 0.2f,
+                aCompagno = true,
                 effetto = l => l.Scudo(110, 8)
             },
             new Spell
@@ -40,6 +41,7 @@ namespace Sumi.Regole
             {
                 nome = "Acque calme", descrizione = "Toglie un effetto negativo e rimargina qualche ferita",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, costo = 20, ricarica = 13, preparazione = 0.2f, sempre = true,
+                aCompagno = true,
                 effetto = l => { l.Purifica(); l.CuraNelTempo(55, 3); }
             },
             new Spell
@@ -75,7 +77,7 @@ namespace Sumi.Regole
                 nome = "Marea curativa", descrizione = "Un'onda ti cura e allontana chi è vicino",
                 genere = Genere.Difesa, turno = 3, mira = ModoMira.SuDiSe, costo = 30, ricarica = 17, cast = 1, preparazione = 0.45f, raggioMinaccia = 5,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.75f,
-                effetto = l => { l.Area(l.Qui, 5, new Effetti { danno = 20, spinta = 4 }); l.CuraNelTempo(100, 3.5f); l.Riuscita(); }
+                effetto = l => { l.Area(l.Qui, 5, new Effetti { danno = 20, spinta = 4 }); l.CuraNelTempo(100, 3.5f); l.CuraCompagni(l.Qui, 6, 55); l.Riuscita(); }
             },
             new Spell
             {

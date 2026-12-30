@@ -26,30 +26,32 @@ namespace Sumi.Regole
             {
                 nome = "Preghiera", descrizione = "Ti restituisce vita poco alla volta",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 14, preparazione = 0.3f,
-                effetto = l => { l.Io(Stato.Rigenera, 6); l.CuraNelTempo(42, 6, 12); }
+                aCompagno = true,
+                effetto = l => { l.Su(l.Beneficiario, Stato.Rigenera, 6); l.CuraNelTempo(42, 6, 12); }
             },
             new Spell
             {
                 nome = "Purificazione", descrizione = "Toglie un effetto negativo",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 10, preparazione = 0.15f, sempre = true,
                 quando = (io, altro, d, ora) => io.s.radicatoFino > ora || io.s.bruciaFino > ora || io.s.Ha(Stato.Silenziato, ora) || io.s.Ha(Stato.Maledetto, ora),
+                aCompagno = true,
                 effetto = l => { l.Purifica(); l.Cura(15); }
             },
             new Spell
             {
-                nome = "Scudo di grazia", descrizione = "Ti protegge; ciò che resta dello scudo diventa vita",
+                nome = "Scudo di grazia", descrizione = "Ti protegge; ciò che resta dello scudo diventa vita", aCompagno = true,
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 15, preparazione = 0.2f,
                 effetto = l =>
                 {
                     l.Scudo(65, 5.1f);
-                    l.Dopo(5, () => { float resto = l.Autore.s.scudo; l.Autore.s.scudo = 0; l.Cura(resto * 0.5f); });
+                    l.Dopo(5, () => { float resto = l.Beneficiario.s.scudo; l.Beneficiario.s.scudo = 0; l.Cura(resto * 0.5f); });
                 }
             },
             new Spell
             {
                 nome = "Miracolo", descrizione = "Una colonna di luce ferisce gli avversari e ti cura molto",
                 genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 100, ricarica = 20, cast = 2, preparazione = 0.75f, raggioMinaccia = 4, minacciaNelPunto = true,
-                effetto = l => l.Area(l.Punto, 4, new Effetti { danno = 150, reazione = Reazione.Pesante }, _ => l.Cura(60))
+                effetto = l => { l.Area(l.Punto, 4, new Effetti { danno = 150, reazione = Reazione.Pesante }, _ => l.Cura(60)); l.CuraCompagni(l.Punto, 5, 60); }
             },
             new Spell
             {
@@ -65,22 +67,30 @@ namespace Sumi.Regole
             },
             new Spell
             {
-                nome = "Legame di vita", descrizione = "Nel duello leghi a te l'avversario: per 6 secondi divide con te i danni che ti fa",
+                nome = "Legame di vita", descrizione = "Per 6 secondi prendi metà dei danni di un compagno; nel duello l'avversario divide con te i danni che ti fa",
                 genere = Genere.Difesa, turno = 3, mira = ModoMira.Bersaglio, portata = 16, ricarica = 18, cast = 1, preparazione = 0.35f,
                 quando = (io, altro, d, ora) => d < 14,
-                effetto = l => { Combattente v = l.Bersaglio; if (v == null) return; l.Lega(v, 6); l.Tratto(l.Qui, v.posizione, 0.3f); }
+                effetto = l =>
+                {
+                    if (l.Compagno is { } amico) { l.Proteggi(amico, 6); l.Tratto(l.Qui, amico.posizione, 0.3f); return; }
+                    Combattente v = l.Bersaglio;
+                    if (v == null) return;
+                    l.Lega(v, 6);
+                    l.Tratto(l.Qui, v.posizione, 0.3f);
+                }
             },
             new Spell
             {
-                nome = "Benedizione", descrizione = "Per 6 secondi fai più danno",
+                nome = "Benedizione", descrizione = "Per 6 secondi fai più danno", aCompagno = true,
                 genere = Genere.Potenziamento, turno = 3, mira = ModoMira.SuDiSe, ricarica = 17, preparazione = 0.2f,
-                effetto = l => { l.Io(Stato.Potenziato, 6); l.Potere(10); }
+                effetto = l => { l.Su(l.Beneficiario, Stato.Potenziato, 6); l.Potere(10); }
             },
             new Spell
             {
                 nome = "Luce salvifica", descrizione = "Restituisce molta vita",
                 genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, cast = 1.6f, preparazione = 0.3f,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.6f && d > 4,
+                aCompagno = true,
                 effetto = l => l.Cura(80)
             },
             new Spell

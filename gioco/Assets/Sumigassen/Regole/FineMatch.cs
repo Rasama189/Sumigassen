@@ -12,7 +12,7 @@ namespace Sumi.Regole
     public struct Riepilogo
     {
         public float danni, cure, subiti;
-        public int spellLanciate, spellASegno, parate, perfette, schivate, ultimate, interruzioni;
+        public int spellLanciate, spellASegno, parate, perfette, schivate, ultimate, interruzioni, combo, eliminazioni;
 
         public int Precisione => spellLanciate == 0 ? 0 : Mathf.Min(100, Mathf.RoundToInt(100f * spellASegno / spellLanciate));
     }
@@ -23,6 +23,8 @@ namespace Sumi.Regole
         public struct Posizione
         {
             public int id;
+            /// <summary>Zero se ognuno gioca per sé.</summary>
+            public int squadra;
             /// <summary>Vita rimasta, da 0 a 1 rispetto a quella di partenza.</summary>
             public float vita;
             public float danni;
@@ -34,7 +36,43 @@ namespace Sumi.Regole
         {
             /// <summary>Zero in caso di parità.</summary>
             public int vincitore;
+            /// <summary>La squadra che ha vinto, zero in parità o se non ci sono squadre.</summary>
+            public int squadra;
             public Motivo motivo;
+        }
+
+
+        /// <summary>
+        /// Con le squadre: il match continua finché ne restano almeno due in piedi. Allo scadere si somma la vita di chi è rimasto.
+        /// </summary>
+        public static bool DecidiSquadre(IReadOnlyList<Posizione> tutti, bool tempoScaduto, out Esito esito)
+        {
+            // Ogni squadra diventa una posizione sola, con la vita e i danni di tutti.
+            var squadre = new List<Posizione>();
+            foreach (Posizione p in tutti)
+            {
+                int i = squadre.FindIndex(x => x.id == p.squadra);
+                Posizione s = i >= 0 ? squadre[i] : new Posizione { id = p.squadra, caduto = true, assente = true };
+                s.vita += p.Eliminato ? 0f : p.vita;
+                s.danni += p.danni;
+                // La squadra è fuori per caduta o abbandono solo se è successo a tutti.
+                s.caduto &= p.caduto || p.vita <= 0f;
+                s.assente &= p.assente;
+                if (i >= 0) squadre[i] = s; else squadre.Add(s);
+            }
+            for (int i = 0; i < squadre.Count; i++)
+            {
+                Posizione s = squadre[i];
+                // "Caduto" vale solo per raccontare com'è finita: qui conta se l'ultimo rimasto è uscito dal foglio.
+                bool qualcunoCaduto = false;
+                foreach (Posizione p in tutti) if (p.squadra == s.id && p.caduto) qualcunoCaduto = true;
+                s.caduto &= qualcunoCaduto && s.vita <= 0f;
+                squadre[i] = s;
+            }
+            bool finito = Decidi(squadre, tempoScaduto, out esito);
+            esito.squadra = esito.vincitore;
+            esito.vincitore = 0;
+            return finito;
         }
 
         /// <summary>Restituisce falso finché il match continua.</summary>

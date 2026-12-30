@@ -39,6 +39,8 @@ namespace Sumi.Regole
         public float gira = 70f;
         /// <summary>Si può lanciare anche da silenziati: di solito perché toglie proprio quell'effetto.</summary>
         public bool sempre;
+        /// <summary>In squadra può andare a un compagno.</summary>
+        public bool aCompagno;
         /// <summary>Cambia con Cambio di forma e Doppia forma.</summary>
         public bool cambiaForma;
         /// <summary>Il consiglio per il computer: quando vale la pena lanciarla. Null: decide da genere e portata.</summary>

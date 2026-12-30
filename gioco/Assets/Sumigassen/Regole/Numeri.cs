@@ -83,6 +83,22 @@ namespace Sumi.Regole
         public const float StaggerStordisce = 1f;
         public const float StaggerImmune = 15f;
 
+        // Squadre
+        public const int StaggerSquadra = 6;
+        public const int StaggerDiCombo = 3;
+        public const float StaggerSiSvuotaDopo = 3f;
+        public const float PortataCompagno = 18f;     // (p) fin dove arrivano cure e protezioni
+
+        // Combo
+        public const float IngredienteDura = 2f;
+        public const float RicaricaCombo = 12f;
+        public const float CaricaInfusione = 1f;      // (p) la spell da infondere, dopo aver chiamato la combo con V
+        public const float ChiamataDura = 4f;         // (p)
+        public const float PortataInfusione = 14f;    // (p)
+        public const float DannoReazione = 45f;       // (p)
+        public const float DannoInfusione = 70f;      // (p)
+        public const float DannoSoffice = 28f;        // (p)
+
         // Spinte: contro chi ha tutta la vita arrivano a questa frazione, per non buttare fuori nessuno nei primi secondi.
         public const float SpintaControVitaPiena = 0.5f; // (p)
         public const float DurataSpinta = 0.25f;         // (p)

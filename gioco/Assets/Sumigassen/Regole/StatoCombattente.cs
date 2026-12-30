@@ -93,6 +93,17 @@ namespace Sumi.Regole
         /// <summary>L'istante in cui l'ultimo proprio cast è stato fermato da altri.</summary>
         public uint interrottoIstante;
 
+        // Il segnale oro: quale tasto premere per fare una combo con un compagno, su chi, e fino a quando.
+        public int comboTipo;
+        public int comboPosto;
+        public uint comboFino;
+        /// <summary>L'avversario da colpire, o il compagno a cui passare la propria energia.</summary>
+        public int comboBersaglio;
+        public int comboQuale;
+        /// <summary>L'ultima combo riuscita a cui ha partecipato.</summary>
+        public int comboFatta;
+        public uint comboFattaIstante;
+
         // L'ultimo colpo ricevuto, per reazioni, numeri e suoni.
         public uint colpitoIstante;
         public float colpitoDanno;
@@ -112,6 +123,9 @@ namespace Sumi.Regole
         public readonly bool Inarrestabile(uint ora) => ora < basaltoFino || Ha(Stato.Inarrestabile, ora);
         public readonly bool Rallentato(uint ora) => ora < rallentatoFino || ora < congelatoFino;
     }
+
+    /// <summary>Come si completa una combo: colpendo chi ha addosso l'ingrediente, o passando energia a un compagno che casta.</summary>
+    public enum ComboTipo { Nessuna, Reazione, Infusione }
 
     public enum Difesa
     {
@@ -140,6 +154,12 @@ namespace Sumi.Regole
         public Vector3 mira;
         public float angolo;
         public int posto;
+        /// <summary>Non lancia la spell: la passa al compagno che sta castando.</summary>
+        public bool infonde;
+        /// <summary>Di solito istantanea, stavolta si carica: aspetta l'energia di un compagno.</summary>
+        public bool carica;
+        /// <summary>Fino a quando i compagni vedono che sta chiamando una combo.</summary>
+        public uint chiamaFino;
 
         /// <summary>La spell lanciata è uscita nella sua seconda forma (1) o in entrambe (2).</summary>
         public int forma;
@@ -162,7 +182,9 @@ namespace Sumi.Regole
         public uint parataPronta;
 
         /// <summary>Vero mentre la barra di lancio si riempie.</summary>
-        public readonly bool StaCastando(uint ora) => azione > 0 && ora < impatto && Schede.Trova(azione)?.Castata == true;
+        public readonly bool StaCastando(uint ora) => azione > 0 && ora < impatto && ConBarra;
+        /// <summary>L'azione in corso ha una barra di lancio, che si può fermare.</summary>
+        public readonly bool ConBarra => infonde || carica || Schede.Trova(azione)?.Castata == true;
 
         public uint Pronta(int posto) => posto switch
         {
@@ -219,6 +241,8 @@ namespace Sumi.Regole
         public bool attacca, para, schiva;
         /// <summary>Rinuncia alla spell che sta castando.</summary>
         public bool annulla;
+        /// <summary>Chiama una combo ai compagni.</summary>
+        public bool chiama;
         /// <summary>Posto della spell premuta, da 1 a 7. Zero se nessuna.</summary>
         public int spell;
         public Vector3 mira;

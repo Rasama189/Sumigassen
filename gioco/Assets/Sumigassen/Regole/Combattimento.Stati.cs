@@ -191,7 +191,8 @@ namespace Sumi.Regole
 
             if (c.s.scudo > 0f && Ora >= c.s.scudoFino) RompiScudo(c, restituisci: true);
             if (Ora < c.s.cuoreDiMagmaFino && SullaPropriaLava(c)) Cura(c, 24f * Tempo.Istante);
-            if (c.s.stagger >= Numeri.StaggerPieno && Ora > c.s.staggerProntoFino) c.s.stagger = 0;
+            if (ASquadre) SvuotaStagger(c);
+            else if (c.s.stagger >= Numeri.StaggerPieno && Ora > c.s.staggerProntoFino) c.s.stagger = 0;
             if (Ora >= c.s.cuoreGelidoFino) c.colpiGelidi = 0;
             if (Ora >= c.s.fangoFino) c.s.fango = 0;
             if (!c.s.Ha(Stato.CaricaStatica, Ora)) c.s.cariche = 0;

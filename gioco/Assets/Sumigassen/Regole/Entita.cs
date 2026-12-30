@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Sumi.Regole
 {
-    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo, Raggio, Creatura, Stella, Linea, Colata }
+    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo, Raggio, Creatura, Stella, Linea, Colata, Combo }
 
     /// <summary>La parte di un'entità che serve a disegnarla. Viaggia in rete una volta sola, alla nascita.</summary>
     [Serializable]

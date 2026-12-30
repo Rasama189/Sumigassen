@@ -33,6 +33,7 @@ namespace Sumi.Regole
             }
 
             Difendi(ref a, s, c, ora);
+            if (c.chiama && ora >= a.chiamaFino) a.chiamaFino = ora + Tempo.Istanti(Numeri.ChiamataDura);
 
             if (a.StaCastando(ora)) Casta(ref a, ref c, ora);
             else if (a.azione > 0 && ora >= a.impatto) Orienta(ref a, c);
@@ -99,7 +100,11 @@ namespace Sumi.Regole
             a.passo = 0;
             a.prenotato = false;
 
+            if (Infonde(ref a, s, c.spell, ora)) return true;
             float preparazione = spell.Preparazione;
+            // Chi ha chiamato la combo carica la sua spell da infondere, per dare al compagno il tempo di rispondere.
+            a.carica = !spell.Castata && ora < a.chiamaFino && spell == TutteLeCombo.Infusione(spell.sottoclasse);
+            if (a.carica) preparazione = Numeri.CaricaInfusione;
             a.conSovraccarico = a.sovraccarichi > 0 && !spell.Ultimate;
             if (a.conSovraccarico)
             {
@@ -115,7 +120,19 @@ namespace Sumi.Regole
             }
             a.impatto = ora + Tempo.Istanti(preparazione);
             // Il server fa partire una castata dopo aver aspettato la rete: il recupero deve coprire quell'attesa.
-            a.fine = a.impatto + Tempo.Istanti(Mathf.Max(spell.recupero, spell.Castata ? 0.2f : 0f) + spell.canale);
+            a.fine = a.impatto + Tempo.Istanti(Mathf.Max(spell.recupero, spell.Castata || a.carica ? 0.2f : 0f) + spell.canale);
+            return true;
+        }
+
+        // Il segnale dice che un compagno sta castando: la spell non parte, si unisce alla sua nello stesso istante.
+        static bool Infonde(ref StatoAzione a, in StatoCombattente s, int posto, uint ora)
+        {
+            if (s.comboTipo != (int)ComboTipo.Infusione || s.comboPosto != posto || ora >= s.comboFino) return false;
+            a.infonde = true;
+            a.carica = a.conSovraccarico = false;
+            a.forma = 0;
+            a.impatto = s.comboFino;
+            a.fine = a.impatto + Tempo.Istanti(0.25f);
             return true;
         }
 
@@ -123,6 +140,7 @@ namespace Sumi.Regole
         {
             a.azione = azione;
             a.inizio = ora;
+            a.infonde = a.carica = false;
             a.mira = c.mira;
             a.angolo = c.angolo;
         }

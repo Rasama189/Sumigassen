@@ -63,7 +63,7 @@ namespace Sumi.Regole
                 case GenereEntita.Raggio: AvanzaRaggio(e); return;
                 case GenereEntita.Creatura: AvanzaBestia(e); return;
                 case GenereEntita.Colata: AvanzaColata(e); return;
-                case GenereEntita.Segno or GenereEntita.Lampo or GenereEntita.Stella or GenereEntita.Linea: return;
+                case GenereEntita.Segno or GenereEntita.Lampo or GenereEntita.Stella or GenereEntita.Linea or GenereEntita.Combo: return;
             }
             if (e.suolo != null) AvanzaSuolo(e);
         }

@@ -28,6 +28,45 @@ namespace Sumi.Regole
         Vector3 salita, postoPrima;
         bool incastrato;
 
+        Combattente mirato;
+        uint cambiaMira, segnaleVisto, rispondiA;
+
+        /// <summary>
+        /// Contro più avversari ne segue uno per qualche secondo: di solito il più vicino, o quello più malconcio.
+        /// </summary>
+        public Combattente Scegli(Combattente io, System.Collections.Generic.IReadOnlyList<Combattente> tutti, Func<Combattente, Combattente, bool> nemico, uint ora)
+        {
+            if (mirato != null && mirato.Vivo && nemico(io, mirato) && ora < cambiaMira) return mirato;
+            Combattente migliore = null;
+            float punti = float.MaxValue;
+            foreach (Combattente v in tutti)
+            {
+                if (!nemico(io, v)) continue;
+                float p = Vector3.Distance(v.posizione, io.posizione) + v.s.vita / v.VitaMassima * 5f + Tra(0f, 3f);
+                if (p < punti) { punti = p; migliore = v; }
+            }
+            cambiaMira = ora + Tempo.Istanti(Tra(3f, 6f));
+            return mirato = migliore;
+        }
+
+        // Il segnale oro si coglie quasi sempre se si è bravi, dopo il tempo di accorgersene.
+        bool RispondiAlSegnale(ref ComandoCombattimento c, Combattente io, uint ora)
+        {
+            StatoCombattente s = io.s;
+            if (s.comboTipo == 0 || io.arena == null) return false;
+            uint chi = (uint)(s.comboBersaglio * 8 + s.comboTipo);
+            if (segnaleVisto != chi || ora > rispondiA + 120)
+            {
+                segnaleVisto = chi;
+                rispondiA = Capita(Mathf.Lerp(0.35f, 0.95f, bravura)) ? ora + Tempo.Istanti(Tra(0.2f, 0.5f)) : uint.MaxValue - 200;
+            }
+            if (ora < rispondiA) return false;
+            segnaleVisto = 0;
+            c.spell = s.comboPosto;
+            foreach (Combattente v in io.arena.Combattenti) if (v.id == s.comboBersaglio) c.mira = v.posizione;
+            return true;
+        }
+
         /// <summary>In questo istante salta.</summary>
         public bool Salta { get; private set; }
         /// <summary>Si tiene alla parete per salire.</summary>
@@ -67,6 +106,7 @@ namespace Sumi.Regole
             FermaIlCast(ref c, io, ora);
             Fingi(ref c, io, ora);
             if (c.para || c.schiva || !altro.Vivo || io.a.azione != 0) return c;
+            if (RispondiAlSegnale(ref c, io, ora)) return c;
             if (incastrato && RompiLaRoccia(ref c, io, direzione)) return c;
             if (ora < prossimaScelta) return c;
 
@@ -286,6 +326,9 @@ namespace Sumi.Regole
         void Attacca(ref ComandoCombattimento c, Combattente io, Combattente altro, float distanza, bool vede, uint ora)
         {
             int partenza = caso.Next(SetSpell.Posti);
+            // In squadra si apre spesso con la spell che lascia l'ingrediente, o con quella che un compagno può caricare.
+            bool insieme = io.squadra != 0 && io.arena?.ScegliCompagno(io, Numeri.PortataInfusione) != null;
+            if (insieme && Capita(0.55f)) partenza = Mathf.Max(0, TutteLeCombo.Posto(io.set, (Capita(0.6f) ? TutteLeCombo.Reazione(io.sottoclasse) : TutteLeCombo.Infusione(io.sottoclasse)).id) - 1);
             for (int i = 0; i < SetSpell.Posti; i++)
             {
                 int posto = (partenza + i) % SetSpell.Posti + 1;
@@ -293,8 +336,10 @@ namespace Sumi.Regole
                 Spell spell = Schede.Trova(io.set[posto]);
                 if (!vede && spell.mira == ModoMira.Bersaglio && spell.portata > 4f) continue;
                 if (!HaSenso(spell, io, altro, distanza, ora)) continue;
-                if (!Capita(0.5f)) continue;
+                if (!Capita(insieme && i == 0 ? 0.9f : 0.5f)) continue;
                 c.spell = posto;
+                // Ogni tanto si chiama la combo prima di lanciare la spell da infondere, se un compagno può rispondere.
+                if (insieme && spell == TutteLeCombo.Infusione(io.sottoclasse) && Capita(0.6f)) c.chiama = true;
                 // Un muro si alza davanti a sé, non addosso all'altro.
                 if (spell.genere == Genere.Difesa && spell.portata > 0f && spell.mira == ModoMira.Punto) c.mira = io.posizione + (c.mira - io.posizione).normalized * Mathf.Min(3.5f, distanza * 0.6f);
                 prossimaScelta = ora + Tempo.Istanti(Tra(0.8f, 1.8f) * Mathf.Lerp(1.4f, 0.9f, bravura));
@@ -313,6 +358,8 @@ namespace Sumi.Regole
 
         static bool HaSenso(Spell s, Combattente io, Combattente altro, float distanza, uint ora)
         {
+            // In squadra una cura serve anche se sta male un compagno.
+            if (s.aCompagno && io.squadra != 0 && io.arena?.ScegliBeneficiario(io, s) is { } chi && chi != io) return chi.s.vita < chi.VitaMassima * 0.75f;
             if (s.quando != null) return s.quando(io, altro, distanza, ora);
             switch (s.genere)
             {

@@ -377,12 +377,9 @@ namespace Sumi.Rete
             ordine = default;
             if (Fase != Fase.InCorso || !combattenti.TryGetValue(p, out Combattente io)) return;
 
-            Combattente altro = null;
-            foreach (Combattente c in combattenti.Values)
-                if (c != io && (altro == null || Vector3.Distance(c.posizione, io.posizione) < Vector3.Distance(altro.posizione, io.posizione))) altro = c;
-            if (altro == null) return;
-
             p.Leggi(io);
+            Combattente altro = p.Bot.Scegli(io, arena.Combattenti, arena.Nemico, ora);
+            if (altro == null) return;
             ordine = p.Bot.Decidi(io, altro, ora, out Vector3 direzione, out bool scatta);
             float distanza = Vector3.Distance(io.posizione, altro.posizione);
             richiesta.direzione = direzione;

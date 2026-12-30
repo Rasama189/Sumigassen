@@ -82,6 +82,20 @@ namespace Sumi.Regole
             foreach (Combattente v in c.Combattenti) if (c.Nemico(Autore, v)) yield return v;
         }
 
+        // ---------- compagni ----------
+
+        Combattente beneficiario;
+        /// <summary>A chi vanno cure e protezioni: chi lancia, oppure un compagno se la spell può andargli e si gioca in squadra.</summary>
+        public Combattente Beneficiario => beneficiario ??= c.ScegliBeneficiario(Autore, Spell);
+        /// <summary>Il compagno a cui è rivolta la spell, null se non ce n'è uno.</summary>
+        public Combattente Compagno => c.ScegliCompagno(Autore, Numeri.PortataCompagno);
+
+        /// <summary>Cura anche i compagni vicini a un punto.</summary>
+        public void CuraCompagni(Vector3 dove, float raggio, float quanto)
+        {
+            foreach (Combattente v in c.Combattenti) if (c.Alleato(Autore, v) && Combattimento.Distanza(v.posizione, dove) <= raggio) c.CuraDa(Autore, v, quanto);
+        }
+
         /// <summary>Conta come andata a segno anche se non c'è un colpo diretto: la serie non si interrompe.</summary>
         public void Riuscita() => haColpito = true;
 
@@ -386,12 +400,14 @@ namespace Sumi.Regole
 
         public void Scudo(float quanto, float durata, float quotaRestituita = 0f, float rallentaInMischia = 0f, Action<Combattente> rotto = null)
         {
-            Autore.s.scudo = quanto;
-            Autore.s.scudoFino = Ora + Tempo.Istanti(durata);
-            Autore.scudoAssorbito = 0f;
-            Autore.scudoQuotaRestituita = quotaRestituita;
-            Autore.scudoRallentaInMischia = rallentaInMischia;
-            Autore.scudoRotto = rotto;
+            Combattente chi = Beneficiario;
+            chi.s.scudo = quanto;
+            chi.s.scudoFino = Ora + Tempo.Istanti(durata);
+            chi.scudoAssorbito = 0f;
+            chi.scudoQuotaRestituita = quotaRestituita;
+            chi.scudoRallentaInMischia = rallentaInMischia;
+            chi.scudoRotto = rotto;
+            if (chi != Autore) Tratto(Qui, chi.posizione, 0.25f);
         }
 
         public void CuoreDiMagma(float durata) => Autore.s.cuoreDiMagmaFino = Ora + Tempo.Istanti(durata);
@@ -412,14 +428,25 @@ namespace Sumi.Regole
             CuraNelTempo(cura, durata, 4);
         }
 
-        public void Cura(float quanto) => c.Cura(Autore, quanto);
+        public void Cura(float quanto)
+        {
+            if (Beneficiario != Autore) Tratto(Qui, Beneficiario.posizione, 0.25f);
+            c.CuraDa(Autore, Beneficiario, quanto);
+        }
 
         public void CuraNelTempo(float quanto, float durata, int volte = 8, Func<bool> finche = null)
         {
-            for (int i = 1; i <= volte; i++) Dopo(durata * i / volte, () => { if (finche == null || finche()) c.Cura(Autore, quanto / volte); });
+            Combattente chi = Beneficiario;
+            if (chi != Autore) Tratto(Qui, chi.posizione, 0.25f);
+            for (int i = 1; i <= volte; i++) Dopo(durata * i / volte, () => { if (finche == null || finche()) c.CuraDa(Autore, chi, quanto / volte); });
         }
 
-        public bool Purifica() => c.Purifica(Autore);
+        public bool Purifica()
+        {
+            bool tolto = c.Purifica(Beneficiario);
+            if (tolto && Beneficiario != Autore) Autore.purificati++;
+            return tolto;
+        }
         public void Ricarica(float quanto) => Combattimento.Ricarica(Autore, quanto);
         /// <summary>Riempie la barra di potere.</summary>
         public void Potere(float quanto) => Combattimento.CaricaPotere(Autore, quanto);
@@ -450,6 +477,13 @@ namespace Sumi.Regole
         public void RinnovaMaledizioni(Combattente v)
         {
             foreach (Malanno m in v.malanni) if (m.maledizione && m.autore == Autore) { m.fino = Ora + Tempo.Istanti(8f); }
+        }
+
+        /// <summary>Protegge un compagno: metà dei suoi danni li prende chi lancia.</summary>
+        public void Proteggi(Combattente v, float durata)
+        {
+            v.legatoA = Autore;
+            Su(v, Stato.LegameDiVita, durata);
         }
 
         /// <summary>Lega qualcuno a sé: si divideranno i danni.</summary>
