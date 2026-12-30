@@ -153,7 +153,7 @@ namespace Sumi.Interfaccia
             schermoTorneo.Mostra(tabellone);
             barraGuarda.Mostra(guarda);
             if (tabellone) torneo.Aggiorna(t, io, s.Codice, AnimaFigura.OraDi(io));
-            if (guarda) testoGuarda.Scrivi("Tab cambia combattente · Frecce cambia incontro · Esc torna al tabellone");
+            if (guarda) testoGuarda.Scrivi("Tab  cambia combattente\nFrecce  cambia incontro\nEsc  torna al tabellone");
             return tabellone;
         }
 

@@ -18,6 +18,8 @@ namespace Sumi.Regole
 
         public static string NomeTurno(int turno) => turno switch { 1 => "Ottavi", 2 => "Quarti", 3 => "Semifinale", 4 => "Finale", _ => "" };
 
+        public static string DalTurno(int turno) => turno switch { 2 => "Dai quarti", 3 => "Dalla semifinale", 4 => "Dalla finale", _ => "Subito" };
+
         /// <summary>Quanti incontri ha un turno: 8, 4, 2, 1.</summary>
         public static int QuantiIncontri(int turno) => Partecipanti >> turno;
         /// <summary>Il numero del primo incontro di un turno: 0, 8, 12, 14.</summary>

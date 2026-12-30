@@ -313,7 +313,7 @@ namespace Sumi.Interfaccia
             string t = "";
             PersonaggioInRete assente = null;
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p) && p.Assente != 0) assente = p;
-            if (assente != null) t = $"{assente.Nome} ha perso la connessione: può rientrare entro {Mathf.CeilToInt(Tempo.Mancano(assente.Assente, ora))} s";
+            if (assente != null && IncontroInRete.Attuale.Fase == Fase.InCorso && ora < assente.Assente) t = $"{assente.Nome} ha perso la connessione: può rientrare entro {Mathf.CeilToInt(Tempo.Mancano(assente.Assente, ora))} s";
             else if (Netcode.IsClientRole && !Netcode.IsServerRole && Netcode.LocalConnection.RTT > 150f) t = $"Connessione lenta: {Netcode.LocalConnection.RTT:0} millisecondi";
             rete.Scrivi(t);
             rete.Mostra(t.Length > 0);

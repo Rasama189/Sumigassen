@@ -109,7 +109,7 @@ namespace Sumi.Regole
             bool mischia = Schede.DaMischia(s);
             if (turno >= 2 && c.strada == 0) c.strada = mischia ? 2 : 1;
             if (turno >= 3 && c.passo == 0) c.passo = c.strada == 1 ? mischia ? 1 : 2 : c.strada == 2 ? mischia ? 1 : 2 : 2;
-            if (turno >= Tabellone.Turni && !c.anticipo && c.finale == 0) c.finale = (int)Potenziamento.UltimateSuperiore;
+            if (turno >= Tabellone.Turni && !c.anticipo && c.finale == 0) c.finale = (int)Potenziamento.Danno; // vale sempre, anche senza cambiare spell
             return c;
         }
 

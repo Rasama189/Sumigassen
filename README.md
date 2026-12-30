@@ -7,7 +7,7 @@ RPG PvP a torneo, in terza persona e in stile anime: i combattenti sono disegni 
 
 1. Installa Unity 6000.7.1f1 e [Git LFS](https://git-lfs.com).
 2. Clona la repository e aggiungi la cartella `gioco` a Unity Hub.
-3. Apri la scena `Assets/Sumigassen/Scene/ArenaDiProva` e premi Play. Scegli personaggio e spell, poi **Sfida il computer** (o B) e **Pronto**. È attivo lo scenario `DaSolo`; `DueGiocatori` apre anche una seconda finestra.
+3. Apri la scena `Assets/Sumigassen/Scene/ArenaDiProva` e premi Play. Dal menu puoi allenarti, sfidare il computer, aprire una stanza per un amico o un torneo da sedici. È attivo lo scenario `DaSolo`; `DueGiocatori` apre anche una seconda finestra.
 
 ## Cosa c'è
 
@@ -15,7 +15,11 @@ RPG PvP a torneo, in terza persona e in stile anime: i combattenti sono disegni 
 - `docs/gui`: l'anteprima cliccabile dell'interfaccia.
 - `docs/rete.md`: le scelte sulla rete.
 - `docs/combattimento.md`: come funziona il combattimento e dove si cambiano i numeri.
+- `docs/torneo.md`: il torneo, i talenti e gli sblocchi.
+- `docs/server.md`: come giocare con gli amici, con e senza server.
+- `server/portineria`: il programma che assegna i codici delle stanze.
+- `strumenti`: simulatore delle regole, compilazione e prove.
 
 ## Comandi
 
-WASD muovi, Spazio salta, Maiusc scatta, Tab aggancia l'avversario, clic sinistro attacca, clic destro para, Ctrl schiva, 1-4 Q E spell, R ultimate. Personaggio, spell e tasti si scelgono prima di ogni duello; quando ti alleni da solo, C riapre la scelta.
+WASD muovi, Spazio salta, Maiusc scatta, Tab aggancia l'avversario, clic sinistro attacca, clic destro para, Ctrl schiva, 1-4 Q E spell, R ultimate. Personaggio, spell e tasti si scelgono prima di ogni duello; quando ti alleni da solo, C riapre la scelta. Esc apre le opzioni. Da spettatore: Tab cambia combattente, le frecce cambiano incontro.

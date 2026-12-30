@@ -7,16 +7,36 @@ Il server decide tutto. Le regole stanno in `gioco/Assets/Sumigassen/Regole` e n
 | Cosa | File |
 | --- | --- |
 | Vita, attacco base, difesa, stagger, spinte | `Regole/Numeri.cs`: quelli con `(p)` sono proposte, gli altri vengono dal documento di design |
-| Le spell di una sottoclasse | `Regole/Spell/SchedeLava.cs`, `Regole/Spell/SchedeGhiaccio.cs` |
-| I mattoni con cui sono fatte le spell | `Regole/Lancio.cs` |
+| Le spell di una sottoclasse | `Regole/Spell/Schede*.cs`, un file per elemento (Lava e Ghiaccio ne hanno uno proprio) |
+| Nome, risorsa, ruolo e taratura di una sottoclasse | `Regole/Spell/Schede.cs` |
+| I mattoni con cui sono fatte le spell | `Regole/Lancio.cs`; cosa fa un colpo in `Regole/Effetti.cs` |
+| Ciò che dura addosso: silenzio, fumo, invisibilità | `Regole/Stati.cs`, `Regole/Combattimento.Stati.cs` |
+| Le arene | `Regole/Arene.cs`: metà foglio, l'altra metà si ottiene girandolo |
 | Corsa, scatto, salto, arrampicata | prefab `Personaggi/Giocatore`, voce `parametri` |
-| Colori | `Aspetto/Tavolozza.cs` |
+| Colori, arma e forme di una sottoclasse | `Aspetto/Stili.cs`; i colori comuni in `Aspetto/Tavolozza.cs` |
+| Corpi delle creature | `Aspetto/Bestiario.cs` |
 | Aspetto e pose del personaggio | `Aspetto/Figura.cs`, `Aspetto/Posa.cs` |
 | Effetti delle spell | `Aspetto/AspettoEntita.cs` |
 | HUD | `Interfaccia/Hud.cs` e `Interfaccia/Hud.uss` |
 | Schermata di scelta | `Interfaccia/SchermataScelta.cs` e `Interfaccia/Scelta.uss`; le sue regole stanno in `Regole/Scelta.cs` |
 
-Dopo aver cambiato dei numeri si lancia il controllo `ScriviTabella` (Window > General > Test Runner): simula 1.800 duelli e scrive `gioco/Temp/equilibrio.txt`.
+## Provare dopo ogni modifica
+
+Le regole compilano anche fuori da Unity, così i controlli durano due secondi:
+
+```powershell
+cd strumenti/simulatore
+dotnet run -c Release -- controlli
+dotnet run -c Release -- equilibrio 60
+dotnet run -c Release -- tara 12 20
+dotnet run -c Release -- tornei 500
+```
+
+- `equilibrio` fa giocare ogni sottoclasse contro tutte le altre: ognuna deve stare tra il 40% e il 60%.
+- `tara` cerca da sola le tarature e le stampa; `strumenti/applica-taratura.js` le copia in `Schede.cs`.
+- `tornei` gioca tornei interi e dice quanto durano e quanto rende ogni talento.
+
+La taratura moltiplica i danni delle spell di una sottoclasse, non quelli dell'attacco base. I numeri scritti nelle schede restano quelli del documento.
 
 ## Come viaggia un colpo
 
@@ -46,7 +66,9 @@ Da soli si entra nell'arena ad allenarsi e con C si torna a scegliere. A duello 
 - Le spinte arrivano a metà contro chi ha tutta la vita e per intero contro chi è quasi a zero.
 - Pozze, strisce, cadute dall'alto e danno nel tempo non si parano: bisogna spostarsi.
 - Gelo contagioso nell'1v1 lascia il terreno gelato attorno al bersaglio.
-
-## Provvisorio, da sostituire nella fase 3
-
-- B accende l'avversario comandato dal computer. C'è anche il pulsante nella schermata di scelta.
+- Contagio nell'1v1 rinnova le maledizioni sul bersaglio. Legame di vita nell'1v1 fa pagare all'avversario legato metà del danno che ti fa.
+- Le spell che non costano nulla (potere oscuro e di luce) si ricaricano in base a quante se ne portano: con sei spell il 70% più piano, con tre il 15% più in fretta.
+- Silenzio, cecità, paura e comandi invertiti seguono la regola dei controlli ripetuti, ma non il limite di 2 secondi: quello vale per i blocchi totali.
+- Una corsa in avanti si ferma prima del margine. Dopo una spinta resta al massimo la velocità di una corsa.
+- I raggi del Prisma rimbalzano anche sui margini del foglio.
+- Ridisegna cancella ciò che le spell hanno lasciato a terra, non gli ostacoli fissi dell'arena.

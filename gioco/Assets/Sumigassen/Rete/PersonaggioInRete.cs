@@ -56,19 +56,26 @@ namespace Sumi.Rete
 
         // ---------- impostati in locale da telecamera, mira e aggancio ----------
 
+        // Le scelte di chi gioca su questo PC. Non stanno nel personaggio perché dopo una caduta della connessione
+        // se ne riceve uno nuovo, e spell e talenti già scelti andrebbero persi.
+        static (Scelta scelta, int pronto, Cammino cammino, int continua) ricordo;
+
+        /// <summary>Da chiamare quando si entra in un'altra stanza.</summary>
+        public static void Dimentica() => ricordo = default;
+
         public float AngoloVista { get; set; }
         public int BersaglioScelto { get; set; }
         public Vector3 Mira { get; set; }
         public float AngoloAttacco { get; set; }
         public bool Avvicina { get; set; }
         /// <summary>Ciò che il giocatore ha scelto finora nella schermata di scelta, anche se incompleto.</summary>
-        public Scelta Scelta { get; set; }
+        public Scelta Scelta { get => ricordo.scelta; set => ricordo.scelta = value; }
         /// <summary>Il numero della scelta confermata con Pronto, zero se si sta ancora scegliendo.</summary>
-        public int ProntoPer { get; set; }
+        public int ProntoPer { get => ricordo.pronto; set => ricordo.pronto = value; }
         /// <summary>I talenti scelti finora nel torneo, da confermare al prossimo turno.</summary>
-        public Cammino CamminoScelto { get; set; }
+        public Cammino CamminoScelto { get => ricordo.cammino; set => ricordo.cammino = value; }
         /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>
-        public int ContinuaPer { get; set; }
+        public int ContinuaPer { get => ricordo.continua; set => ricordo.continua = value; }
         /// <summary>Vero mentre è aperta una schermata: il personaggio non riceve comandi e il mouse è libero.</summary>
         public bool ComandiSospesi { get; set; }
         /// <summary>Un bit per ogni posto la cui spell non arriva al bersaglio: premerla non fa nulla e non spreca risorsa.</summary>

@@ -228,7 +228,7 @@ namespace Sumi.Interfaccia
 
         void Tocca(Spell s)
         {
-            if (!SiPuo(s)) { Avvisa(s.superiore ? "L'ultimate superiore si prende in anticipo prima dei quarti, oppure come potenziamento prima della finale." : $"{s.nome} si sblocca più avanti: {Tabellone.NomeTurno(s.turno).ToLowerInvariant()}."); return; }
+            if (!SiPuo(s)) { Avvisa(s.superiore ? "L'ultimate superiore si prende in anticipo prima dei quarti, oppure come potenziamento prima della finale." : $"{s.nome} si può prendere {Tabellone.DalTurno(s.turno).ToLowerInvariant()}."); return; }
             if (!s.Ultimate && scelta.PostoDi(s.id) == 0 && scelta.QuanteNormali >= Concesse && (postoAttivo == 0 || scelta.set[postoAttivo] == 0)) { Avvisa($"Per questo turno puoi portarne {Concesse}: togline una per cambiarla."); return; }
             if (postoAttivo != 0 && !s.Ultimate) { Cambia(scelta.Metti(s.id, postoAttivo)); return; }
             Scelta nuova = scelta.Commuta(s.id);
@@ -287,7 +287,7 @@ namespace Sumi.Interfaccia
         void PreparaPerIlTorneo()
         {
             Sottoclasse chi = Turno == 1 ? (io.ProntoPer == Torneo.Stato.scelta ? scelta.sottoclasse : OpzioniGioco.UltimaScelta.sottoclasse) : io.Sottoclasse;
-            Scelta tenuta = scelta.sottoclasse == chi ? scelta : new Scelta(chi, default);
+            Scelta tenuta = io.Scelta.sottoclasse == chi && io.Scelta.QuanteNormali > 0 ? io.Scelta : new Scelta(chi, default);
             for (int posto = 1; posto <= SetSpell.Posti; posto++) { Spell s = Schede.Trova(tenuta.set[posto]); if (s != null && !SiPuo(s)) tenuta = tenuta.Togli(s.id); }
             for (int posto = Scelta.Normali; posto >= 1 && tenuta.QuanteNormali > Concesse; posto--) if (tenuta.set[posto] != 0) tenuta = tenuta.Togli(tenuta.set[posto]);
             if (tenuta.set.s7 == 0) foreach (Spell s in Schede.Di(chi)) if (s.Ultimate && SiPuo(s)) tenuta = tenuta.PostoDi(s.id) == 0 ? tenuta.Commuta(s.id) : tenuta;
@@ -317,7 +317,8 @@ namespace Sumi.Interfaccia
             if (io != PersonaggioInRete.Locale)
             {
                 io = PersonaggioInRete.Locale;
-                if (io != null) Cambia(OpzioniGioco.UltimaScelta);
+                // Dopo un rientro si riparte da ciò che si era già scelto.
+                if (io != null) Cambia(io.Scelta.QuanteNormali > 0 ? io.Scelta : Torneo != null ? new Scelta(OpzioniGioco.UltimaScelta.sottoclasse, default) : OpzioniGioco.UltimaScelta);
             }
 
             bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;
@@ -360,7 +361,7 @@ namespace Sumi.Interfaccia
             {
                 int posto = scelta.PostoDi(c.spell.id);
                 c.Imposta(posto == 0 ? "" : Tasti[posto - 1]);
-                c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : "Da: " + Tabellone.NomeTurno(c.spell.turno).ToLowerInvariant());
+                c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : Tabellone.DalTurno(c.spell.turno));
             }
             foreach (var (chi, b) in personaggi)
             {

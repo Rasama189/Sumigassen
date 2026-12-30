@@ -125,6 +125,7 @@ namespace Sumi.Rete
         {
             Avviso = "";
             Modo = modo;
+            PersonaggioInRete.Dimentica();
             for (ushort i = 0; i < CodiceStanza.Porte; i++)
             {
                 ushort porta = (ushort)(CodiceStanza.PrimaPorta + i);
@@ -155,6 +156,7 @@ namespace Sumi.Rete
         {
             Avviso = "";
             if (!NetworkEndpoint.TryParse(ip, porta, out destinazione)) { Avviso = "Indirizzo non valido."; return; }
+            PersonaggioInRete.Dimentica();
             Stato = StatoSessione.Collegamento;
             inizioCollegamento = Time.unscaledTime;
             cadutaVista = false;

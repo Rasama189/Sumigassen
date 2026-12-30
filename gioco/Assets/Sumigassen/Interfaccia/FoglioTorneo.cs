@@ -141,7 +141,7 @@ namespace Sumi.Interfaccia
         {
             PersonaggioInRete p = t.PersonaggioAl(posto);
             bool conClasse = p != null && t.Fase is not (FaseTorneo.Iscrizione or FaseTorneo.Scelta);
-            b.Scrivi(p == null ? "" : conClasse ? $"{p.Nome} · {Schede.NomeDi(p.Sottoclasse)}" : p.Nome);
+            b.Scrivi(p == null ? "" : conClasse ? $"{p.Nome}\n<size=13>{Schede.NomeDi(p.Sottoclasse)}</size>" : p.Nome);
             b.EnableInClassList("mio", posto >= 0 && posto == mio);
             b.EnableInClassList("perso", perso);
             b.EnableInClassList("vivo", vivo);
@@ -216,8 +216,8 @@ namespace Sumi.Interfaccia
                 for (int i = 0; i < 3; i++) { int quale = i + 1; Talento(riga, RegoleTorneo.Strade[i].nome, RegoleTorneo.Strade[i].effetto, voluto.strada == quale, () => Cambia(io, c => { c.strada = quale; return c; })); }
                 Testo("Ultimate superiore", "menu-etichetta");
                 var due = destra.Dentro(new VisualElement(), "torneo-talenti");
-                Talento(due, "Aspetta la finale", "In semifinale avrai una spell in più e prima della finale un potenziamento", !voluto.anticipo, () => Cambia(io, c => { c.anticipo = false; return c; }));
-                Talento(due, "Prendila adesso", "Subito più potenza, ma salti la spell della semifinale e il potenziamento finale", voluto.anticipo, () => Cambia(io, c => { c.anticipo = true; return c; }));
+                Talento(due, "Aspetta la finale", "In semifinale avrai una spell in più e prima della finale un potenziamento", !voluto.anticipo, () => { Cambia(io, c => { c.anticipo = false; return c; }); Ultimate(io, false); });
+                Talento(due, "Prendila adesso", "Subito più potenza, ma salti la spell della semifinale e il potenziamento finale", voluto.anticipo, () => { Cambia(io, c => { c.anticipo = true; return c; }); Ultimate(io, true); });
             }
             else if (turno == 3)
             {
@@ -243,7 +243,14 @@ namespace Sumi.Interfaccia
         }
 
         void Finale(VisualElement dove, PersonaggioInRete io, Cammino voluto, Potenziamento quale, string nome, string effetto) =>
-            Talento(dove, nome, effetto, voluto.Finale == quale, () => Cambia(io, c => { c.finale = (int)quale; return c; }));
+            Talento(dove, nome, effetto, voluto.Finale == quale, () => { Cambia(io, c => { c.finale = (int)quale; return c; }); Ultimate(io, quale == Potenziamento.UltimateSuperiore); });
+
+        // Chi prende o lascia l'ultimate superiore se la ritrova già al suo posto, senza doverla cercare tra le spell.
+        static void Ultimate(PersonaggioInRete io, bool superiore)
+        {
+            foreach (Spell s in Schede.Di(io.Sottoclasse))
+                if (s.Ultimate && s.superiore == superiore) io.Scelta = new Scelta(io.Sottoclasse, (io.Scelta.sottoclasse == io.Sottoclasse ? io.Scelta.set : io.Set).Con(SetSpell.Posti, s.id));
+        }
 
         static void Cambia(PersonaggioInRete io, Func<Cammino, Cammino> come) => io.CamminoScelto = come(io.CamminoScelto);
 

@@ -58,7 +58,7 @@
 .menu .torneo-sotto { position: absolute; left: 62px; top: 100px; font-size: 21px; color: #4B4C55; }
 .menu .torneo-tempo { position: absolute; right: 60px; top: 28px; font-size: 76px; -unity-font-style: bold; }
 .menu .torneo-tempo.fretta { color: #D3222F; }
-.torneo-nome { position: absolute; width: 198px; height: 38px; font-size: 16px; padding: 0 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: #15161C; -unity-text-align: middle-left; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.torneo-nome { position: absolute; width: 198px; height: 40px; font-size: 17px; padding: 0 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: #15161C; -unity-text-align: middle-left; border-radius: 5px; overflow: hidden; }
 .torneo-nome.mio { background-color: #15161C; color: white; -unity-font-style: bold; }
 .torneo-nome.perso { opacity: 0.45; }
 .torneo-nome.vivo { background-color: #D3222F; color: white; width: 104px; -unity-font-style: bold; -unity-text-align: middle-center; opacity: 1; }
@@ -80,5 +80,4 @@
 .talento.preso { background-color: #15161C; color: white; }
 .menu .talento-nome { font-size: 21px; -unity-font-style: bold; white-space: normal; }
 .menu .talento-effetto { font-size: 17px; white-space: normal; margin-top: 4px; }
-.guarda-barra { position: absolute; left: 0; right: 0; bottom: 18px; -unity-text-align: middle-center; font-size: 21px; -unity-font-style: bold; }
-.menu .guarda-testo { background-color: #FBFAF5; padding: 6px 18px; border-radius: 6px; align-self: center; font-size: 21px; -unity-font-style: bold; position: absolute; bottom: 14px; }
+.menu .guarda-testo { background-color: #FBFAF5; padding: 6px 18px; border-radius: 6px; font-size: 19px; position: absolute; left: 60px; bottom: 40px; white-space: pre; }
