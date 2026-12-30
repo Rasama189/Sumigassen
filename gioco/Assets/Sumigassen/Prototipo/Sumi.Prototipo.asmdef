@@ -1,0 +1,9 @@
+{
+    "name": "Sumi.Prototipo",
+    "rootNamespace": "Sumi.Prototipo",
+    "references": [
+        "Sumi.Regole",
+        "Sumi.Aspetto",
+        "Unity.InputSystem"
+    ]
+}
