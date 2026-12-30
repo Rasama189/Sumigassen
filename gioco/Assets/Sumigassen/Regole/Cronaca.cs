@@ -163,6 +163,7 @@ namespace Sumi.Regole
                 // Vincere perché l'altro se n'è andato non è un'impresa. In squadra il match va avanti, e le imprese restano.
                 f.abbandonoAltrui = taglia == 1 && qualcunoAssente && !f.abbandono;
                 f.subiti = c.r.subiti;
+                f.assorbiti = c.assorbiti;
                 f.cure = c.r.cure + c.curaCompagni;
                 f.ultimate = c.r.ultimate;
                 f.spellLanciate = c.r.spellLanciate;

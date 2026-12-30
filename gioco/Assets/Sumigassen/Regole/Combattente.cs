@@ -57,10 +57,10 @@ namespace Sumi.Regole
         internal uint staggerUltimo;
         /// <summary>Gli ingredienti che ha addosso.</summary>
         internal readonly List<Segno> ingredienti = new();
-        /// <summary>Il lancio con cui sta rispondendo a un segnale oro, e chi deve colpire.</summary>
-        /// <summary>Quanti effetti negativi ha tolto ai compagni e quanta vita ha ridato loro.</summary>
+        /// <summary>Quanti effetti negativi ha tolto ai compagni, quanta vita ha ridato loro e quanto danno si sono presi i suoi scudi.</summary>
         internal int purificati;
-        internal float curaCompagni;
+        internal float curaCompagni, assorbiti;
+        /// <summary>Il lancio con cui sta rispondendo a un segnale oro, e chi deve colpire.</summary>
         internal uint rispostaA;
         internal Combattente rispostaSu;
         /// <summary>Costellazioni completate mentre vale lo Zodiaco.</summary>
@@ -89,7 +89,7 @@ namespace Sumi.Regole
             nellaLavaDa = nellaLavaUltimo = saldabileDa = staggerUltimo = rispostaA = 0;
             rispostaSu = null;
             purificati = 0;
-            curaCompagni = 0f;
+            curaCompagni = assorbiti = 0f;
             ingredienti.Clear();
             controlliDiFila = colpiGelidi = filoPerfetto = segni = 0;
             scudoAssorbito = scudoQuotaRestituita = scudoRallentaInMischia = ultimoDannoInflitto = voltaico = 0f;

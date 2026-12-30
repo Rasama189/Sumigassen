@@ -25,7 +25,7 @@ namespace Sumi.Anagrafe
     {
         /// <summary>Un numero scelto da chi ospita: la stessa partita raccontata due volte conta una volta sola.</summary>
         public string Numero { get; set; }
-        /// <summary>duello, squadre2, squadre3 o torneo.</summary>
+        /// <summary>duello, squadre2, squadre3, torneo. Oppure primati: le medaglie dei migliori di un torneo, che si sanno solo alla fine.</summary>
         public string Modo { get; set; }
         public int Umani { get; set; }
         /// <summary>La stanza l'ha accesa la coda. Vale solo se lo dice il nostro server.</summary>
@@ -39,7 +39,7 @@ namespace Sumi.Anagrafe
         public const int MedaglieMassime = 80;
 
         public static bool Buona(Partita p) =>
-            p?.Numero is { Length: > 7 and < 65 } && p.Modo is "duello" or "squadre2" or "squadre3" or "torneo" && p.Umani is >= 1 and <= 16 && p.Giocatori is { Length: >= 1 and <= 16 }
+            p?.Numero is { Length: > 7 and < 65 } && p.Modo is "duello" or "squadre2" or "squadre3" or "torneo" or "primati" && p.Umani is >= 1 and <= 16 && p.Giocatori is { Length: >= 1 and <= 16 }
             && p.Giocatori.All(g => g?.Id != null && g.Medaglie is { Length: <= MedaglieMassime } && g.Medaglie.All(m => Medaglie.Trova(m) is { piuAvanti: false }) && g.Turno is >= 0 and <= 4 && g.Battuti is { Length: <= 4 })
             && p.Giocatori.Select(g => g.Id).Distinct().Count() == p.Giocatori.Length;
 
@@ -55,8 +55,9 @@ namespace Sumi.Anagrafe
                     turno = 0, primoTorneo = c.Tornei == 0, uscitoAgliOttaviLaVoltaPrima = c.UltimoTurno == 1, rivincita = c.EliminatoDa != null && r.Battuti.Contains(c.EliminatoDa)
                 }));
 
-            // Chi abbandona non riceve crediti.
-            int crediti = r.Abbandono ? 0 : Premi.Medaglie(prese) + (torneo ? Premi.Torneo(Math.Max(1, r.Turno), r.Campione) : Premi.Partita(r.Vinto));
+            // Chi abbandona non riceve crediti. I primati sono solo medaglie: la partita è già stata contata.
+            bool primati = p.Modo == "primati";
+            int crediti = r.Abbandono ? 0 : Premi.Medaglie(prese) + (primati ? 0 : torneo ? Premi.Torneo(Math.Max(1, r.Turno), r.Campione) : Premi.Partita(r.Vinto));
             if (!classificata)
             {
                 if (c.GiornoAmichevoli != DateTime.UtcNow.Date) { c.GiornoAmichevoli = DateTime.UtcNow.Date; c.CreditiAmichevoli = 0; }
@@ -71,6 +72,7 @@ namespace Sumi.Anagrafe
                 c.Medaglie[m] = quante + 1;
             }
 
+            if (primati) return new { id = c.Id, crediti, medaglie = prese, nuove, punti = 0, prima = "", dopo = "", totale = c.Crediti };
             c.Partite++;
             if (r.Vinto || r.Campione) c.Vittorie++;
             string prima = null, dopo = null;

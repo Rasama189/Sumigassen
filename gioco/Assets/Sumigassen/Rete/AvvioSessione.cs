@@ -50,7 +50,7 @@ namespace Sumi.Rete
 
         public static string Nome
         {
-            get => PlayerPrefs.GetString("sumi.nome", "");
+            get => Anagrafe.Attuale?.Io?.nome ?? PlayerPrefs.GetString("sumi.nome", "");
             set => PlayerPrefs.SetString("sumi.nome", Stanza.Ripulisci(value));
         }
 
@@ -60,10 +60,14 @@ namespace Sumi.Rete
         ulong identita;
         Mutex unico;
 
+        /// <summary>Falso se su questo PC il gioco era già aperto: la seconda copia tiene da parte la sua identità e il suo conto.</summary>
+        public bool Prima { get; private set; }
+
         void Awake()
         {
             Attuale = this;
             identita = Identita();
+            gameObject.AddComponent<Anagrafe>();
         }
 
         void OnEnable() => Netcode.OnConnectionEvent += QuandoCambia;
@@ -87,6 +91,7 @@ namespace Sumi.Rete
             Modo = Modi.Da(Dopo("-modo", "duello"));
             ushort porta = ushort.TryParse(Dopo("-porta", ""), out ushort p) ? p : CodiceStanza.PrimaPorta;
             stanza.Apri(Modo);
+            stanza.Attesi = int.TryParse(Dopo("-attesi", ""), out int n) ? Mathf.Clamp(n, 0, 16) : 0;
             if (Netcode.Listen(NetworkEndpoint.AnyIpv4.WithPort(porta))) { Debug.Log($"SUMI server pronto, porta {porta}, {Modo}"); Stato = StatoSessione.Dentro; return; }
             Debug.LogError($"SUMI server: la porta {porta} è occupata");
             Application.Quit(3);
@@ -102,12 +107,13 @@ namespace Sumi.Rete
             ulong nuova = BitConverter.ToUInt64(b, 0) | 1;
             try { unico = new Mutex(true, "Sumigassen.identita", out bool primo); if (!primo) return nuova; }
             catch (Exception) { return nuova; }
+            Prima = true;
             if (ulong.TryParse(PlayerPrefs.GetString("sumi.identita", ""), out ulong vecchia) && vecchia != 0) return vecchia;
             PlayerPrefs.SetString("sumi.identita", nuova.ToString());
             return nuova;
         }
 
-        Presentazione Presentami() => new() { nome = new FixedString32Bytes(Stanza.Ripulisci(Nome)), identita = identita, versione = Stanza.Versione };
+        Presentazione Presentami(string biglietto = "") => new() { nome = new FixedString32Bytes(Stanza.Ripulisci(Nome)), identita = identita, versione = Stanza.Versione, biglietto = new FixedString32Bytes(biglietto) };
 
         // ---------- aprire ed entrare ----------
 
@@ -137,6 +143,7 @@ namespace Sumi.Rete
                 Codice = CodiceStanza.DaIndirizzo(ip[0], ip[1], ip[2], ip[3], porta);
                 Stato = StatoSessione.Dentro;
                 stanza.Entra(mia, Presentami());
+                stanza.RiconosciOspite(mia.NetworkId.Value);
                 return;
             }
             Avviso = "Non riesco ad aprire la stanza: le porte da 7979 a 7994 sono occupate.";
@@ -150,6 +157,29 @@ namespace Sumi.Rete
             if (codice.Length != CodiceStanza.LunghezzaServer) { Avviso = "Codice sbagliato: controlla le lettere e riprova."; return; }
             if (Server.Length == 0) { Avviso = "Questo codice appartiene a un server. Scrivi il suo indirizzo nelle opzioni."; return; }
             await Chiedi("ENTRA " + codice);
+        }
+
+        /// <summary>Entra nella stanza che la coda ha acceso, detta come la dice la portineria: codice, porta e modo.</summary>
+        public async void EntraDallaCoda(string dove)
+        {
+            string[] p = dove.Split(' ');
+            if (Stato != StatoSessione.Fuori || p.Length < 3 || !ushort.TryParse(p[1], out ushort porta)) return;
+            Stato = StatoSessione.Collegamento;
+            inizioCollegamento = Time.unscaledTime;
+            Codice = p[0];
+            Modo = Modi.Da(p[2]);
+            string ip = await Cerca(Server.Length > 0 ? Server : "127.0.0.1");
+            if (this == null || Stato != StatoSessione.Collegamento) return;
+            if (ip != null) { Collega(ip, porta); return; }
+            Stato = StatoSessione.Fuori;
+            Avviso = "Non trovo il server della partita.";
+        }
+
+        static async Task<string> Cerca(string ospite)
+        {
+            try { foreach (IPAddress x in await Dns.GetHostAddressesAsync(ospite)) if (x.AddressFamily == AddressFamily.InterNetwork) return x.ToString(); }
+            catch (Exception) { /* Senza indirizzo avvisa chi ha chiesto. */ }
+            return null;
         }
 
         void Collega(string ip, ushort porta)
@@ -195,9 +225,7 @@ namespace Sumi.Rete
             {
                 Codice = p[1];
                 Modo = Modi.Da(p[3]);
-                string ip = null;
-                try { foreach (IPAddress x in await Dns.GetHostAddressesAsync(ospite)) if (x.AddressFamily == AddressFamily.InterNetwork) { ip = x.ToString(); break; } }
-                catch (Exception) { /* Senza indirizzo si avvisa qui sotto. */ }
+                string ip = await Cerca(ospite);
                 if (ip != null) { Collega(ip, porta); return; }
             }
             Stato = StatoSessione.Fuori;
@@ -233,8 +261,16 @@ namespace Sumi.Rete
         void QuandoCambia(Connection c, NetcodeConnectionEvent evento)
         {
             if (c.World.IsServer()) return;
-            if (evento.State == ConnectionState.State.Connected) Netcode.RPC.Invoke(Presentami(), c);
+            if (evento.State == ConnectionState.State.Connected) Presentati(c);
             else if (evento.State == ConnectionState.State.Disconnected) cadutaVista = true;
+        }
+
+        // Con un conto si prende prima il biglietto. Se il servizio non risponde in fretta si entra lo stesso, senza premi.
+        async void Presentati(Connection c)
+        {
+            string biglietto = Stato != StatoSessione.Rientro && Anagrafe.Attuale?.Io != null ? await Anagrafe.Attuale.Biglietto() : "";
+            if (this == null || !Netcode.IsClientRole || cadutaVista) return;
+            Netcode.RPC.Invoke(Presentami(biglietto), c);
         }
 
         void Update()

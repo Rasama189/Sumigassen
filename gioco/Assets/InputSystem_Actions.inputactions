@@ -220,6 +220,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Inchino",
+                    "type": "Button",
+                    "id": "1bb0e290-4050-42f0-848b-6cd8737f69af",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -715,6 +724,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Combo",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "081ff6a2-b096-44ae-9953-8ff4e69a8a9f",
+                    "path": "<Keyboard>/n",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Inchino",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

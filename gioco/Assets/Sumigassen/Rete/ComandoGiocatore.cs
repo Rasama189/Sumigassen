@@ -25,6 +25,8 @@ namespace Sumi.Rete
         public InputEvent annulla;
         /// <summary>Chiama una combo ai compagni.</summary>
         public InputEvent chiama;
+        /// <summary>Saluta l'avversario.</summary>
+        public InputEvent inchina;
         /// <summary>Numero di rete del compagno scelto per le cure. Zero: decide il gioco. -1: solo a sé stessi.</summary>
         public int compagno;
 

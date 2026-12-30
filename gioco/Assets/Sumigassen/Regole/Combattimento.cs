@@ -610,6 +610,7 @@ namespace Sumi.Regole
             {
                 v.s.scudo -= suScudo;
                 v.scudoAssorbito += suScudo;
+                v.assorbiti += suScudo;
                 if (v.s.scudo <= 0f) RompiScudo(v, restituisci: true);
             }
 

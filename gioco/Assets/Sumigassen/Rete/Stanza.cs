@@ -25,12 +25,14 @@ namespace Sumi.Rete
     public class Stanza : MonoBehaviour
     {
         /// <summary>Va aumentata quando due copie del gioco non possono più giocare insieme.</summary>
-        public const int Versione = 5;
+        public const int Versione = 6;
         public const float SecondiPerRientrare = 20f;
         /// <summary>Il computer occupa posti con numeri che nessuna connessione può avere: -1, -2 e così via.</summary>
         public const int Computer = -1;
         const float BravuraComputer = 0.45f;
-        const float SecondiPerPresentarsi = 5f;
+        const float SecondiPerPresentarsi = 7f;
+        /// <summary>In una partita trovata in coda, quanto si aspetta chi non si è ancora collegato.</summary>
+        const float SecondiPerGliAttesi = 25f;
 
         [SerializeField] GameObject prefabGiocatore;
         [SerializeField] GameObject prefabIncontro;
@@ -42,6 +44,8 @@ namespace Sumi.Rete
             public int connessione;
             public ulong identita;
             public string nome;
+            /// <summary>Il conto a cui vanno i premi, se ne ha uno.</summary>
+            public string conto;
             public int posto;
             public PersonaggioInRete personaggio;
             public bool Umano => identita != 0;
@@ -57,6 +61,10 @@ namespace Sumi.Rete
 
         public Modo Modo { get; private set; }
         public int ArenaScelta { get; private set; }
+        /// <summary>Quanti giocatori ha messo insieme la coda. Zero se la stanza l'ha aperta un giocatore.</summary>
+        public int Attesi { get; set; }
+        bool avviata;
+        float primoEntrato = -1f;
         public IReadOnlyList<Partecipante> Partecipanti => partecipanti;
         public GameObject PrefabIncontro => prefabIncontro;
 
@@ -76,8 +84,89 @@ namespace Sumi.Rete
         {
             Modo = modo;
             ArenaScelta = Random.Range(0, Arene.Tutte.Count);
+            Attesi = 0;
+            avviata = false;
+            primoEntrato = -1f;
             partecipanti.Clear();
             daPresentare.Clear();
+        }
+
+        // ---------- partite trovate in coda e premi ----------
+
+        // Nessuno ha aperto questa stanza, quindi nessuno deve premere Comincia: si parte da soli.
+        void AvviaDaSola()
+        {
+            if (Attesi == 0 || avviata) return;
+            int umani = 0;
+            foreach (Partecipante p in partecipanti) if (p.Umano && p.connessione != 0) umani++;
+            if (umani == 0) return;
+            if (primoEntrato < 0f) primoEntrato = Time.unscaledTime;
+            if (umani < Attesi && Time.unscaledTime - primoEntrato < SecondiPerGliAttesi) return;
+            avviata = true;
+            if (Modo == Modo.Torneo) CominciaTorneo();
+            else if (Modo.ASquadre()) CominciaSquadre();
+            else if (partecipanti.Count == 1) CambiaComputer();
+        }
+
+        async void Riconosci(Partecipante p, string biglietto)
+        {
+            if (string.IsNullOrEmpty(biglietto) || Anagrafe.Attuale == null) return;
+            Anagrafe.Chi chi = await Anagrafe.Attuale.Verifica(biglietto);
+            if (this != null && chi != null) Riconosci(p, chi.id, chi.nome, chi.aspetto);
+        }
+
+        void Riconosci(Partecipante p, string conto, string nome, int aspetto)
+        {
+            // Lo stesso conto non può prendere i premi due volte nella stessa stanza.
+            if (!partecipanti.Contains(p) || p.personaggio == null || partecipanti.Exists(x => x != p && x.conto == conto)) return;
+            p.conto = conto;
+            p.nome = nome;
+            p.personaggio.ImpostaNome(nome);
+            p.personaggio.ImpostaAspetto(aspetto);
+        }
+
+        /// <summary>Chi ospita dal suo PC non ha bisogno del biglietto: sa già chi è.</summary>
+        public void RiconosciOspite(int connessione)
+        {
+            Partecipante io = partecipanti.Find(p => p.connessione == connessione);
+            if (io != null && Anagrafe.Attuale?.Io is { } mio) Riconosci(io, mio.id, mio.nome, mio.InUso(Posto.Aspetto));
+        }
+
+        string ContoDi(PersonaggioInRete p) => partecipanti.Find(x => x.personaggio == p)?.conto;
+
+        void Racconta(string numero, string modo, int umani, List<Anagrafe.Risultato> giocatori)
+        {
+            if (giocatori.Count > 0 && Anagrafe.Attuale != null)
+                Anagrafe.Attuale.Racconta(new Anagrafe.Partita { numero = numero, modo = modo, umani = umani, classificata = Attesi > 0, giocatori = giocatori.ToArray() });
+        }
+
+        void Racconta(IncontroInRete i)
+        {
+            var g = new List<Anagrafe.Risultato>();
+            int umani = 0;
+            foreach (var (p, f) in i.Fatti)
+            {
+                if (p == null) continue;
+                if (p.Bot == null) umani++;
+                if (ContoDi(p) is { } conto) g.Add(new Anagrafe.Risultato { id = conto, vinto = f.vinto, abbandono = f.abbandono, medaglie = Medaglie.DelMatch(f).ToArray() });
+            }
+            Racconta(System.Guid.NewGuid().ToString("N"), Modo.Nome(), umani, g);
+        }
+
+        public void RaccontaTorneo(string numero, int umani, PersonaggioInRete p, FattiTorneo f, List<int> medaglie, List<PersonaggioInRete> battuti, PersonaggioInRete eliminatoDa, bool abbandono)
+        {
+            if (ContoDi(p) is not { } conto) return;
+            Racconta($"{numero}.{conto}", "torneo", umani, new List<Anagrafe.Risultato>
+            {
+                new() { id = conto, abbandono = abbandono, turno = f.turno, campione = f.campione, medaglie = medaglie.ToArray(), battuti = battuti.ConvertAll(ContoDi).FindAll(c => c != null).ToArray(), eliminatoDa = eliminatoDa != null ? ContoDi(eliminatoDa) : null }
+            });
+        }
+
+        public void RaccontaPrimati(string numero, int umani, Dictionary<PersonaggioInRete, List<int>> premi)
+        {
+            var g = new List<Anagrafe.Risultato>();
+            foreach (var (p, medaglie) in premi) if (ContoDi(p) is { } conto) g.Add(new Anagrafe.Risultato { id = conto, medaglie = medaglie.ToArray() });
+            Racconta(numero + ".primati", "primati", umani, g);
         }
 
         void QuandoCambiaUnaConnessione(Connection connessione, NetcodeConnectionEvent evento)
@@ -99,8 +188,9 @@ namespace Sumi.Rete
                 // Chi si collega e non dice chi è non può restare a occupare la porta.
                 if (daPresentare.TryGetValue(c.NetworkId.Value, out float da) && Time.unscaledTime - da > SecondiPerPresentarsi) c.RequestDisconnect();
             }
+            AvviaDaSola();
             // Se chi ha aperto il torneo se ne va, comanda il prossimo entrato.
-            Partecipante capo = partecipanti.Find(p => p.Umano);
+            Partecipante capo = Attesi > 0 ? null : partecipanti.Find(p => p.Umano);
             if (torneo != null && capo?.personaggio != null && torneo.Stato.capo != capo.personaggio.Numero) torneo.ImpostaCapo(capo.personaggio.Numero);
             // Chiusa la schermata finale, chi non è rientrato lascia il posto.
             if (Modo != Modo.Torneo && !PostiTenuti)
@@ -133,6 +223,7 @@ namespace Sumi.Rete
             if (Modo == Modo.Duello || Modo.ASquadre() && partecipanti.Count >= Modo.Taglia() * 2) Togli(partecipanti.Find(x => !x.Umano));
             Partecipante nuovo = Metti(numero, p.identita, nome);
             nuovo.personaggio.GetComponent<GhostObject>().OwnerNetworkId = connessione.NetworkId;
+            Riconosci(nuovo, p.biglietto.ToString());
         }
 
         bool PostiLiberi()
@@ -195,6 +286,7 @@ namespace Sumi.Rete
             {
                 incontro = Instantiate(prefabIncontro).GetComponent<IncontroInRete>();
                 incontro.Prepara(1, ArenaScelta, daSolo: true, Modo.Taglia());
+                incontro.Concluso += Racconta;
             }
             nuovo.personaggio = Crea(nome, 1, incontro.Partenza(posto));
             if (Modo.ASquadre()) nuovo.personaggio.ImpostaSquadra(posto % 2 + 1, incontro.Partenza(posto));
@@ -271,6 +363,8 @@ namespace Sumi.Rete
         public void Esegui(int connessione, Ordine ordine)
         {
             if (ordine == Ordine.CambiaSquadra) { CambiaSquadra(partecipanti.Find(p => p.Umano && p.connessione == connessione)); return; }
+            // In una partita trovata in coda non comanda nessuno.
+            if (Attesi > 0) return;
             Partecipante capo = partecipanti.Find(p => p.Umano);
             if (capo == null || capo.connessione != connessione) return;
             if (ordine == Ordine.Computer) CambiaComputer();

@@ -87,6 +87,13 @@ namespace Sumi.Regole
             return c.anticipo && turno >= 2 || turno >= Tabellone.Turni && c.Finale == Potenziamento.UltimateSuperiore;
         }
 
+        /// <summary>Vero se nel set ci sono solo spell che si hanno già al primo turno.</summary>
+        public static bool SoloDiBase(SetSpell set)
+        {
+            for (int posto = 1; posto <= SetSpell.Posti; posto++) if (Schede.Trova(set[posto]) is { } s && (s.turno > 1 || s.superiore)) return false;
+            return true;
+        }
+
         /// <summary>
         /// Toglie da ciò che arriva da un giocatore quello che non può ancora avere o che vorrebbe cambiare dopo averlo scelto.
         /// Prima è il cammino confermato all'inizio del turno precedente.

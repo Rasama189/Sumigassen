@@ -10,6 +10,8 @@ namespace Sumi.Rete
         /// <summary>Un numero segreto di questo PC. Serve a ritrovare il proprio personaggio dopo una disconnessione.</summary>
         public ulong identita;
         public int versione;
+        /// <summary>Il biglietto del servizio account, vuoto se si gioca senza. Dice al server a quale conto vanno i premi.</summary>
+        public FixedString32Bytes biglietto;
     }
 
     public enum Rifiuto { Nessuno, StanzaPiena, VersioneDiversa, TorneoCominciato, GiaDentro }

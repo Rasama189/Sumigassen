@@ -30,7 +30,7 @@ namespace Sumi.Aspetto
             new("Combattimento", "Annulla", "Annulla lancio"), new("Combattimento", "Aggancia", "Aggancia avversario"),
             new("Combattimento", "Cambia", "Cambia personaggio"), new("Combattimento", "Computer", "Avversario al computer"), new("Combattimento", "Aiuto", "Mostra l'aiuto"),
             new("Combattimento", "Spiega", "Spiega le spell, cura te stesso"),
-            new("Combattimento", "Compagno", "Scegli un compagno"), new("Combattimento", "Combo", "Chiama una combo"),
+            new("Combattimento", "Compagno", "Scegli un compagno"), new("Combattimento", "Combo", "Chiama una combo"), new("Combattimento", "Inchino", "Inchinati"),
             new("Spell", "Spell1", "Spell 1"), new("Spell", "Spell2", "Spell 2"), new("Spell", "Spell3", "Spell 3"), new("Spell", "Spell4", "Spell 4"),
             new("Spell", "Spell5", "Spell 5"), new("Spell", "Spell6", "Spell 6"), new("Spell", "Ultimate", "Ultimate")
         };

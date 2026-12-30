@@ -44,10 +44,12 @@ namespace Sumi.Rete
         GhostField<Riepilogo> riepilogo;
         GhostField<Doti> doti;
         GhostField<int> cammino;
+        GhostField<int> aspetto;
+        GhostField<ulong> medaglie;
 
         CharacterController controller;
         GhostObject fantasma;
-        InputAction muovi, diagonaleSinistra, diagonaleDestra, salta, scatta, attacca, para, schiva, annulla, chiama, suDiMe;
+        InputAction muovi, diagonaleSinistra, diagonaleDestra, salta, scatta, attacca, para, schiva, annulla, chiama, suDiMe, inchina;
         InputAction[] spell;
 
         /// <summary>Il personaggio comandato da questo PC, se c'è.</summary>
@@ -113,6 +115,10 @@ namespace Sumi.Rete
         public Riepilogo Riepilogo => riepilogo.Value;
         /// <summary>Le scelte del torneo che il server ha confermato.</summary>
         public Cammino CamminoConfermato => Cammino.Da(cammino.Value);
+        /// <summary>L'articolo del negozio con cui si veste, zero se non ne usa.</summary>
+        public int Aspetto => aspetto.Value;
+        /// <summary>Le medaglie dell'ultimo match: un bit per ognuna, dalla numero 1.</summary>
+        public ulong Medaglie => medaglie.Value;
         /// <summary>I vantaggi presi con i talenti.</summary>
         public Doti Doti => doti.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
@@ -161,6 +167,13 @@ namespace Sumi.Rete
 
         public void ImpostaNome(string n) => nome.Value = new FixedString32Bytes(n);
         public void ImpostaAssenza(uint fino) => assenza.Value = fino;
+        public void ImpostaAspetto(int articolo) => aspetto.Value = Negozio.Trova(articolo) is { posto: Posto.Aspetto } ? articolo : 0;
+        public void ImpostaMedaglie(IEnumerable<int> prese)
+        {
+            ulong m = 0;
+            foreach (int id in prese) m |= 1UL << (id - 1);
+            medaglie.Value = m;
+        }
 
         /// <summary>Assegna il personaggio a un incontro. Zero lo toglie di scena.</summary>
         public void ImpostaIncontro(int numero, Vector3 posizione)
@@ -234,6 +247,8 @@ namespace Sumi.Rete
             nuovo.vista = AngoloVista;
             nuovo.angolo = AngoloAttacco;
             if (!ComandiSospesi) RaccogliMosse(ref nuovo);
+            // Il saluto dopo la fine si fa con il foglio dei risultati già aperto.
+            if (inchina.WasPressedThisFrame() && (!ComandiSospesi || IncontroInRete.Trova(Incontro) is { Fase: Fase.Finito })) nuovo.inchina.Set();
             comando.Capture(nuovo);
         }
 
@@ -273,6 +288,7 @@ namespace Sumi.Rete
             annulla = Tasto("Annulla");
             chiama = Tasto("Combo");
             suDiMe = Tasto("Spiega");
+            inchina = Tasto("Inchino");
             salta = Tasto("Jump");
             scatta = Tasto("Sprint");
             attacca = Tasto("Attack");
@@ -325,6 +341,7 @@ namespace Sumi.Rete
                 spell = primo ? c.SpellPremuta() : 0,
                 annulla = primo && c.annulla.IsSet,
                 chiama = primo && c.chiama.IsSet,
+                inchina = primo && c.inchina.IsSet,
                 mira = c.mira,
                 angolo = c.angolo,
                 direzione = direzione

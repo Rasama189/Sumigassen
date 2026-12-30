@@ -45,6 +45,9 @@ namespace Sumi.Rete
         /// <summary>Quanto resta la schermata finale se nessuno preme Continua.</summary>
         public const float SecondiDopoLaFine = 20f;
 
+        /// <summary>Per quanto dopo il Via, e dopo la fine, un inchino conta come saluto. Passato questo tempo il risultato è definitivo.</summary>
+        public const float SecondiPerIlSaluto = 6f;
+
         [SerializeField] GameObject prefabEntita;
 
         GhostField<StatoIncontro> stato;
@@ -79,6 +82,16 @@ namespace Sumi.Rete
 
         /// <summary>Solo sul server: per le prove e per misurare i duelli.</summary>
         public Combattimento Giudice => arena;
+
+        /// <summary>Solo sul server: ciò che ognuno ha fatto nell'ultimo match, dal momento in cui è finito.</summary>
+        public IReadOnlyDictionary<PersonaggioInRete, Fatti> Fatti => fatti;
+        /// <summary>Solo sul server: il match è finito e il risultato non cambia più. Una volta sola per match.</summary>
+        public event Action<IncontroInRete> Concluso;
+
+        Cronaca cronaca;
+        readonly Dictionary<PersonaggioInRete, Fatti> fatti = new();
+        readonly HashSet<PersonaggioInRete> salutato = new(), staccati = new();
+        uint concludiA;
 
         /// <summary>
         /// Solo sul server, appena creato. Con daSolo l'incontro passa da sé dalla scelta al duello e viceversa;
@@ -124,7 +137,9 @@ namespace Sumi.Rete
         {
             if (foglio != null || stato.Value.numero == 0) return;
             foglio = ArenaInScena.Monta(stato.Value.arena, stato.Value.numero);
-            if (arena != null) arena.centro = Centro;
+            if (arena == null) return;
+            arena.centro = Centro;
+            cronaca = new Cronaca(arena, Mathf.Max(1, stato.Value.taglia), Foglio.elemento);
         }
 
         void Update() => Monta();
@@ -139,6 +154,7 @@ namespace Sumi.Rete
         void Smonta()
         {
             if (!tutti.Remove(this)) return;
+            Concluso = null;
             if (foglio != null) Destroy(foglio.gameObject);
             foreach (EntitaInRete vista in inScena.Values) if (vista != null) Destroy(vista.gameObject);
             inScena.Clear();
@@ -254,6 +270,7 @@ namespace Sumi.Rete
 
         void CambiaFase(Fase fase, uint fine)
         {
+            if (Fase == Fase.Finito) Concludi();
             StatoIncontro i = stato.Value;
             if (fase == Fase.ContoAllaRovescia) i.ripresa++;
             i.fase = (int)fase;
@@ -280,19 +297,68 @@ namespace Sumi.Rete
 
                 case Fase.ContoAllaRovescia:
                     foreach (Combattente c in combattenti.Values) c.s.scopertoFino = stato.Value.fine;
-                    if (ora >= stato.Value.fine) CambiaFase(Fase.InCorso, ora + Tempo.Istanti(Numeri.DurataMatch));
+                    Saluti(ora);
+                    if (ora < stato.Value.fine) break;
+                    cronaca.Comincia(ora);
+                    CambiaFase(Fase.InCorso, ora + Tempo.Istanti(Numeri.DurataMatch));
                     break;
 
                 case Fase.InCorso:
+                    cronaca.Istante(ora);
+                    if (Numeri.DurataMatch - Tempo.Mancano(stato.Value.fine, ora) < SecondiPerIlSaluto) Saluti(ora);
                     Giudica(ora);
                     break;
 
                 case Fase.Finito:
                     // Chi ha vinto resta in piedi ma nessuno può più colpire.
                     foreach (Combattente c in combattenti.Values) c.s.scopertoFino = ora + 2;
+                    if (concludiA != 0) SalutiFinali(ora);
                     if (daSolo && (ora >= stato.Value.fine || TuttiAvanti())) TornaAScegliere(ora);
                     break;
             }
+        }
+
+        void Saluti(uint ora)
+        {
+            foreach (var (p, c) in combattenti) if (c.a.inchinoFino > ora) salutato.Add(p);
+        }
+
+        void SalutiFinali(uint ora)
+        {
+            foreach (var (p, c) in combattenti)
+            {
+                if (c.a.inchinoFino <= ora || !fatti.TryGetValue(p, out Fatti f) || f.inchinoDopo) continue;
+                f.inchinoDopo = true;
+                p.ImpostaMedaglie(Medaglie.DelMatch(f));
+            }
+            if (ora >= concludiA) Concludi();
+        }
+
+        void Concludi()
+        {
+            if (concludiA == 0) return;
+            concludiA = 0;
+            // Chi se n'è andato mentre si combatteva e non è tornato ha abbandonato, anche se il match è finito prima dei venti secondi.
+            foreach (PersonaggioInRete p in staccati) if (p != null && p.Assente != 0 && fatti.TryGetValue(p, out Fatti f)) f.abbandono = true;
+            Concluso?.Invoke(this);
+        }
+
+        // Il match è appena finito: si tirano le somme e si danno le medaglie.
+        void Premia(uint ora)
+        {
+            fatti.Clear();
+            staccati.Clear();
+            var persone = new Dictionary<Combattente, PersonaggioInRete>();
+            foreach (var (p, c) in combattenti) persone[c] = p;
+            foreach (var (c, f) in cronaca.Chiudi(c => HaVinto(persone[c]), Pari, Motivo, c => persone[c].Assente != 0 && ora >= persone[c].Assente))
+            {
+                PersonaggioInRete p = persone[c];
+                f.inchinoPrima = salutato.Contains(p);
+                fatti[p] = f;
+                if (p.Assente != 0) staccati.Add(p);
+                p.ImpostaMedaglie(Medaglie.DelMatch(f));
+            }
+            concludiA = ora + Tempo.Istanti(SecondiPerIlSaluto);
         }
 
         // Nessuno può colpire chi sta ancora scegliendo.
@@ -345,6 +411,7 @@ namespace Sumi.Rete
             s.motivo = (int)esito.motivo;
             s.durata = Mathf.RoundToInt(Numeri.DurataMatch - Tempo.Mancano(s.fine, ora));
             stato.Value = s;
+            Premia(ora);
             arena.Sgombra();
             CambiaFase(Fase.Finito, ora + Tempo.Istanti(SecondiDopoLaFine));
         }
@@ -371,8 +438,9 @@ namespace Sumi.Rete
             Monta();
             Allinea();
             fuoriDa.Clear();
+            salutato.Clear();
             arena.Ricomincia();
-            foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); }
+            foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); p.ImpostaMedaglie(Array.Empty<int>()); }
             CambiaFase(Fase.ContoAllaRovescia, ora + Tempo.Istanti(SecondiContoAllaRovescia));
         }
 
