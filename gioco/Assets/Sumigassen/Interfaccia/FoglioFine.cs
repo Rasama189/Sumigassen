@@ -24,6 +24,9 @@ namespace Sumi.Interfaccia
         readonly Label esito, motivo, mio, suo;
         readonly (Label mio, Label suo)[] righe = new (Label, Label)[Voci.Length];
         readonly Button avanti;
+        readonly RigaPremi premi;
+        int ripresa;
+        Anagrafe.Premio premio;
 
         public FoglioFine(Action continua, Action esci)
         {
@@ -37,6 +40,7 @@ namespace Sumi.Interfaccia
                 (Label a, Label voce, Label b) = Riga(tabella, Voci[i].nome, "");
                 righe[i] = (a, b);
             }
+            premi = f.Dentro(new RigaPremi(), "fine-premi");
             var piede = f.Dentro(new VisualElement(), "finestra-piede");
             var via = piede.Dentro(Pezzi.Bottone("Esci dalla stanza", esci), "menu-bottone");
             via.AddToClassList("chiaro");
@@ -89,6 +93,12 @@ namespace Sumi.Interfaccia
                 righe[v].mio.Scrivi(Voci[v].valore(miei));
                 righe[v].suo.Scrivi(altro != null ? Voci[v].valore(suoi) : "");
             }
+            // Le medaglie si sanno subito; gocce e punti li dice il servizio un attimo dopo.
+            Anagrafe a = Anagrafe.Attuale;
+            if (ripresa != s.ripresa) { ripresa = s.ripresa; premio = null; a?.AspettaPremi(); }
+            if (a != null && a.Premi.Count > 0) { premio = a.Premi[^1]; a.Premi.Clear(); }
+            premi.Mostra(io.Medaglie);
+            premi.Scrivi(premio != null ? RigaPremi.Racconta(premio) : a?.Io != null ? "Sto contando le gocce..." : "");
             // Le combo esistono solo in squadra.
             righe[^1].mio.parent.Mostra(squadre);
             bool aspetta = io.ContinuaPer == s.ripresa;

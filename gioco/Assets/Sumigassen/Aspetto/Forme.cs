@@ -92,6 +92,26 @@ namespace Sumi.Aspetto
             return m;
         });
 
+        /// <summary>Un cubo di lato uno, centrato. Gli spigoli sono netti ma le normali del contorno restano divise.</summary>
+        public static Mesh Cubo => Ricorda("cubo", () =>
+        {
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            foreach (Vector3 su in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+            {
+                Vector3 a = Mathf.Abs(su.y) > 0.5f ? Vector3.forward : Vector3.up, b = Vector3.Cross(su, a);
+                int i = v.Count;
+                v.Add((su - a - b) / 2f); v.Add((su + a - b) / 2f); v.Add((su + a + b) / 2f); v.Add((su - a + b) / 2f);
+                t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        });
+
         /// <summary>Anello piatto largo un decimo del raggio.</summary>
         public static Mesh Anello => Tornito("anello", 48, new Vector2(1f, 0), new Vector2(0.9f, 0.001f));
 

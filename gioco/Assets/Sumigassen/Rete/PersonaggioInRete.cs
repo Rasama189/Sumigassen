@@ -234,9 +234,21 @@ namespace Sumi.Rete
 
         // ---------- comandi: gira solo sul PC di chi comanda questo personaggio ----------
 
+        (IncontroInRete incontro, int ripresa) guardatoPer;
+
+        // A ogni match si riparte guardando il centro del foglio, dove sta l'avversario: nei turni del torneo si cambia lato.
+        void GuardaIlCentro()
+        {
+            if (IncontroInRete.Trova(Incontro) is not { Fase: Fase.ContoAllaRovescia } i || guardatoPer == (i, i.Stato.ripresa)) return;
+            Vector3 d = i.Centro - partenza.Value;
+            guardatoPer = (i, i.Stato.ripresa);
+            AngoloVista = AngoloAttacco = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
+
         public override void PredictionGatherInput(PredictionGatherInputContext context)
         {
             if (Locale != this) DiventaLocale();
+            GuardaIlCentro();
 
             ComandoGiocatore nuovo = comando.PrepareToCapture();
             nuovo.sceltaSottoclasse = (int)Scelta.sottoclasse;
@@ -358,7 +370,7 @@ namespace Sumi.Rete
             if (incontro.Value == 0 || squadra.Value != 0 && s.vita <= 0f && transform.position.y < Arena.QuotaEliminazione - 10f) return;
             compagno.Value = c.compagno;
             // Chi ha perso la connessione resta fermo: i suoi ultimi comandi non valgono più.
-            if (assenza.Value != 0) { richiesta = default; ordine = default; }
+            if (assenza.Value != 0 || IncontroInRete.Trova(incontro.Value) is { } i && i.StaEntrando(ora, out _)) { richiesta = default; ordine = default; }
             if (Bot != null) IncontroInRete.Trova(Incontro)?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);
 
             EseguiAzioni(ref a, s, ordine, ora);

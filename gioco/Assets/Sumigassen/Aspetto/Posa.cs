@@ -50,6 +50,13 @@ namespace Sumi.Aspetto
 
         static Vector3 V(float x, float y = 0, float z = 0) => new Vector3(x, y, z);
 
+        /// <summary>Il saluto prima e dopo un duello: piedi uniti, mani sui fianchi, busto in avanti.</summary>
+        public static Posa Inchino => new()
+        {
+            punta = new Vector2(62, 0), bacino = V(14), petto = V(38), testa = V(12), avanti = -0.12f,
+            spallaS = V(-30, 0, -8), gomitoS = V(-14), spallaD = V(-30, 0, 8), gomitoD = V(-14), ancaS = V(-14), ancaD = V(-14)
+        };
+
         // ---------- pose di base ----------
 
         public static Posa Guardia(float t, bool lancia)

@@ -202,7 +202,7 @@ namespace Sumi.Rete
                 daLiberare[k] = 0;
                 Schiera(a, k + 1, incontro.Partenza(0), ora);
                 Schiera(b, k + 1, incontro.Partenza(1), ora);
-                incontro.Via(ora);
+                incontro.Via(ora, turno == 1);
             }
             CambiaFase(FaseTorneo.Turno, 0);
         }
@@ -230,7 +230,7 @@ namespace Sumi.Rete
                 if (stanza.Scollegato(p)) p.ImpostaAssenza(ora + Tempo.Istanti(Stanza.SecondiPerRientrare));
             }
             Memoria m = memorie[posto];
-            if (turno > 1 && Uguali(m.set, scelta.set)) m.f.cambiatoOgniTurno = false;
+            if (turno > 1 && !RegoleTorneo.HaCambiato(m.set, scelta.set)) m.f.cambiatoOgniTurno = false;
             if (!RegoleTorneo.SoloDiBase(scelta.set)) m.f.soloSpellDiBase = false;
             m.set = scelta.set;
             p.ImpostaCammino(cammini[posto]);
@@ -263,17 +263,6 @@ namespace Sumi.Rete
             else CambiaFase(FaseTorneo.Pausa, ora + Tempo.Istanti(RegoleTorneo.SecondiPausa));
         }
 
-        // La stessa spell in un altro posto non è un cambio.
-        static bool Uguali(SetSpell a, SetSpell b)
-        {
-            for (int i = 1; i <= SetSpell.Posti; i++)
-            {
-                bool ce = b[i] == 0;
-                for (int k = 1; k <= SetSpell.Posti && !ce; k++) ce = a[k] == b[i];
-                if (!ce) return false;
-            }
-            return true;
-        }
 
         // Un incontro è definitivo: si aggiorna la memoria di chi l'ha giocato, e chi esce riceve subito il suo.
         void Ricorda(IncontroInRete incontro, int turno, int a, int b)

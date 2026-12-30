@@ -27,6 +27,8 @@ namespace Sumi.Aspetto
         public float luce;
         /// <summary>Capelli: 0 a punte, 1 raccolti, 2 lisci e lunghi.</summary>
         public int capigliatura;
+
+        public Stile Copia() => (Stile)MemberwiseClone();
     }
 
     [NoAutoStaticsCleanup]
@@ -63,6 +65,20 @@ namespace Sumi.Aspetto
         };
 
         public static Stile Di(Sottoclasse s) => tutti[s];
+
+        /// <summary>Lo stile con un aspetto del negozio. Cambiano solo i vestiti: capelli, arma ed effetti dicono sempre chi si ha davanti.</summary>
+        public static Stile Di(Sottoclasse s, int aspetto)
+        {
+            if (Negozio.Trova(aspetto) is not { posto: Posto.Aspetto } a || a.colori.Length < 3) return tutti[s];
+            Stile v = tutti[s].Copia();
+            v.abito = C(a.colori[0]);
+            v.abitoOmbra = C(a.colori[1]);
+            v.vivo = C(a.colori[2]);
+            return v;
+        }
+
+        /// <summary>Il colore di un articolo del negozio.</summary>
+        public static Color Colore(Articolo a, int quale = 0) => C(a.colori[quale]);
         public static Stile DiSpell(int spell) => Di(Schede.Trova(spell)?.sottoclasse ?? default);
     }
 }

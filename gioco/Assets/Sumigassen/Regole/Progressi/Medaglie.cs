@@ -30,6 +30,8 @@ namespace Sumi.Regole
     public sealed class Fatti
     {
         public bool vinto, pari, abbandono, abbandonoAltrui;
+        /// <summary>Ha vinto senza quasi combattere, perché gli avversari si sono buttati giù da soli.</summary>
+        public bool regalata;
         /// <summary>1 nel duello, 2 o 3 in squadra.</summary>
         public int taglia = 1;
         public float durata;
@@ -130,13 +132,13 @@ namespace Sumi.Regole
 
         public static Medaglia Trova(int id) => id >= 1 && id <= Tutte.Length ? Tutte[id - 1] : null;
 
-        /// <summary>Le medaglie di un match. Chi vince perché l'altro se n'è andato non ne riceve.</summary>
+        /// <summary>Le medaglie di un match. Chi vince perché l'altro se n'è andato non ne riceve, e una vittoria regalata non è un'impresa.</summary>
         public static List<int> DelMatch(Fatti f)
         {
             var m = new List<int>();
             if (f.abbandono || f.abbandonoAltrui) return m;
             void Se(bool si, int id) { if (si) m.Add(id); }
-            bool v = f.vinto, squadra = f.taglia > 1;
+            bool v = f.vinto && !f.regalata, squadra = f.taglia > 1;
 
             Se(v && f.durata <= 60f, 1);
             Se(v && f.durata <= 30f, 2);
@@ -174,7 +176,7 @@ namespace Sumi.Regole
             Se(f.inAria, 33);
             Se(f.dallAlto, 34);
 
-            Se(!v && !f.pari && f.vitaAltrui is > 0f and < 0.1f, 48);
+            Se(!f.vinto && !f.pari && f.vitaAltrui is > 0f and < 0.1f, 48);
             Se(f.tempoScaduto, 49);
             Se(f.cadutoDaSolo, 53);
             Se(f.insieme, 54);

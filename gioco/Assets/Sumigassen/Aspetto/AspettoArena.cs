@@ -16,6 +16,7 @@ namespace Sumi.Aspetto
 
         const float M = Arena.MezzoLato;
 
+        void Awake() => Studio.Costruisci(inchiostro);
         void OnEnable() => ArenaInScena.Costruita += Vesti;
         void OnDisable() => ArenaInScena.Costruita -= Vesti;
 

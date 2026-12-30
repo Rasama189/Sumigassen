@@ -11,6 +11,8 @@ namespace Sumi.Regole
     public sealed class Cronaca
     {
         const float SecondiDaUnColpo = 4f, AltoAbbastanza = 1f, Lontano = 18f;
+        /// <summary>Sotto questa parte della vita degli avversari, una vittoria per caduta altrui è regalata.</summary>
+        const float DannoPerMeritare = 0.2f;
 
         sealed class Nota
         {
@@ -173,7 +175,8 @@ namespace Sumi.Regole
                 f.comboDiverse = n.combo.Count;
                 f.purificati = c.purificati;
 
-                bool compagni = false, compagnoVivo = false, piuDiTutti = true;
+                bool compagni = false, compagnoVivo = false, piuDiTutti = true, tuttiDaSoli = true;
+                float fatto = c.r.danni, daFare = 0f;
                 foreach (Combattente x in arena.Combattenti)
                 {
                     if (x == c) continue;
@@ -182,17 +185,21 @@ namespace Sumi.Regole
                     if (amico)
                     {
                         compagni = true;
+                        fatto += x.r.danni;
                         f.compagnoPerso |= m.eliminato;
                         compagnoVivo |= !m.eliminato;
                         piuDiTutti &= c.r.subiti > x.r.subiti;
                         f.salvatoCompagno |= n.aiutati.Contains(x) && !m.eliminato;
                         continue;
                     }
+                    tuttiDaSoli &= m.f.cadutoDaSolo;
+                    daFare += x.VitaMassima;
                     if (!m.eliminato) f.vitaAltrui = Mathf.Max(f.vitaAltrui, x.s.vita / x.VitaMassima);
                     f.controcorrente |= Schede.Batte(x.Elemento, c.Elemento);
                     f.ospite |= x.Elemento == elementoArena;
                     f.insieme |= n.eliminato && m.eliminato && n.eliminatoA == m.eliminatoA && taglia == 1;
                 }
+                f.regalata = f.vinto && tuttiDaSoli && fatto < daFare * DannoPerMeritare;
                 f.piuDanniDiTutti = compagni && piuDiTutti;
                 f.rimastoSolo = compagni && !compagnoVivo;
                 tutti[c] = f;

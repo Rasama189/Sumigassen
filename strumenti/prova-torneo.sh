@@ -15,6 +15,8 @@ case $1 in
     $G dici 'Sumi.Rete.AvvioSessione.Attuale.Ordina(Sumi.Rete.Ordine.CominciaTorneo); return 1;' >/dev/null; sleep 2
     P='Sumi.Rete.PersonaggioInRete.Locale.ProntoPer=Sumi.Rete.TorneoInRete.Attuale.Stato.scelta; Sumi.Interfaccia.Menu.SceglieSpell=false; return 1;'
     $G dici "$P" >/dev/null; $G dici "$P" 2 >/dev/null; ASPETTA "Turno turno 1"; sleep 4; MOSTRA;;
-  chiudi) CHIUDI; ASPETTA "Pausa\|Finito"; $G torneo | head -1;;
+  chiudi) for i in $(seq 40); do CHIUDI; $G torneo | head -1 | grep -q "Pausa\|Finito" && break; sleep 1; done; $G torneo | head -1;;
+  # In finale restano le due finestre: vince la prima.
+  finale) for i in $(seq 40); do unity command script eval --caller plugin --skill unity-pipeline --file "$PWD/../strumenti/unity/Abbatti.cs" --result-only </dev/null >/dev/null; $G torneo | head -1 | grep -q Finito && break; sleep 1; done; $G torneo | head -1;;
   aspetta) ASPETTA "$2"; sleep 4; MOSTRA;;
 esac

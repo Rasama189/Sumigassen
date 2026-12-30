@@ -72,7 +72,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 707fab64d53c33747949762cc269de20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Sumi.Rete::Sumi.Rete.MovimentoInRete
-  <Ghost>k__BackingField: {fileID: 0}
+  <Ghost>k__BackingField: {fileID: 3096887012645495017}
   parametri:
     velocita: 6
     accelerazione: 50
@@ -113,12 +113,13 @@ MonoBehaviour:
   MaxSendRate: 0
   SnapshotHistorySize: 0
   FullTickSmoothing: 1
-  prefabId: 
+  prefabId: 0574414a41d0a3e4cb5263cb15f954b7
   prefabReference: {fileID: 0}
   SkipAutomaticPrefabRegistration: 0
   UseUniformScale: 0
   <DelaySpawning>k__BackingField: 0
-  m_AllBehaviours: []
+  m_AllBehaviours:
+  - {fileID: 732793469046651455}
   <ParentReplication>k__BackingField: 0
 --- !u!114 &2100048093562203048
 MonoBehaviour:

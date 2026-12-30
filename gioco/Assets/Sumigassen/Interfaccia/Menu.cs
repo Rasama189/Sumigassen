@@ -23,7 +23,8 @@ namespace Sumi.Interfaccia
         public static bool Aperto { get; private set; }
 
         VisualElement iniziale, velo, rientro, codiceStanza;
-        FoglioIniziale foglioIniziale;
+        FoglioStudio studio;
+        Label svelata;
         FoglioOpzioni opzioni;
         FoglioFine fine;
         FoglioTasti tasti;
@@ -53,10 +54,10 @@ namespace Sumi.Interfaccia
             notaCodice = foglietto.Dentro(new Label(), "menu-nota");
 
             iniziale = radice.Dentro(new VisualElement(), "menu");
-            iniziale.AddToClassList("menu-carta");
-            foglioIniziale = new FoglioIniziale(() => opzioniAperte = true);
-            iniziale.Add(foglioIniziale);
-            foglioIniziale.AdattaA(iniziale);
+            studio = new FoglioStudio(() => opzioniAperte = true);
+            iniziale.Add(studio);
+            studio.AdattaA(iniziale);
+            svelata = radice.Dentro(new Label { pickingMode = PickingMode.Ignore }, "studio-svelata");
 
             schermoTorneo = radice.Dentro(new VisualElement(), "menu");
             schermoTorneo.AddToClassList("menu-carta");
@@ -104,6 +105,7 @@ namespace Sumi.Interfaccia
             if (esc && tastiAperti) { if (!tasti.Ascolta) tastiAperti = false; }
             else if (esc && !opzioniAperte && IncontroInRete.Osservato != 0) IncontroInRete.Osservato = 0;
             else if (esc && !opzioniAperte && SceglieSpell) SceglieSpell = false;
+            else if (esc && !opzioniAperte && s.Stato == StatoSessione.Fuori && studio.Indietro()) { }
             else if (esc) opzioniAperte = !opzioniAperte;
 
             bool fuori = s.Stato is StatoSessione.Fuori or StatoSessione.Collegamento;
@@ -113,7 +115,11 @@ namespace Sumi.Interfaccia
             bool tabellone = AggiornaTorneo(s, io, fuori);
 
             iniziale.Mostra(fuori);
-            if (fuori) foglioIniziale.Aggiorna(s);
+            if (Studio.Attuale != null) Studio.Attuale.Accendi(fuori);
+            if (fuori) studio.Aggiorna(s); else studio.Fuori(s);
+            string arena = Studio.Attuale != null ? Studio.Attuale.Svelata : "";
+            svelata.Mostra(arena.Length > 0);
+            svelata.Scrivi(arena);
             velo.Mostra(opzioniAperte || finito);
             if (!opzioniAperte) tastiAperti = false;
             opzioni.Mostra(opzioniAperte && !tastiAperti);

@@ -17,6 +17,7 @@ namespace Sumi.Aspetto
 
         Figura figura;
         Sottoclasse vestito;
+        int aspetto;
         Camera camera_;
 
         public RenderTexture Immagine { get; private set; }
@@ -46,13 +47,14 @@ namespace Sumi.Aspetto
             Destroy(Immagine);
         }
 
-        public void Mostra(Sottoclasse chi)
+        public void Mostra(Sottoclasse chi, int conAspetto = 0)
         {
-            if (figura == null || vestito != chi)
+            if (figura == null || vestito != chi || aspetto != conAspetto)
             {
                 figura?.Distruggi();
                 vestito = chi;
-                figura = new Figura(transform, inchiostro, chi);
+                aspetto = conAspetto;
+                figura = new Figura(transform, inchiostro, chi, aspetto);
                 figura.Contorna(Tavolozza.China, 0.014f);
             }
             camera_.enabled = true;

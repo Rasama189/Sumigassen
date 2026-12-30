@@ -95,6 +95,20 @@ namespace Sumi.Regole
         }
 
         /// <summary>
+        /// Vero se si è lasciata almeno una spell del turno prima. Aggiungere quella appena sbloccata, o spostarne una in un altro posto, non è un cambio.
+        /// </summary>
+        public static bool HaCambiato(SetSpell prima, SetSpell dopo)
+        {
+            for (int i = 1; i <= SetSpell.Posti; i++)
+            {
+                bool resta = prima[i] == 0;
+                for (int k = 1; k <= SetSpell.Posti && !resta; k++) resta = dopo[k] == prima[i];
+                if (!resta) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Toglie da ciò che arriva da un giocatore quello che non può ancora avere o che vorrebbe cambiare dopo averlo scelto.
         /// Prima è il cammino confermato all'inizio del turno precedente.
         /// </summary>

@@ -2,14 +2,15 @@ SUMIGASSEN, versione di prova
 
 1. Apri Sumigassen.exe. Se Windows avvisa che non conosce il programma: Ulteriori informazioni, poi Esegui comunque.
 2. Se compare il firewall, consenti l'accesso alle reti private.
-3. Scrivi il tuo nome, poi:
-   - "Apri una stanza" e detta il codice al tuo amico, oppure
+3. Premi "Gioca senza account", scrivi il tuo nome, poi "Nuova partita":
+   - apri una stanza e detta il codice al tuo amico, oppure
    - scrivi il codice che ti ha dato lui e premi Entra, oppure
    - "Allenati o sfida il computer".
+   Account e coda servono solo se chi ti ha mandato il gioco tiene acceso il server.
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,
 clic sinistro attacca, clic destro para, Ctrl schiva, da 1 a 6 le spell, R l'ultimate,
-X annulla il lancio, Alt tenuto premuto spiega le spell, Esc le opzioni. I tasti si cambiano in Opzioni, Tasti.
+X annulla il lancio, N saluta con un inchino, Alt tenuto premuto spiega le spell, Esc le opzioni. I tasti si cambiano in Opzioni, Tasti.
 
 Certe spell partono subito, altre si castano: vedi la barra riempirsi sopra l'avversario.
 Se il bordo della barra è magenta, para: la fermi e lui resta silenziato.

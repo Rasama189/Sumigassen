@@ -174,7 +174,7 @@ namespace Sumi.Interfaccia
             // Da spettatori si vede tutto con gli occhi di chi si segue.
             PersonaggioInRete io = Vista.Protagonista;
             bool spettatore = io != PersonaggioInRete.Locale;
-            bool sceglie = spettatore ? TelecameraGiocatore.SchermataAperta : io != null && (io.ComandiSospesi || io.Incontro == 0);
+            bool sceglie = Studio.Copre || (spettatore ? TelecameraGiocatore.SchermataAperta : io != null && (io.ComandiSospesi || io.Incontro == 0));
             Mostra(hud, !sceglie);
             if (sceglie) return;
             LeggiTasti();

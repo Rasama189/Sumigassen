@@ -260,7 +260,7 @@ namespace Sumi.Interfaccia
             if (altroPersonaggio)
             {
                 RiempiCarte();
-                ritratto.Mostra(scelta.sottoclasse);
+                ritratto.Mostra(scelta.sottoclasse, Anagrafe.Attuale?.Io?.InUso(Posto.Aspetto) ?? 0);
                 fascia.MarkDirtyRepaint();
             }
             Aggiorna();
@@ -347,7 +347,7 @@ namespace Sumi.Interfaccia
             postoAttivo = 0;
             sottoMouse = null;
             if (apri && Torneo != null) PreparaPerIlTorneo();
-            if (apri) { ritratto.Mostra(scelta.sottoclasse); Aggiorna(); }
+            if (apri) { ritratto.Mostra(scelta.sottoclasse, Anagrafe.Attuale?.Io?.InUso(Posto.Aspetto) ?? 0); Aggiorna(); }
             else { ritratto.Spegni(); PlayerPrefs.Save(); }
         }
 

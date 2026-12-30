@@ -275,7 +275,7 @@ namespace Sumi.Anagrafe
                     return Results.Json(esiti);
                 }
             });
-            app.MapGet("/classifica", (HttpContext http) => Con(http, _ => Results.Json(archivio.Tutti.Where(c => c.Singolo.Piazzato).OrderByDescending(c => c.Singolo.Punti).Take(50).Select(c => new { nome = c.Nome, lega = c.Singolo.Nome, punti = c.Singolo.Punti, tornei = c.TorneiVinti }).ToArray())));
+            app.MapGet("/classifica", (HttpContext http) => Con(http, _ => Results.Json(new { posti = archivio.Tutti.Where(c => c.Singolo.Piazzato).OrderByDescending(c => c.Singolo.Punti).Take(50).Select(c => new { nome = c.Nome, lega = c.Singolo.Nome, punti = c.Singolo.Punti, tornei = c.TorneiVinti }).ToArray() })));
         }
 
         static void Lega(Conto a, Conto b)

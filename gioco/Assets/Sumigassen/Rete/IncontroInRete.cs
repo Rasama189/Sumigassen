@@ -31,6 +31,8 @@ namespace Sumi.Rete
         public int taglia;
         /// <summary>La squadra che ha vinto, zero in parità.</summary>
         public int squadraVincente;
+        /// <summary>Quanti secondi prima del conto alla rovescia dura l'ingresso nel foglio.</summary>
+        public int ingresso;
     }
 
     /// <summary>
@@ -42,6 +44,8 @@ namespace Sumi.Rete
     public partial class IncontroInRete : GhostBehaviour
     {
         const float SecondiContoAllaRovescia = 3f;
+        /// <summary>Quanto dura l'ingresso nel foglio: intero la prima volta, poi solo un ritocco. Uguale per tutti.</summary>
+        const int Ingresso = 6, IngressoBreve = 2;
         /// <summary>Quanto resta la schermata finale se nessuno preme Continua.</summary>
         public const float SecondiDopoLaFine = 20f;
 
@@ -72,6 +76,14 @@ namespace Sumi.Rete
         {
             foreach (IncontroInRete i in tutti) if (i.Stato.numero == numero) return i;
             return null;
+        }
+
+        /// <summary>Vero mentre il disegnatore traccia l'arena: nessuno è ancora sul foglio. Dice anche da quanti secondi.</summary>
+        public bool StaEntrando(uint ora, out float da)
+        {
+            float manca = Fase == Fase.ContoAllaRovescia ? Tempo.Mancano(stato.Value.fine, ora) - SecondiContoAllaRovescia : 0f;
+            da = stato.Value.ingresso - manca;
+            return manca > 0f;
         }
 
         public StatoIncontro Stato => stato.Value;
@@ -207,7 +219,9 @@ namespace Sumi.Rete
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
                 if (p.Incontro != stato.Value.numero || combattenti.ContainsKey(p)) continue;
-                var c = new Combattente(p.Numero, p.Sottoclasse, p.Set) { squadra = p.Squadra };
+                var c = new Combattente(p.Numero, p.Sottoclasse, p.Set) { squadra = p.Squadra, doti = p.Doti };
+                // Con i talenti la vita massima cambia: si parte da quella, non da quella di base.
+                c.Ricomincia();
                 combattenti[p] = c;
                 fuoriDa.Remove(p);
                 arena.Aggiungi(c);
@@ -429,11 +443,11 @@ namespace Sumi.Rete
         void Comincia(uint ora)
         {
             foreach (var (p, c) in combattenti) Vesti(p, c);
-            Via(ora);
+            Via(ora, stato.Value.ripresa == 0);
         }
 
-        /// <summary>Rimette tutti al posto di partenza e fa partire il conto alla rovescia.</summary>
-        public void Via(uint ora)
+        /// <summary>Rimette tutti al posto di partenza, fa disegnare l'arena e poi parte il conto alla rovescia.</summary>
+        public void Via(uint ora, bool primaVolta)
         {
             Monta();
             Allinea();
@@ -441,7 +455,10 @@ namespace Sumi.Rete
             salutato.Clear();
             arena.Ricomincia();
             foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); p.ImpostaMedaglie(Array.Empty<int>()); }
-            CambiaFase(Fase.ContoAllaRovescia, ora + Tempo.Istanti(SecondiContoAllaRovescia));
+            StatoIncontro i = stato.Value;
+            i.ingresso = primaVolta ? Ingresso : IngressoBreve;
+            stato.Value = i;
+            CambiaFase(Fase.ContoAllaRovescia, ora + Tempo.Istanti(i.ingresso + SecondiContoAllaRovescia));
         }
 
         /// <summary>Solo sul server: il combattente di un personaggio, se è in questo incontro.</summary>

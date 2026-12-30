@@ -124,11 +124,12 @@ namespace Sumi.Interfaccia
             }
 
             // Il pannello si ricostruisce solo quando cambia qualcosa: altrimenti i pulsanti non si potrebbero cliccare.
-            string chiave = $"{s.fase} {s.turno} {s.tabellone.giocati} {s.tabellone.sotto} {io.CamminoScelto.Codice} {io.CamminoConfermato.Codice} {PersonaggioInRete.Tutti.Count} {s.capo} {mio} {s.vintoBene}";
+            string chiave = $"{s.fase} {s.turno} {s.tabellone.giocati} {s.tabellone.sotto} {io.CamminoScelto.Codice} {io.CamminoConfermato.Codice} {PersonaggioInRete.Tutti.Count} {s.capo} {mio} {s.vintoBene} {Premi()} {AmiciInLinea()}";
             if (chiave == ultima) return;
             ultima = chiave;
             linee.MarkDirtyRepaint();
             destra.Clear();
+            if (t.Fase is FaseTorneo.Iscrizione or FaseTorneo.Scelta) premi.Clear();
             if (t.Fase == FaseTorneo.Iscrizione) Iscrizione(io.Numero == s.capo, codice);
             else if (t.Fase == FaseTorneo.Finito) Finito(t, io, mio);
             else if (uscito != 0) Eliminato(uscito);
@@ -166,12 +167,53 @@ namespace Sumi.Interfaccia
             foreach (PersonaggioInRete _ in PersonaggioInRete.Tutti) umani++;
             Testo($"Siete in {umani} su {Tabellone.Partecipanti}", "torneo-sezione");
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) Testo(p.Nome, "torneo-iscritto");
+            Invita();
             Testo(comando ? $"Se cominci ora, {Tabellone.Partecipanti - umani} posti vanno al computer." : "Comincia chi ha aperto il torneo.");
             if (comando) Bottone(destra, "Comincia il torneo", () => AvvioSessione.Attuale.Ordina(Ordine.CominciaTorneo));
         }
 
+        // I premi del torneo arrivano quando si esce o si vince, e una seconda volta alla fine se si è stati i migliori in qualcosa.
+        readonly List<Anagrafe.Premio> premi = new();
+
+        int Premi()
+        {
+            Anagrafe a = Anagrafe.Attuale;
+            if (a == null || a.Premi.Count == 0) return premi.Count;
+            premi.AddRange(a.Premi);
+            a.Premi.Clear();
+            return premi.Count;
+        }
+
+        static string AmiciInLinea()
+        {
+            string t = "";
+            if (TorneoInRete.Attuale.Fase == FaseTorneo.Iscrizione && Anagrafe.Attuale?.Io != null) foreach (Anagrafe.Amico x in Anagrafe.Attuale.Ultime.amici) if (x.inLinea) t += x.id;
+            return t;
+        }
+
+        void MostraPremi()
+        {
+            if (premi.Count == 0) { Anagrafe.Attuale?.AspettaPremi(); return; }
+            foreach (Anagrafe.Premio p in premi) destra.Add(new RigaPremi(p));
+        }
+
+        void Invita()
+        {
+            if (AmiciInLinea().Length == 0) return;
+            Testo("Amici in linea", "menu-etichetta");
+            foreach (Anagrafe.Amico x in Anagrafe.Attuale.Ultime.amici)
+            {
+                if (!x.inLinea) continue;
+                string id = x.id;
+                Button b = null;
+                b = Bottone(destra, "Invita " + x.nome, () => { Anagrafe.Attuale.Invita(id); b.SetEnabled(false); }, chiaro: true);
+                b.AddToClassList("piccolo");
+            }
+        }
+
         void Eliminato(int turno)
         {
+            MostraPremi();
             Testo(turno switch { 1 => "Sei uscito agli ottavi", 2 => "Sei uscito ai quarti", 3 => "Sei uscito in semifinale", _ => "Hai perso la finale" }, "torneo-sezione");
             Testo("Puoi guardare gli incontri in corso: cliccane uno nel tabellone. Oppure esci e comincia un altro torneo.");
         }
@@ -183,6 +225,7 @@ namespace Sumi.Interfaccia
             Testo(campione == mio ? "Hai vinto il torneo" : $"Vince {c?.Nome}", "torneo-campione");
             if (c != null) Testo(Schede.NomeDi(c.Sottoclasse), "torneo-sezione");
             if (campione != mio && mio >= 0) Testo(t.Stato.tabellone.UscitoAl(mio) == 4 ? "Sei arrivato in finale." : $"Sei uscito in: {Tabellone.NomeTurno(t.Stato.tabellone.UscitoAl(mio)).ToLowerInvariant()}.");
+            MostraPremi();
             if (io.Numero == t.Stato.capo) Bottone(destra, "Un altro torneo", () => AvvioSessione.Attuale.Ordina(Ordine.CominciaTorneo));
         }
 

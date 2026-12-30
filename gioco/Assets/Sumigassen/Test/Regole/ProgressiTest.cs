@@ -110,6 +110,25 @@ namespace Sumi.Regole.Test
             Assert.That(!f[d.b].cadutoDaSolo && f[d.a].fattiCadere == 1);
         }
 
+        [Test] public void UnaVittoriaRegalataNonDaMedaglie()
+        {
+            var (d, c) = Match(distanza: 4f);
+            d.b.posizione = new Vector3(18f, -5f, 0f);
+            c.Istante(++d.ora);
+            var f = Racconta(d, c, d.a);
+            Assert.That(f[d.a].vinto && f[d.a].regalata && Medaglie.DelMatch(f[d.a]).Count == 0);
+            Assert.That(Medaglie.DelMatch(f[d.b]), Is.EqualTo(new[] { 53 }));
+
+            // Se prima lo si era ridotto male, la vittoria è meritata.
+            (d, c) = Match(distanza: 4f);
+            d.arena.Infliggi(d.a, d.b, 260f, true, 101);
+            Avanti(d, c, 5f);
+            d.b.posizione = new Vector3(18f, -5f, 0f);
+            c.Istante(++d.ora);
+            f = Racconta(d, c, d.a);
+            Assert.That(f[d.b].cadutoDaSolo && !f[d.a].regalata && Medaglie.DelMatch(f[d.a]).Contains(1));
+        }
+
         [Test] public void SalvarsiDalMargine()
         {
             var (d, c) = Match(distanza: 4f);
@@ -147,6 +166,36 @@ namespace Sumi.Regole.Test
             Assert.That(f[g.a].combo == 1 && f[g.b].combo == 1 && f[g.a].comboDiverse == 1);
             Assert.That(f[g.b].conLeggendaria || f[g.a].conLeggendaria || f[g.b].eliminazioni + f[g.a].eliminazioni > 0, "lo shock termico elimina");
             Assert.That(!f[g.a].compagnoPerso && f[g.d].compagnoPerso);
+        }
+
+        [Test] public void GliScudiContanoQuantoHannoPreso()
+        {
+            var (d, c) = Match(distanza: 4f);
+            d.b.s.scudo = 30f;
+            d.b.s.scudoFino = d.ora + 6000;
+            d.arena.Infliggi(d.a, d.b, 20f, true, 101);
+            Avanti(d, c, 0.2f);
+            Fatti f = Racconta(d, c, d.a)[d.b];
+            Assert.That(f.assorbiti, Is.GreaterThan(10f));
+            d.b.Ricomincia();
+            Assert.That(Racconta(d, c, d.a)[d.b].assorbiti, Is.Zero);
+        }
+
+        [Test] public void SoloDiBaseVuolDireDelPrimoTurno()
+        {
+            foreach (Sottoclasse s in System.Enum.GetValues(typeof(Sottoclasse)))
+            {
+                Assert.That(RegoleTorneo.SoloDiBase(RegoleTorneo.Riempi(default, s, 1, default, false).set), s.ToString());
+                Assert.That(!RegoleTorneo.SoloDiBase(RegoleTorneo.Riempi(new Scelta(s, Schede.SetIniziale(s)), s, 4, default, false).set), s.ToString());
+            }
+        }
+
+        [Test] public void AggiungereUnaSpellNonECambiarla()
+        {
+            SetSpell uno = RegoleTorneo.Riempi(default, Sottoclasse.Lava, 1, default, false).set, due = RegoleTorneo.Riempi(new Scelta(Sottoclasse.Lava, uno), Sottoclasse.Lava, 2, default, false).set;
+            Assert.That(!RegoleTorneo.HaCambiato(uno, due), "ha solo aggiunto la quarta");
+            Assert.That(!RegoleTorneo.HaCambiato(due, due.Con(1, due[2]).Con(2, due[1])), "le ha solo spostate");
+            Assert.That(RegoleTorneo.HaCambiato(due, due.Con(1, 0)));
         }
 
         [Test] public void LInchinoSiFaAncheAspettandoIlVia()

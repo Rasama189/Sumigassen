@@ -39,3 +39,20 @@ Raccolte mentre lavoravo da solo, dal 30 dicembre 2026. Dove c'era da decidere h
 | 16 | **I nomi delle 153 combo** li ho scritti io, partendo dai tuoi esempi (elettro-ghiaccio, scheletri di ghiaccio, gli annegati) | Cambiarli in `Regole/Combo.cs` | Leggerli e segnare quelli che non ti piacciono |
 | 17 | **Le dieci leggendarie:** Shock termico, Tempesta vulcanica, Supernova, Elettro-ghiaccio, Zero assoluto, Gli annegati, Cuore della montagna, Angelo caduto, Eclissi totale, Voragine | Sceglierne altre | Tenerle |
 | 18 | **Due compagni con la stessa sottoclasse** fanno un "Eco", debole come una soft combo | Vietare i doppioni in squadra | Tenerlo |
+
+## Studio, account e progressi
+
+| | Cosa ho messo | Alternativa | Consiglio |
+| --- | --- | --- | --- |
+| 19 | La moneta si chiama **gocce d'inchiostro**, come proponeva il documento | Un altro nome: si cambia in `Regole/Progressi/Premi.cs` | Tenerlo |
+| 20 | **Prezzi:** da 60 a 450 gocce per lo studio, da 250 a 1500 per i vestiti dei combattenti. Un torneo ne dà circa 50-150 | Prezzi più alti o più bassi in `Regole/Progressi/Negozio.cs` | Provarli: un pezzo di studio ogni uno o due tornei |
+| 21 | **Partite tra amici:** danno medaglie ma metà gocce, al massimo 200 al giorno, e nessun punto lega. Chi ospita dal suo PC potrebbe barare, quindi valgono meno | Nessun premio fuori dalla coda | Tenerlo |
+| 22 | **La lega uno contro uno si muove solo con i tornei** trovati in coda, come nel documento. Il duello singolo in coda dà premi ma non punti | Far contare anche i duelli | Tenerlo |
+| 23 | **La lega a squadre** si muove con le partite in coda: 20 punti a chi vince, meno 15 a chi perde. Il documento parlava di tornei a squadre, che non ci sono | Fermarla finché non ci sono i tornei a squadre | Tenerla |
+| 24 | **Dopo un minuto in coda** si parte con i computer nei posti vuoti, dichiarati nel nome | Aspettare di essere in sedici | Tenerlo finché i giocatori sono pochi |
+| 25 | **Aspetti:** undici combinazioni di colori per l'abito, che valgono per tutte le sottoclassi. Capelli, armi ed effetti non cambiano, così si capisce sempre chi si ha davanti | Aspetti disegnati per ogni sottoclasse | Aspettare i modelli anime, poi farli su quelli |
+| 26 | **Quattro medaglie non si possono ancora prendere:** spell dell'arena, tracce del ragazzino, tornei a squadre, boss. L'album lo dice | Nasconderle | Tenerle in vista |
+| 27 | **La parola d'ordine dimenticata non si recupera:** servirebbe mandare posta, cioè un servizio esterno | Chiedere un indirizzo e iscriversi a un servizio di posta | Deciderlo prima di aprire al pubblico |
+| 28 | **Regolamento per i dati** (informativa, età minima) non scritto. Teniamo solo nome di gioco e impronta della parola d'ordine | Farlo scrivere a chi se ne intende | Serve prima di aprire al pubblico |
+| 29 | **Il disegnatore** ha un solo aspetto, con vestito, mano e matita che si cambiano. Niente capelli o corporatura | Più scelte per il corpo | Dopo i modelli anime |
+| 30 | **N** fa l'inchino. Serve anche a una medaglia segreta | Un altro tasto, si cambia nelle opzioni | Tenerlo |

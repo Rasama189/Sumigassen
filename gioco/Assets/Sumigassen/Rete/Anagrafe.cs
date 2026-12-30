@@ -60,6 +60,9 @@ namespace Sumi.Rete
         }
         [Serializable] public class Partita { public string numero, modo; public int umani; public bool classificata; public Risultato[] giocatori; }
 
+        [Serializable] public class InClassifica { public string nome, lega; public int punti, tornei; }
+        [Serializable] public class Classifica { public InClassifica[] posti = Array.Empty<InClassifica>(); }
+
         [Serializable] class Accesso { public string gettone; public Profilo profilo; }
         [Serializable] class Domanda { public string nome, parola, modo, id, codice, dove, biglietto; public int articolo; }
         [Serializable] class No { public string motivo; }
@@ -219,6 +222,9 @@ namespace Sumi.Rete
         {
             if (await Chiedi<No>("POST", "/io/cancella", new Domanda { parola = parola }) != null) Dimentica();
         }
+
+        /// <summary>I primi cinquanta nel torneo uno contro uno. Null se il servizio non risponde.</summary>
+        public async Task<Classifica> Primi() => (await Chiama<Classifica>("GET", "/classifica")).cosa;
 
         // ---------- amici, negozio, coda ----------
 

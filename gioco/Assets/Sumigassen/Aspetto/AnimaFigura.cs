@@ -23,6 +23,7 @@ namespace Sumi.Aspetto
         PersonaggioInRete io;
         Figura figura;
         Sottoclasse vestito;
+        int aspetto;
         Stile stile;
         Bolla bolla;
         float alzata, scala = 1f;
@@ -72,7 +73,7 @@ namespace Sumi.Aspetto
             IncontroInRete guardato = IncontroInRete.Attuale;
             if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; raccolta?.Distruggi(); raccolta = null; lanciata?.Distruggi(); lanciata = null; } bolla?.Spegni(); return; }
             if (io.Combattente.vita <= 0f && io.Azione.risorsa <= 0f && figura == null) return;
-            if (figura == null || vestito != io.Sottoclasse) Vesti();
+            if (figura == null || vestito != io.Sottoclasse || aspetto != io.Aspetto) Vesti();
 
             uint ora = OraDi(io);
             StatoCombattente s = io.Combattente;
@@ -141,8 +142,9 @@ namespace Sumi.Aspetto
         {
             figura?.Distruggi();
             vestito = io.Sottoclasse;
-            figura = new Figura(transform, inchiostro, vestito);
-            stile = Stili.Di(vestito);
+            aspetto = io.Aspetto;
+            figura = new Figura(transform, inchiostro, vestito, aspetto);
+            stile = Stili.Di(vestito, aspetto);
             raccolta?.Distruggi();
             raccolta = new Raccolta(transform, vestito, inchiostro, velo, materia, segno);
             lanciata?.Distruggi();
@@ -230,6 +232,7 @@ namespace Sumi.Aspetto
             if (Azioni.StaParando(a, ora)) return (Posa.Parata, 34f);
 
             if (a.azione != 0) return InAzione(a, ora, stile.mosse);
+            if (ora < a.inchinoFino) return (Posa.Inchino, 11f);
 
             StatoMovimento m = io.Corsa;
             if (m.inArrampicata) return (Posa.Parete(Time.time), 22f);

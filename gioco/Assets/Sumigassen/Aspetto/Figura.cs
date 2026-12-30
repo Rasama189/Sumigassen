@@ -19,9 +19,9 @@ namespace Sumi.Aspetto
         static readonly int LampoId = Shader.PropertyToID("_Lampo"), ContornoId = Shader.PropertyToID("_Contorno"), SpessoreId = Shader.PropertyToID("_Spessore"), ColoreId = Shader.PropertyToID("_BaseColor");
         readonly Dictionary<Material, Color> colori = new();
 
-        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi)
+        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0)
         {
-            Stile stile = Stili.Di(chi);
+            Stile stile = Stili.Di(chi, aspetto);
             Material pelle = Nuovo(inchiostro, new Color(0.976f, 0.862f, 0.752f), new Color(0.93f, 0.76f, 0.7f));
             Material abito = Nuovo(inchiostro, stile.abito, stile.abitoOmbra);
             Material scuro = Nuovo(inchiostro, new Color(0.19f, 0.2f, 0.25f), new Color(0.6f, 0.58f, 0.7f));
@@ -299,6 +299,33 @@ namespace Sumi.Aspetto
             if (visibile == mostrata) return;
             mostrata = visibile;
             foreach (Renderer r in pezzi) r.enabled = visibile;
+        }
+
+        /// <summary>
+        /// Trasforma la figura, nella posa in cui è, in una statuina ferma: un pezzo solo per ogni materiale.
+        /// Forme e materiali vanno distrutti da chi la riceve.
+        /// </summary>
+        public Transform Fondi(Transform padre, List<Object> daButtare)
+        {
+            var statuina = new GameObject("Miniatura").transform;
+            statuina.SetParent(padre, false);
+            var perMateriale = new Dictionary<Material, List<CombineInstance>>();
+            foreach (Renderer r in pezzi)
+            {
+                Material m = r.sharedMaterial;
+                if (!perMateriale.TryGetValue(m, out List<CombineInstance> suoi)) perMateriale[m] = suoi = new List<CombineInstance>();
+                suoi.Add(new CombineInstance { mesh = r.GetComponent<MeshFilter>().sharedMesh, transform = radice.worldToLocalMatrix * r.transform.localToWorldMatrix });
+            }
+            foreach (var (m, suoi) in perMateriale)
+            {
+                var forma = new Mesh { name = "Miniatura", hideFlags = HideFlags.DontSave };
+                forma.CombineMeshes(suoi.ToArray(), true, true);
+                Forme.Pezzo(statuina, "Parte", forma, m);
+                daButtare.Add(forma);
+            }
+            daButtare.AddRange(materiali);
+            Object.Destroy(radice.gameObject);
+            return statuina;
         }
 
         public void Distruggi()
