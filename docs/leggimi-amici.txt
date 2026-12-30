@@ -7,6 +7,8 @@ SUMIGASSEN, versione di prova
    - scrivi il codice che ti ha dato lui e premi Entra, oppure
    - "1 contro 1", "2 contro 2" o "3 contro 3" sotto "Da solo, con il computer": in squadra il computer fa compagni e avversari.
    Account e coda servono solo se chi ti ha mandato il gioco tiene acceso il server.
+   Senza account, contro il computer provi tutti i personaggi; con altre persone usi Lava e Ghiaccio.
+   Con un account scegli i tuoi primi due, sali di livello giocando e prendi gli altri. Conserva il codice di recupero!
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,
 clic sinistro attacca, clic destro para, Ctrl schiva, da 1 a 6 le spell, R l'ultimate,

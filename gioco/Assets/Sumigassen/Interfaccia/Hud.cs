@@ -22,6 +22,7 @@ namespace Sumi.Interfaccia
         [SerializeField] AggancioGiocatore aggancio;
 
         VisualElement radice, hud, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
+        Bollo bolloNemico, bolloMio;
         Label rete, tempo, nomeNemico, nomeStagger, grido, annuncio;
         Barra vita, risorsa, vitaNemico, risorsaNemico;
         VisualElement tacche;
@@ -111,8 +112,10 @@ namespace Sumi.Interfaccia
             testa.AddToClassList("tra");
             nomeNemico = Dentro(testa, new Label(), "grassetto");
             effettiNemico = Dentro(testa, new VisualElement(), "effetti");
-            vitaNemico = Dentro(nemico, new Barra("vita"), "vita");
-            risorsaNemico = Dentro(nemico, new Barra("risorsa"), "risorsa");
+            var sue = Dentro(nemico, new VisualElement(), "con-bollo");
+            bolloNemico = Dentro(sue, new Bollo(), "bollo");
+            vitaNemico = Dentro(sue, new Barra("vita"), "vita");
+            risorsaNemico = Dentro(sue, new Barra("risorsa"), "risorsa");
             rigaStagger = Dentro(nemico, new VisualElement(), "stagger-riga");
             nomeStagger = Dentro(rigaStagger, new Label(), "stagger-nome");
             tacche = Dentro(rigaStagger, new VisualElement(), "riga");
@@ -127,6 +130,8 @@ namespace Sumi.Interfaccia
             lancioMio = Dentro(basso, new BarraLancio("mio"), "lancio");
             effettiMiei = Dentro(basso, new VisualElement(), "effetti");
             var mie = Dentro(basso, new Foglietto(11), "mie");
+            mie.AddToClassList("con-bollo");
+            bolloMio = Dentro(mie, new Bollo(), "bollo");
             vita = Dentro(mie, new Barra("vita"), "vita");
             risorsa = Dentro(mie, new Barra("risorsa"), "risorsa");
             var posti = Dentro(basso, new VisualElement(), "posti");
@@ -237,6 +242,7 @@ namespace Sumi.Interfaccia
             float quota = s.vita / VitaMassima(io);
             string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(io):0}";
             vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, testoVita, Intero(quota * 100f) + "%");
+            bolloMio.Imposta(io.Sottoclasse);
             risorsa.Imposta(a.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(io.Sottoclasse), NomeRisorsa(io.Sottoclasse), Mathf.FloorToInt(a.risorsa).ToString());
             ScriviEffetti(effettiMiei, s, a, ora);
 
@@ -280,7 +286,8 @@ namespace Sumi.Interfaccia
             nomeNemico.text = n.Nome + " · " + Schede.NomeDi(n.Sottoclasse);
             float quota = s.vita / VitaMassima(n);
             Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
-            vitaNemico.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(n):0}", Intero(quota * 100f) + "%");
+            bolloNemico.Imposta(n.Sottoclasse);
+            vitaNemico.Imposta(quota, Tavolozza.Di(n.Sottoclasse), s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(n):0}", Intero(quota * 100f) + "%");
             Mostra(risorsaNemico, OpzioniGioco.RisorsaAvversario);
             risorsaNemico.Imposta(n.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(n.Sottoclasse), NomeRisorsa(n.Sottoclasse));
             Mostra(effettiNemico, OpzioniGioco.EffettiAvversario);
@@ -335,7 +342,8 @@ namespace Sumi.Interfaccia
                 float quota = s.vita / VitaMassima(p);
                 t.nome.Scrivi(p.Nome);
                 Mostra(t.vita, OpzioniGioco.VitaAvversario);
-                t.vita.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : Intero(s.vita));
+                t.bollo.Imposta(p.Sottoclasse);
+                t.vita.Imposta(quota, Tavolozza.Di(p.Sottoclasse), s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : Intero(s.vita));
                 Mostra(t.risorsa, OpzioniGioco.RisorsaAvversario);
                 t.risorsa.Imposta(p.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(p.Sottoclasse));
                 Mostra(t.effetti, OpzioniGioco.EffettiAvversario);

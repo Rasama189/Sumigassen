@@ -46,6 +46,7 @@ namespace Sumi.Rete
         GhostField<int> cammino;
         GhostField<int> aspetto;
         GhostField<ulong> medaglie;
+        GhostField<int> permessi;
 
         CharacterController controller;
         GhostObject fantasma;
@@ -119,6 +120,9 @@ namespace Sumi.Rete
         public int Aspetto => aspetto.Value;
         /// <summary>Le medaglie dell'ultimo match: un bit per ognuna, dalla numero 1.</summary>
         public ulong Medaglie => medaglie.Value;
+        /// <summary>Le sottoclassi che può usare in questa stanza, un bit per ognuna. Lo decide il server.</summary>
+        public int Permessi => permessi.Value;
+        public bool Puo(Sottoclasse s) => Artista.Ha(permessi.Value, (int)s);
         /// <summary>I vantaggi presi con i talenti.</summary>
         public Doti Doti => doti.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
@@ -168,6 +172,7 @@ namespace Sumi.Rete
         public void ImpostaNome(string n) => nome.Value = new FixedString32Bytes(n);
         public void ImpostaAssenza(uint fino) => assenza.Value = fino;
         public void ImpostaAspetto(int articolo) => aspetto.Value = Negozio.Trova(articolo) is { posto: Posto.Aspetto } ? articolo : 0;
+        public void ImpostaPermessi(int insieme) { if (permessi.Value != insieme) permessi.Value = insieme; }
         public void ImpostaMedaglie(IEnumerable<int> prese)
         {
             ulong m = 0;

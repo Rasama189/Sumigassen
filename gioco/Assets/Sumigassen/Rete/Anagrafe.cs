@@ -25,20 +25,24 @@ namespace Sumi.Rete
         public class Profilo
         {
             public string id, nome;
-            public int crediti, partite, vittorie, tornei, torneiVinti, bloccatoPer;
+            public int crediti, partite, vittorie, tornei, torneiVinti, bloccatoPer, esperienza, livello = 1, possedute;
+            public bool haRecupero;
             public int[] comprati = Array.Empty<int>(), indossa = Array.Empty<int>();
             public Presa[] medaglie = Array.Empty<Presa>();
             public Posizione singolo = new(), squadre = new();
 
             public int InUso(Posto p) => (int)p < indossa.Length ? indossa[(int)p] : Negozio.DiBase(p).id;
+            /// <summary>Vero se deve ancora scegliere le prime due sottoclassi.</summary>
+            public bool DaIniziare => possedute == 0;
+            public bool Ha(Sottoclasse s) => Artista.Ha(possedute, (int)s);
             public bool Suo(int articolo) => Negozio.Suo(articolo, comprati);
             public int Quante(int medaglia) { foreach (Presa m in medaglie) if (m.id == medaglia) return m.quante; return 0; }
         }
-        [Serializable] public class Chi { public string id, nome; public int aspetto; }
+        [Serializable] public class Chi { public string id, nome; public int aspetto, possedute; }
         [Serializable] public class Amico { public string id, nome, dove, lega; public bool inLinea; }
         [Serializable] public class Invito { public string da, nome, codice; }
         [Serializable] public class StatoCoda { public string modo, stanza, errore; public int secondi, insieme, posti; }
-        [Serializable] public class Premio { public int crediti, punti, totale; public int[] medaglie = Array.Empty<int>(), nuove = Array.Empty<int>(); public string prima, dopo; }
+        [Serializable] public class Premio { public int crediti, punti, totale, esperienza, livelloPrima, livello; public int[] medaglie = Array.Empty<int>(), nuove = Array.Empty<int>(); public string prima, dopo; }
         [Serializable]
         public class Novita
         {
@@ -63,8 +67,8 @@ namespace Sumi.Rete
         [Serializable] public class InClassifica { public string nome, lega; public int punti, tornei; }
         [Serializable] public class Classifica { public InClassifica[] posti = Array.Empty<InClassifica>(); }
 
-        [Serializable] class Accesso { public string gettone; public Profilo profilo; }
-        [Serializable] class Domanda { public string nome, parola, modo, id, codice, dove, biglietto; public int articolo; }
+        [Serializable] class Accesso { public string gettone, recupero; public Profilo profilo; }
+        [Serializable] class Domanda { public string nome, parola, modo, id, codice, dove, biglietto; public int articolo, prima, seconda; }
         [Serializable] class No { public string motivo; }
 
         const float OgniTanto = 5f, Spesso = 1f;
@@ -80,6 +84,8 @@ namespace Sumi.Rete
         public bool Occupata { get; private set; }
         /// <summary>Vero se all'avvio c'è un accesso salvato e non si sa ancora se vale.</summary>
         public bool Ricorda { get; private set; }
+        /// <summary>Il codice di recupero appena ricevuto, da far copiare a chi gioca. Vuoto se non ce n'è uno nuovo.</summary>
+        public string CodiceNuovo { get; private set; } = "";
         /// <summary>I premi ancora da mostrare, dal più vecchio.</summary>
         public readonly List<Premio> Premi = new();
         /// <summary>Cambia a ogni novità: chi disegna gli elenchi li rifà solo allora.</summary>
@@ -154,6 +160,7 @@ namespace Sumi.Rete
         {
             gettone = "";
             Io = null;
+            CodiceNuovo = "";
             Ultime = new Novita();
             Premi.Clear();
             InCoda = null;
@@ -197,18 +204,32 @@ namespace Sumi.Rete
 
         // ---------- conto ----------
 
-        async Task Entra(string dove, string nome, string parola)
+        async Task Entra(string dove, string nome, string parola, string codice = "")
         {
-            Accesso a = await Chiedi<Accesso>("POST", dove, new Domanda { nome = (nome ?? "").Trim(), parola = parola });
+            Accesso a = await Chiedi<Accesso>("POST", dove, new Domanda { nome = (nome ?? "").Trim(), parola = parola, codice = codice });
             if (a?.profilo == null || string.IsNullOrEmpty(a.gettone)) return;
             gettone = a.gettone;
             Io = a.profilo;
+            CodiceNuovo = a.recupero ?? "";
             PlayerPrefs.SetString(DoveGettone, gettone);
             PlayerPrefs.Save();
         }
 
         public async void Accedi(string nome, string parola) => await Entra("/accessi", nome, parola);
         public async void Registra(string nome, string parola) => await Entra("/conti", nome, parola);
+
+        /// <summary>Sceglie una parola d'ordine nuova con il codice di recupero.</summary>
+        public async void Recupera(string nome, string codice, string parola) => await Entra("/recupero", nome, parola, codice);
+
+        public async void ChiediCodice(string parola)
+        {
+            if (await Chiedi<Accesso>("POST", "/io/recupero", new Domanda { parola = parola }) is not { } a || Io == null) return;
+            CodiceNuovo = a.recupero ?? "";
+            Io.haRecupero = true;
+        }
+
+        /// <summary>Chi gioca ha detto di aver copiato il codice.</summary>
+        public void CodiceCopiato() => CodiceNuovo = "";
 
         public async void EsciDalConto()
         {
@@ -236,6 +257,10 @@ namespace Sumi.Rete
 
         public async void Compra(int articolo) { if (await Chiedi<Profilo>("POST", "/negozio/compra", new Domanda { articolo = articolo }) is { } p) Io = p; }
         public async void Usa(int articolo) { if (await Chiedi<Profilo>("POST", "/negozio/usa", new Domanda { articolo = articolo }) is { } p) Io = p; }
+
+        /// <summary>Le prime due sottoclassi, scelte tra le sei semplici.</summary>
+        public async void Inizia(Sottoclasse a, Sottoclasse b) { if (await Chiedi<Profilo>("POST", "/artista/inizia", new Domanda { prima = (int)a, seconda = (int)b }) is { } p) Io = p; }
+        public async void Sblocca(Sottoclasse s) { if (await Chiedi<Profilo>("POST", "/artista/compra", new Domanda { articolo = (int)s }) is { } p) Io = p; }
 
         public async void Cerca(Modo modo)
         {

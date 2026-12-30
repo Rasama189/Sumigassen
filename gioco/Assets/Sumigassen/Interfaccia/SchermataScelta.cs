@@ -40,11 +40,14 @@ namespace Sumi.Interfaccia
         Scelta scelta;
         Spell sottoMouse;
         int postoAttivo;
-        string avviso = "";
+        string avviso = "", titoloAvviso = "";
         float avvisoFino;
         /// <summary>Vero dopo Pronto, mentre l'avversario sceglie ancora: non si tocca nulla finché non si torna indietro.</summary>
         bool aperta, aspetta;
         VisualElement gruppi, sezioneAvversario;
+        /// <summary>La sottoclasse che si vorrebbe usare, anche se ora il server non la concede.</summary>
+        Sottoclasse voluta;
+        int permessiVisti = -1;
 
         // ---------- le regole del torneo, quando se ne gioca uno ----------
 
@@ -150,7 +153,7 @@ namespace Sumi.Interfaccia
                 {
                     if (Schede.ElementoDi(s) != e) continue;
                     Sottoclasse chi = s;
-                    Button b = Dentro(riga6, Bottone(Schede.NomeDi(chi), () => Cambia(OpzioniGioco.SceltaDi(chi))), "carta");
+                    Button b = Dentro(riga6, Bottone(Schede.NomeDi(chi), () => { voluta = chi; Cambia(OpzioniGioco.SceltaDi(chi)); }), "carta");
                     b.AddToClassList("personaggio");
                     personaggi.Add((chi, b));
                 }
@@ -276,13 +279,14 @@ namespace Sumi.Interfaccia
             }
             if (io == null || IncontroInRete.Attuale == null) return;
             bool giaPronto = io.ProntoPer == IncontroInRete.Attuale.Stato.scelta;
-            io.ProntoPer = giaPronto || !scelta.Completa ? 0 : IncontroInRete.Attuale.Stato.scelta;
+            io.ProntoPer = giaPronto || !scelta.Completa || !Concesso ? 0 : IncontroInRete.Attuale.Stato.scelta;
         }
 
-        void Avvisa(string testo)
+        void Avvisa(string testo, string titolo = "Non c'è più posto", float secondi = 3f)
         {
             avviso = testo;
-            avvisoFino = Time.unscaledTime + 3f;
+            titoloAvviso = titolo;
+            avvisoFino = Time.unscaledTime + secondi;
         }
 
         // All'apertura: al primo turno si parte dall'ultimo personaggio usato, poi da ciò che si portava.
@@ -318,8 +322,11 @@ namespace Sumi.Interfaccia
             {
                 io = PersonaggioInRete.Locale;
                 // Dopo un rientro si riparte da ciò che si era già scelto.
+                permessiVisti = -1;
                 if (io != null) Cambia(io.Scelta.QuanteNormali > 0 ? io.Scelta : Torneo != null ? new Scelta(OpzioniGioco.UltimaScelta.sottoclasse, default) : OpzioniGioco.UltimaScelta, salva: false);
+                voluta = scelta.sottoclasse;
             }
+            if (io != null && io.Permessi != 0 && io.Permessi != permessiVisti && !aspetta) SeguiPermessi();
 
             bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;
             bool apri = io != null && io.Bot == null && incontro != null && incontro.Stato.scelta > 0
@@ -339,6 +346,21 @@ namespace Sumi.Interfaccia
             AggiornaDettagli();
         }
 
+        bool Concesso => io == null || Torneo != null && Turno > 1 || io.Puo(scelta.sottoclasse);
+
+        // I permessi cambiano quando il server riconosce il conto o quando entra un'altra persona: si passa a una sottoclasse propria, e si torna a quella voluta appena si può.
+        void SeguiPermessi()
+        {
+            permessiVisti = io.Permessi;
+            if (Torneo != null && Turno > 1) return;
+            var buona = (Sottoclasse)Artista.Concessa(io.Permessi, (int)voluta);
+            if (buona != scelta.sottoclasse) Cambia(OpzioniGioco.SceltaDi(buona), salva: false); else Aggiorna();
+            if (buona != voluta && !(Anagrafe.Attuale?.Io is { } mio && mio.Ha(voluta))) Avvisa($"{Schede.NomeDi(voluta)} non è ancora tua. Con altre persone si usano solo le proprie sottoclassi.", "Cambio di personaggio", 8f);
+        }
+
+        // Cosa serve per avere una sottoclasse che ora non si può usare.
+        static string ComeSiPrende(Sottoclasse s) => Anagrafe.Attuale?.Io is not { } mio ? "Serve un account" : mio.livello < Artista.LivelloDi((int)s) ? $"Livello {Artista.LivelloDi((int)s)}" : $"{Artista.PrezzoDi((int)s)} gocce";
+
         void ApriOChiudi(bool apri)
         {
             aperta = apri;
@@ -356,7 +378,8 @@ namespace Sumi.Interfaccia
         {
             nome.text = Schede.NomeDi(scelta.sottoclasse);
             nome.EnableInClassList("lungo", nome.text.Length > 11);
-            ruolo.text = Schede.RuoloDi(scelta.sottoclasse);
+            bool inProva = io != null && io.Puo(scelta.sottoclasse) && Anagrafe.Attuale?.Io is { } mio && !mio.Ha(scelta.sottoclasse);
+            ruolo.text = Schede.RuoloDi(scelta.sottoclasse) + (inProva ? "\nIn prova: niente premi." : !Concesso ? $"\nBloccata. {ComeSiPrende(scelta.sottoclasse)}." : "");
             conto.text = $"{scelta.QuanteNormali} di {Concesse} spell" + (scelta.set.s7 != 0 ? " + ultimate" : ", manca l'ultimate");
             foreach (CartaSpell c in carte)
             {
@@ -368,6 +391,9 @@ namespace Sumi.Interfaccia
             {
                 b.EnableInClassList("presa", chi == scelta.sottoclasse);
                 b.SetEnabled(Torneo == null || io == null || Turno == 1 || chi == scelta.sottoclasse);
+                bool chiusa = io != null && io.Permessi != 0 && !io.Puo(chi) && (Torneo == null || Turno == 1);
+                b.EnableInClassList("chiusa", chiusa);
+                b.Scrivi(chiusa ? $"{Schede.NomeDi(chi)}\n<size=14>{ComeSiPrende(chi)}</size>" : Schede.NomeDi(chi));
             }
             Color colore = Tavolozza.Di(Schede.ElementoDi(scelta.sottoclasse));
             for (int i = 0; i < posti.Length; i++)
@@ -388,7 +414,7 @@ namespace Sumi.Interfaccia
             Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
             tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
             Scrivi(pronto, Turno == 1 ? "Pronto" : "Fatto");
-            pronto.SetEnabled(scelta.QuanteNormali == Concesse && scelta.set.s7 != 0);
+            pronto.SetEnabled(scelta.QuanteNormali == Concesse && scelta.set.s7 != 0 && Concesso);
         }
 
         void AggiornaIncontro(IncontroInRete incontro)
@@ -412,7 +438,7 @@ namespace Sumi.Interfaccia
             tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
 
             Scrivi(pronto, aspetta ? "Cambia" : altro == null ? "Allenati" : "Pronto");
-            pronto.SetEnabled(scelta.Completa || aspetta);
+            pronto.SetEnabled(scelta.Completa && Concesso || aspetta);
         }
 
         // Chi c'è e da che parte sta. Chi ha aperto la stanza decide quando i posti vuoti vanno al computer.
@@ -438,7 +464,7 @@ namespace Sumi.Interfaccia
             Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
             tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
             Scrivi(pronto, aspetta ? "Cambia" : pieni ? "Pronto" : "Allenati");
-            pronto.SetEnabled(scelta.Completa || aspetta);
+            pronto.SetEnabled(scelta.Completa && Concesso || aspetta);
         }
 
         static void Scrivi(TextElement dove, string testo)
@@ -455,7 +481,7 @@ namespace Sumi.Interfaccia
                 Scrivi(testoDettagli, inSquadra ? "La partita comincia appena tutti sono pronti, o quando scade il tempo. Se ci hai ripensato, premi Cambia." : "Il duello comincia appena è pronto, o quando scade il tempo. Se ci hai ripensato, premi Cambia.");
                 return;
             }
-            if (Time.unscaledTime < avvisoFino) { Scrivi(titoloDettagli, "Non c'è più posto"); Scrivi(testoDettagli, avviso); return; }
+            if (Time.unscaledTime < avvisoFino) { Scrivi(titoloDettagli, titoloAvviso); Scrivi(testoDettagli, avviso); return; }
             Spell s = sottoMouse;
             if (postoAttivo != 0 && s == null)
             {

@@ -17,6 +17,16 @@ namespace Sumi.Aspetto
             Elemento.Fuoco => Fuoco, Elemento.Acqua => Acqua, Elemento.Aria => Aria, Elemento.Terra => Terra, Elemento.Oscurita => Oscurita, _ => Luce
         };
 
+        // Un colore per sottoclasse, nell'ordine dell'enum: parenti di quello dell'elemento, ma diversi tra loro. Sopra ci va scritto in bianco.
+        static readonly Color[] sottoclassi =
+        {
+            Da(0xD93A17), Da(0x2E8FC9), Da(0xE8730C), Da(0x77686A), Da(0x173F86), Da(0x0E8577),
+            Da(0xB08A00), Da(0x2F9A6B), Da(0x55667A), Da(0x74491F), Da(0xA0701C), Da(0x33283F),
+            Da(0x6A27B8), Da(0x5F7A16), Da(0x23213B), Da(0xC08A2B), Da(0xB04FC0), Da(0xD97E00)
+        };
+
+        public static Color Di(Sottoclasse s) => (int)s >= 0 && (int)s < sottoclassi.Length ? sottoclassi[(int)s] : China;
+
         /// <summary>Il colore della barra: mana, energia, potere oscuro o di luce.</summary>
         public static Color RisorsaDi(Sottoclasse s) => Schede.RisorsaDi(s) switch
         {

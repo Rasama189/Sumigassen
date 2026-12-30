@@ -37,6 +37,31 @@ Punti di un torneo: 60 a chi vince, 35 al finalista, 20 in semifinale, 5 ai quar
 
 Si guadagnano solo giocando. Il negozio vende aspetti e pezzi dello studio: niente rende più forti, i prezzi si vedono sempre, non ci sono pagamenti veri.
 
+## Livello artista
+
+Da 1 a 30, separato dalle leghe. Le quantità stanno in `Regole/Progressi/Artista.cs`, che gioco e servizio condividono.
+
+- **Esperienza:** 40 per un duello perso, 60 vinto; a squadre 50 e 75; un torneo da 120 a 350. Dal livello L al successivo servono 100 + 85 × (L − 1) punti. Nelle amichevoli vale tutta se c'è un'altra persona, metà contro soli computer, al massimo 6000 punti al giorno. Chi abbandona non ne prende.
+- **Prime due:** si scelgono tra Lava, Ghiaccio, Fulmine, Ossidiana, Ombra e Paladino del sole. Senza averle scelte non si entra in coda.
+- **Le altre** si comprano con le gocce, dal livello indicato:
+
+| Livello | Sottoclassi | Gocce |
+| --- | --- | --- |
+| 3 | Le quattro iniziali non scelte | 150 |
+| 6 | Plasma, Fango | 200 |
+| 9 | Lama del vento, Bestie marine | 250 |
+| 13 | Cenere, Sacerdote | 300 |
+| 17 | Geomante, Maledizioni | 350 |
+| 21 | Vuoto, Prisma | 400 |
+| 25 | Profondità marine, Warlock | 450 |
+
+- **Dove valgono:** da soli contro il computer si provano tutte, ma con una non propria non si guadagna niente. Appena c'è un'altra persona, o se la partita viene dalla coda, il server accetta solo le proprie (`PersonaggioInRete.Permessi`). Senza account sono Lava e Ghiaccio.
+- **Misurare:** `COMANDO=guadagno sh strumenti/prova.sh` dice quante gocce e quanta esperienza si prendono in un'ora. Oggi 870 e 1260, quindi il livello 30 arriva in circa 30 ore di classificate.
+
+## Codice di recupero
+
+Alla creazione del conto si riceve un codice di venti segni, mostrato una volta sola. Con nome e codice si sceglie una parola d'ordine nuova: tutte le sessioni aperte si chiudono e il codice cambia. Chi ha un conto più vecchio lo chiede dalla pagina del conto. Il servizio ne salva solo l'impronta, e dopo otto errori fa aspettare dieci minuti.
+
 ## Abbandoni
 
 Chi lascia una classificata a metà aspetta prima di tornare in coda: 10 minuti, poi 30, un giorno, due giorni. Cinque tornei finiti fanno scendere di un gradino.

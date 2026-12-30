@@ -223,7 +223,7 @@ namespace Sumi.Rete
             else
             {
                 Sottoclasse chiesta = p.SceltaChiesta.sottoclasse;
-                if (turno == 1) classi[posto] = Schede.Esiste(chiesta) ? chiesta : default;
+                if (turno == 1) classi[posto] = (Sottoclasse)Artista.Concessa(p.Permessi, (int)chiesta);
                 cammini[posto] = RegoleTorneo.Completa(RegoleTorneo.Ripulisci(p.CamminoChiesto, cammini[posto], turno), classi[posto], turno);
                 scelta = RegoleTorneo.Riempi(p.SceltaChiesta, classi[posto], turno, cammini[posto], bene);
                 // Chi è scollegato quando comincia l'incontro ha i soliti venti secondi per tornare.

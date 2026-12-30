@@ -19,10 +19,13 @@
 .carta.presa { background-color: #15161C; color: white; }
 .scelte:disabled, .scelta-griglia:disabled { opacity: 0.5; }
 .carta:disabled, .piccolo-bottone:disabled { opacity: 1; }
-.carta-testi { flex-grow: 1; flex-shrink: 1; }
+.carta-testi { flex-grow: 1; flex-shrink: 1; flex-basis: 0; overflow: hidden; }
 .carta-icona { width: 40px; height: 40px; margin-right: 14px; flex-shrink: 0; }
 .scelta .carta-nome { font-size: 22px; -unity-font-style: bold; }
-.scelta .carta-sotto { font-size: 17px; }
+.carta-fila { flex-direction: row; align-items: center; }
+.carta-ricarica { flex-direction: row; align-items: center; font-size: 16px; margin: 0 6px 0 4px; flex-shrink: 0; }
+.carta-orologio { width: 15px; height: 15px; margin-right: 4px; }
+.scelta .carta-sotto { font-size: 15px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scelta .carta-tasto { background-color: #FBFAF5; color: #15161C; font-size: 22px; -unity-font-style: bold; width: 36px; height: 36px; border-radius: 7px; -unity-text-align: middle-center; flex-shrink: 0; }
 
 .elemento { flex-direction: row; align-items: center; height: 68px; margin-bottom: 6px; }
@@ -58,3 +61,5 @@
 
 .carta.bloccata { opacity: 0.42; }
 .personaggio:disabled { opacity: 0.3; }
+.personaggio.chiusa { background-color: #FBFAF5; border-color: #D9D7CE; color: #6B6C75; }
+.personaggio.chiusa.presa { background-color: #6B6C75; color: white; }

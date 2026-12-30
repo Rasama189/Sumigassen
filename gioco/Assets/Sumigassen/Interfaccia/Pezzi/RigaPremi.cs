@@ -30,6 +30,14 @@ namespace Sumi.Interfaccia
         public static string Racconta(Anagrafe.Premio p)
         {
             string t = $"<b>+{p.crediti}</b> {Premi.Moneta}";
+            if (p.esperienza > 0) t += $", <b>+{p.esperienza}</b> esperienza";
+            if (p.livello > p.livelloPrima)
+            {
+                t += $"\n<b>Ora sei un artista di livello {p.livello}!</b>";
+                var nuovi = new List<string>();
+                foreach (int s in Artista.SbloccateTra(p.livelloPrima, p.livello)) if (Anagrafe.Attuale?.Io is not { } io || !io.Ha((Sottoclasse)s)) nuovi.Add(Schede.NomeDi((Sottoclasse)s));
+                if (nuovi.Count > 0) t += " Puoi prendere " + string.Join(", ", nuovi) + ".";
+            }
             if (string.IsNullOrEmpty(p.dopo)) return t;
             string segno = p.punti >= 0 ? "+" : "";
             t += $"\n<b>{segno}{p.punti}</b> punti lega. ";

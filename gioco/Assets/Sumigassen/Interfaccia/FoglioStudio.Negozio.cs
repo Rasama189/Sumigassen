@@ -28,6 +28,7 @@ namespace Sumi.Interfaccia
         {
             Studio s = Studio.Attuale;
             if (s == null) return;
+            s.Possiede(Io != null ? Io.possedute : Artista.SenzaConto);
             foreach (var (p, _) in Reparti)
                 if (p != Posto.Aspetto) s.Metti(aperta == Pagina.Negozio && provato != 0 && Negozio.Trova(provato).posto == p ? provato : InUso(p));
         }
@@ -77,7 +78,12 @@ namespace Sumi.Interfaccia
 
         void SeguiNegozio()
         {
-            bool vesti = posto == Posto.Aspetto;
+            MostraFigura(posto == Posto.Aspetto, OpzioniGioco.UltimaScelta.sottoclasse, provato != 0 ? provato : InUso(Posto.Aspetto));
+        }
+
+        // Il personaggio accanto alla pagina.
+        void MostraFigura(bool vesti, Sottoclasse chi, int aspetto)
+        {
             if (ritratto == null) ritratto = Object.FindAnyObjectByType<Ritratto>();
             if (figura == null && ritratto != null)
             {
@@ -87,7 +93,7 @@ namespace Sumi.Interfaccia
             if (figura == null) return;
             if (figura.parent == null) Insert(0, figura);
             figura.Mostra(vesti);
-            if (vesti) ritratto.Mostra(OpzioniGioco.UltimaScelta.sottoclasse, provato != 0 ? provato : InUso(Posto.Aspetto));
+            if (vesti) ritratto.Mostra(chi, aspetto);
             else ritratto.Spegni();
         }
 

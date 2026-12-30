@@ -168,12 +168,16 @@ namespace Sumi.Aspetto
                 {
                     int n = fila * PerFila + i;
                     if (n >= tutte.Length) break;
-                    var dove = new Vector3(-0.27f + i * 0.305f, y + 0.018f, 1.83f);
-                    Forme.Pezzo(transform, "Basetta", Forme.Tornito("basetta", 20, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.92f, 0.22f), new Vector2(0f, 0.22f)), piede, dove, Vector3.one * 0.082f);
+                    // Il perno sta ai piedi: quando la miniatura arriva, cresce da lì.
+                    Transform posto = miniature[n] = new GameObject("Miniatura " + tutte[n]).transform;
+                    posto.SetParent(transform, false);
+                    posto.localPosition = new Vector3(-0.27f + i * 0.305f, y + 0.018f, 1.83f);
+                    Vector3 dove = Vector3.zero;
+                    Forme.Pezzo(posto, "Basetta", Forme.Tornito("basetta", 20, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.92f, 0.22f), new Vector2(0f, 0.22f)), piede, dove, Vector3.one * 0.082f);
                     var f = new Figura(transform, inchiostro, tutte[n]);
                     Posa.Guardia(n * 1.7f, Stili.Di(tutte[n]).mosse != Mosse.Pugni).Applica(f);
                     f.Contorna(Tavolozza.China, 0.0035f);
-                    Transform s = f.Fondi(transform, daButtare);
+                    Transform s = f.Fondi(posto, daButtare);
                     s.localPosition = dove + Vector3.up * 0.018f;
                     s.localRotation = Quaternion.Euler(0f, 180f + (i - 4) * 5f, 0f);
                     s.localScale = Vector3.one * 0.205f;
@@ -283,6 +287,43 @@ namespace Sumi.Aspetto
             Lega(giu, gomito, polso, 0.05f);
         }
 
+        // ---------- scaffali ----------
+
+        // Le miniature delle sottoclassi, con la basetta. Si vedono solo quelle che si possiedono.
+        readonly Dictionary<int, Transform> miniature = new();
+        int sugliScaffali = -1;
+
+        /// <summary>Mette sugli scaffali solo i personaggi che si possiedono. Quelli appena presi saltano fuori dal foglio.</summary>
+        public void Possiede(int insieme)
+        {
+            if (insieme == sugliScaffali) return;
+            foreach (var (chi, t) in miniature)
+            {
+                bool si = Artista.Ha(insieme, chi), prima = sugliScaffali >= 0 && Artista.Ha(sugliScaffali, chi);
+                t.gameObject.SetActive(si);
+                t.localScale = Vector3.one;
+                if (si && !prima && sugliScaffali >= 0) nuove[t] = Time.unscaledTime;
+            }
+            sugliScaffali = insieme;
+        }
+
+        readonly Dictionary<Transform, float> nuove = new();
+        const float SecondiPerArrivare = 0.7f;
+
+        void Arrivano()
+        {
+            if (nuove.Count == 0) return;
+            Transform finita = null;
+            foreach (var (t, da) in nuove)
+            {
+                float k = Mathf.Clamp01((Time.unscaledTime - da) / SecondiPerArrivare);
+                // Cresce oltre misura e poi si assesta, come una cosa posata con decisione.
+                t.localScale = Vector3.one * (1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f));
+                if (k >= 1f) finita = t;
+            }
+            if (finita != null) nuove.Remove(finita);
+        }
+
         // ---------- arredo ----------
 
         /// <summary>Usa un articolo del negozio nel suo posto.</summary>
@@ -340,6 +381,7 @@ namespace Sumi.Aspetto
 
             if (entra) Entra(da, incontro.Stato.ingresso);
             else Lavora();
+            Arrivano();
             Meteo();
         }
 

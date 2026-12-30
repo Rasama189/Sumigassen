@@ -65,6 +65,14 @@
 .sopra .lancio-nome { font-size: 16px; margin-left: 32px; }
 .sopra .lancio-tempo { font-size: 15px; margin-right: 8px; }
 
+.bollo { position: absolute; border-width: 2px; border-color: #15161C; border-radius: 50%; }
+.nemico .con-bollo { padding-left: 74px; justify-content: center; min-height: 62px; }
+.nemico .bollo { left: 0; top: 0; width: 62px; height: 62px; }
+.mie.con-bollo { padding-left: 86px; }
+.mie .bollo { left: 14px; top: 50%; translate: 0 -50%; width: 62px; min-width: 62px; height: 62px; min-height: 62px; }
+.compagno .con-bollo { padding-left: 50px; }
+.compagno .bollo { left: 0; top: -1px; width: 42px; height: 42px; }
+.targa .bollo { left: -46px; top: -3px; width: 44px; height: 44px; }
 .targa { position: absolute; width: 232px; translate: 0 -100%; transform-origin: 50% 100%; align-items: stretch; }
 .targa-nome { font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; margin: 0; padding: 0; text-shadow: 0 0 4px #FBFAF5; -unity-text-outline-width: 0.4px; -unity-text-outline-color: #FBFAF5; }
 .targa .barra { border-width: 2px; border-color: #15161C; }

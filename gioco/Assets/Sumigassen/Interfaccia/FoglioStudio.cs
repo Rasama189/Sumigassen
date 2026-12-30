@@ -13,12 +13,12 @@ namespace Sumi.Interfaccia
     /// </summary>
     public partial class FoglioStudio : VisualElement
     {
-        enum Pagina { Nessuna, Accesso, Partita, Amici, Medaglie, Negozio, Classifica, Conto }
+        enum Pagina { Nessuna, Accesso, Partita, Amici, Medaglie, Negozio, Classifica, Conto, Personaggi, Codice, Recupero }
 
         readonly VisualElement colonna, voci, foglio, avvisi;
-        readonly Label chi, lega, gocce, avviso;
+        readonly Label chi, lega, artista, gocce, avviso;
         readonly Button accedi;
-        readonly VisualElement punti, puntiPieni;
+        readonly VisualElement punti, puntiPieni, esperienza, esperienzaPiena;
         readonly Dictionary<Pagina, Button> bottoni = new();
         readonly Action opzioni;
 
@@ -43,11 +43,16 @@ namespace Sumi.Interfaccia
             lega = carta.Dentro(new Label(), "studio-lega");
             punti = carta.Dentro(new VisualElement(), "studio-punti");
             puntiPieni = punti.Dentro(new VisualElement(), "studio-punti-pieni");
+            artista = carta.Dentro(new Label(), "studio-lega");
+            esperienza = carta.Dentro(new VisualElement(), "studio-punti");
+            esperienzaPiena = esperienza.Dentro(new VisualElement(), "studio-punti-pieni");
+            esperienzaPiena.AddToClassList("esperienza");
             gocce = carta.Dentro(new Label(), "studio-gocce");
             accedi = carta.Dentro(Pezzi.Bottone("", () => Apri(Io != null ? Pagina.Conto : Pagina.Accesso)), "studio-link");
 
             voci = colonna.Dentro(new VisualElement(), "studio-voci");
             Voce(Pagina.Partita, "Nuova partita").AddToClassList("prima");
+            Voce(Pagina.Personaggi, "Personaggi");
             Voce(Pagina.Amici, "Amici");
             Voce(Pagina.Medaglie, "Medaglie");
             Voce(Pagina.Negozio, "Negozio");
@@ -70,7 +75,7 @@ namespace Sumi.Interfaccia
         void Apri(Pagina quale)
         {
             // Uscendo dal negozio la stanza torna com'è davvero.
-            if (aperta == Pagina.Negozio && quale != Pagina.Negozio) LasciaNegozio();
+            if (aperta is Pagina.Negozio or Pagina.Personaggi && quale != aperta) LasciaNegozio();
             aperta = quale;
             chiave = "";
         }
@@ -79,7 +84,8 @@ namespace Sumi.Interfaccia
         public bool Indietro()
         {
             if (aperta is Pagina.Nessuna or Pagina.Accesso) return false;
-            Apri(Pagina.Nessuna);
+            if (aperta == Pagina.Codice) return true;
+            Apri(aperta == Pagina.Recupero ? Pagina.Accesso : Pagina.Nessuna);
             return true;
         }
 
@@ -91,8 +97,10 @@ namespace Sumi.Interfaccia
                 visto = true;
                 if (Io != null || AvvioSessione.Nome.Length > 0) Apri(Pagina.Nessuna);
             }
-            if (aperta == Pagina.Accesso && Io != null) Apri(Pagina.Nessuna);
-            if (Io == null && aperta is Pagina.Conto or Pagina.Amici && Io == null) Apri(Pagina.Accesso);
+            // Il codice di recupero si vede una volta sola: finché non è copiato non si fa altro. Poi, se è un conto nuovo, si scelgono le prime due.
+            if (Io != null && Servizio.CodiceNuovo.Length > 0) { if (aperta != Pagina.Codice) Apri(Pagina.Codice); }
+            else if (Io != null && aperta is Pagina.Accesso or Pagina.Codice or Pagina.Recupero && Io != null) Apri(Io.DaIniziare ? Pagina.Personaggi : Pagina.Nessuna);
+            if (Io == null && aperta is Pagina.Conto or Pagina.Amici or Pagina.Codice && Io == null) Apri(Pagina.Accesso);
 
             Carta();
             Arreda();
@@ -113,6 +121,7 @@ namespace Sumi.Interfaccia
             string nuova = $"{aperta} {Io?.id} {ChiaveDi(aperta)}";
             if (nuova != chiave) { chiave = nuova; Riempi(); }
             if (aperta == Pagina.Negozio) SeguiNegozio();
+            if (aperta == Pagina.Personaggi) SeguiPersonaggi();
         }
 
         /// <summary>Va chiamato anche mentre si è in una stanza: l'invito parte quando c'è un codice da mandare.</summary>
@@ -127,7 +136,9 @@ namespace Sumi.Interfaccia
         {
             Pagina.Amici => ChiaveAmici(),
             Pagina.Medaglie or Pagina.Classifica => $"{Io?.partite} {Io?.crediti} {primi?.posti.Length}",
-            Pagina.Partita => $"{Servizio?.InCoda}",
+            Pagina.Partita => $"{Servizio?.InCoda} {Io?.DaIniziare}",
+            Pagina.Personaggi => $"{guardato} {string.Join(",", scelti)} {Io?.possedute} {Io?.crediti} {Io?.livello}",
+            Pagina.Codice => Servizio.CodiceNuovo,
             Pagina.Negozio => $"{posto} {provato} {Io?.crediti} {Io?.comprati.Length} {(Io != null ? string.Join(",", Io.indossa) : "")}",
             _ => ""
         };
@@ -142,6 +153,14 @@ namespace Sumi.Interfaccia
             bool conPunti = io != null && io.singolo.piazzato;
             punti.Mostra(conPunti);
             if (conPunti) puntiPieni.style.width = Length.Percent(Mathf.Clamp(Leghe.NellaDivisione(io.singolo.punti), 0, 100));
+            artista.Mostra(io != null);
+            esperienza.Mostra(io != null && io.livello < Artista.LivelloMassimo);
+            if (io != null)
+            {
+                artista.Scrivi($"Artista di livello <b>{io.livello}</b>");
+                (int fatti, int servono) = Artista.NelLivello(io.esperienza);
+                if (servono > 0) esperienzaPiena.style.width = Length.Percent(100f * fatti / servono);
+            }
             accedi.Scrivi(io != null ? "Il tuo conto" : "Accedi o crea un account");
         }
 
@@ -151,6 +170,7 @@ namespace Sumi.Interfaccia
         {
             foglio.Clear();
             foglio.EnableInClassList("larga", aperta is Pagina.Medaglie or Pagina.Classifica);
+            foglio.EnableInClassList("fitta", aperta == Pagina.Personaggi);
             switch (aperta)
             {
                 case Pagina.Accesso: PaginaAccesso(); break;
@@ -160,6 +180,9 @@ namespace Sumi.Interfaccia
                 case Pagina.Negozio: PaginaNegozio(); break;
                 case Pagina.Classifica: PaginaClassifica(); break;
                 case Pagina.Conto: PaginaConto(); break;
+                case Pagina.Personaggi: PaginaPersonaggi(); break;
+                case Pagina.Codice: PaginaCodice(); break;
+                case Pagina.Recupero: PaginaRecupero(); break;
             }
         }
 
@@ -206,7 +229,8 @@ namespace Sumi.Interfaccia
             parola = Campo(foglio, "Parola d'ordine", 128, segreto: true, invio: Entra);
             Grande(foglio, "Entra", Entra);
             Grande(foglio, "Crea un account", () => Servizio?.Registra(nome.value, parola.value), chiaro: true);
-            Nota(foglio, "La parola d'ordine ha almeno 8 caratteri. Per ora non si può recuperare: segnala da qualche parte.");
+            Nota(foglio, "La parola d'ordine ha almeno 8 caratteri. Alla creazione ricevi un codice per recuperarla.");
+            foglio.Dentro(Pezzi.Bottone("Ho dimenticato la parola d'ordine", () => Apri(Pagina.Recupero)), "studio-link");
             Grande(foglio, "Gioca senza account", () => { if (AvvioSessione.Nome.Length == 0 && nome.value.Trim().Length > 0) AvvioSessione.Nome = nome.value; Apri(Pagina.Nessuna); }, chiaro: true).style.marginTop = 26;
         }
 
@@ -214,6 +238,10 @@ namespace Sumi.Interfaccia
         {
             Titolo(Io.nome, $"{Io.partite} partite, {Io.vittorie} vinte. {Io.tornei} tornei, {Io.torneiVinti} vinti.");
             Grande(foglio, "Esci dal conto", () => Servizio.EsciDalConto());
+            Sezione(foglio, "Codice di recupero");
+            Nota(foglio, Io.haRecupero ? "Se hai perso il codice, qui ne fai uno nuovo. Quello vecchio non varrà più." : "Non hai ancora un codice: senza, una parola d'ordine dimenticata non si recupera.");
+            TextField conferma = Campo(foglio, "Scrivi la parola d'ordine", 128, segreto: true);
+            Grande(foglio, "Dammi un codice nuovo", () => { if (conferma.value.Length > 0) Servizio.ChiediCodice(conferma.value); }, chiaro: true);
             Sezione(foglio, "Cancellare l'account");
             Nota(foglio, "Spariscono per sempre nome, medaglie, gocce, amici e lega. Non si può tornare indietro.");
             TextField parola = Campo(foglio, "Scrivi la parola d'ordine per confermare", 128, segreto: true);
@@ -240,6 +268,7 @@ namespace Sumi.Interfaccia
             }
             Sezione(foglio, "Cerca avversari della tua lega");
             if (Io == null) Nota(foglio, "Serve un account.");
+            else if (Io.DaIniziare) { Nota(foglio, "Prima scegli le tue prime due sottoclassi."); Grande(foglio, "Scegli", () => Apri(Pagina.Personaggi)); }
             else if (Servizio.InCoda != null) Nota(foglio, "Sei già in coda.");
             else
             {

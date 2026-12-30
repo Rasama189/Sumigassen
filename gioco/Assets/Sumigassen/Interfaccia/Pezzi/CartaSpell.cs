@@ -12,6 +12,7 @@ namespace Sumi.Interfaccia
         readonly Label tasto = new();
         readonly VisualElement icona = new();
         readonly Label sotto;
+        readonly VisualElement ricarica;
         readonly string riga;
         bool presa;
 
@@ -30,10 +31,22 @@ namespace Sumi.Interfaccia
             var nome = new Label(spell.nome) { pickingMode = PickingMode.Ignore };
             nome.AddToClassList("carta-nome");
             testi.Add(nome);
-            sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.Castata ? $" · cast {spell.cast:0.#} s" : " · istantanea")}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · torna in {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
+            sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Superiore" : "Ultimate" : spell.genere == Genere.Potenziamento ? "Potenzia" : spell.genere.ToString())}{(spell.Castata ? spell.Ultimate ? $" · {spell.cast:0.#} s" : $" · cast {spell.cast:0.#} s" : " · istantanea")}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")}") { pickingMode = PickingMode.Ignore };
             riga = sotto.text;
             sotto.AddToClassList("carta-sotto");
-            testi.Add(sotto);
+            // La ricarica sta a destra, sempre intera: se manca posto si accorcia il resto della riga.
+            var fila = new VisualElement { pickingMode = PickingMode.Ignore };
+            fila.AddToClassList("carta-fila");
+            fila.Add(sotto);
+            ricarica = new VisualElement { pickingMode = PickingMode.Ignore };
+            ricarica.AddToClassList("carta-ricarica");
+            var orologio = new VisualElement { pickingMode = PickingMode.Ignore };
+            orologio.AddToClassList("carta-orologio");
+            orologio.generateVisualContent += c => Icone.Disegna(c.painter2D, Icone.Orologio, new Rect(0, 0, orologio.layout.width, orologio.layout.height), presa ? Color.white : Tavolozza.China, 2.6f);
+            ricarica.Add(orologio);
+            ricarica.Add(new Label($"{spell.ricarica:0} s") { pickingMode = PickingMode.Ignore });
+            fila.Add(ricarica);
+            testi.Add(fila);
             Add(testi);
 
             tasto.AddToClassList("carta-tasto");
@@ -46,6 +59,7 @@ namespace Sumi.Interfaccia
         public void Blocca(string motivo)
         {
             sotto.Scrivi(motivo.Length > 0 ? motivo : riga);
+            ricarica.Mostra(motivo.Length == 0);
             EnableInClassList("bloccata", motivo.Length > 0);
         }
 
@@ -57,6 +71,7 @@ namespace Sumi.Interfaccia
             tasto.style.visibility = presa ? Visibility.Visible : Visibility.Hidden;
             EnableInClassList("presa", presa);
             icona.MarkDirtyRepaint();
+            ricarica[0].MarkDirtyRepaint();
         }
     }
 }

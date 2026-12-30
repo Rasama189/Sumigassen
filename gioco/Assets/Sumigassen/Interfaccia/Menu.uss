@@ -10,6 +10,7 @@
 .menu .studio-lega { font-size: 22px; }
 .studio-punti { height: 10px; background-color: #D9D7CE; border-radius: 5px; margin: 6px 0; }
 .studio-punti-pieni { height: 10px; background-color: #D3222F; border-radius: 5px; }
+.studio-punti-pieni.esperienza { background-color: #15161C; }
 .menu .studio-gocce { font-size: 22px; }
 .studio-link { font-size: 19px; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin: 6px 0 0 0; color: #D3222F; -unity-font-style: bold; -unity-text-align: middle-left; }
 .studio-link:hover { color: #15161C; }
@@ -49,6 +50,21 @@
 .studio-medaglia .studio-riga-testi { margin-left: 12px; }
 .menu .studio-medaglia-nome { font-size: 21px; -unity-font-style: bold; white-space: normal; }
 .menu .studio-medaglia-come { font-size: 16px; color: #4B4C55; white-space: normal; }
+
+.studio-pagina.fitta { top: 30px; max-height: 1020px; padding: 22px 40px 22px 40px; }
+.personaggi-riga { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.personaggi-elemento { width: 34px; height: 34px; margin-right: 12px; flex-shrink: 0; }
+.personaggi-carta { flex-grow: 1; flex-basis: 0; height: 88px; margin: 0 8px 0 0; padding: 8px 12px; background-color: white; border-width: 3px; border-color: #D9D7CE; border-radius: 6px 14px 7px 12px; align-items: stretch; justify-content: center; color: #15161C; }
+.personaggi-carta:hover { border-color: #15161C; }
+.personaggi-carta.scelto { border-color: #D3222F; }
+.personaggi-carta.mio { background-color: #15161C; color: white; }
+.personaggi-carta.mio.scelto { border-color: #D3222F; }
+.personaggi-carta.chiuso { background-color: #ECEBE6; }
+.menu .personaggi-nome { font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-left; }
+.menu .personaggi-stato { font-size: 17px; -unity-text-align: middle-left; }
+.personaggi-piede { min-height: 150px; margin-top: 4px; }
+.personaggi-piede .menu-bottone { margin: 6px 0 0 0; }
+.menu .codice { font-size: 40px; -unity-font-style: bold; -unity-text-align: middle-center; background-color: white; border-width: 3px; border-color: #15161C; border-radius: 6px 16px 8px 14px; padding: 18px 0; margin: 14px 0 18px 0; }
 
 .studio-due { flex-direction: row; }
 .studio-scala { width: 640px; margin-right: 50px; }

@@ -24,6 +24,7 @@ namespace Sumi.Interfaccia
         public const string Potenziamento = "|M4 13L12 5L20 13M4 20L12 12L20 20";
         public const string Ultimate = "M12 1L14.6 8.2L22 6L17.2 12L22 18L14.6 15.8L12 23L9.4 15.8L2 18L6.8 12L2 6L9.4 8.2Z";
         public const string Fulmineo = "M14 1L4 13.5H11L9 23L20 9.5H12.5Z";
+        public const string Orologio = "|M12 3C17 3 21 7 21 12C21 17 17 21 12 21C7 21 3 17 3 12C3 7 7 3 12 3M12 7V12L15.5 14.5";
         public const string Vuoto = "|M5 12H19M12 5V19";
         public const string Scatto = "|M3 7H12M1 12H10M3 17H12M13 5L20 12L13 19";
         public const string Salto = "|M12 21V5M5 12L12 4L19 12";

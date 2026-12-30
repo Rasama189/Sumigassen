@@ -19,6 +19,10 @@ ASPETTA 'Sumi.Rete.Anagrafe.Attuale != null' 2
 $G dici "Sumi.Rete.AvvioSessione.Server=\"\"; Sumi.Rete.Anagrafe.Attuale.Registra(\"Leo\",\"$P1\"); return 1;" >/dev/null
 $G dici "Sumi.Rete.Anagrafe.Attuale.Registra(\"Mia\",\"$P2\"); return 1;" 2 >/dev/null
 ASPETTA 'Sumi.Rete.Anagrafe.Attuale.Io != null'; ASPETTA 'Sumi.Rete.Anagrafe.Attuale.Io != null' 2
+# Un conto nuovo sceglie le prime due sottoclassi: senza, non entra in coda.
+PRIME='var a=Sumi.Rete.Anagrafe.Attuale; a.CodiceCopiato(); a.Inizia(Sumi.Regole.Sottoclasse.Lava,Sumi.Regole.Sottoclasse.Ghiaccio); return 1;'
+$G dici "$PRIME" >/dev/null; $G dici "$PRIME" 2 >/dev/null
+ASPETTA '!Sumi.Rete.Anagrafe.Attuale.Io.DaIniziare'; ASPETTA '!Sumi.Rete.Anagrafe.Attuale.Io.DaIniziare' 2
 $G dici "$CHI"; $G dici "$CHI" 2
 echo "-- amicizia"
 $G dici 'Sumi.Rete.Anagrafe.Attuale.ChiediAmicizia("Mia"); return 1;' >/dev/null

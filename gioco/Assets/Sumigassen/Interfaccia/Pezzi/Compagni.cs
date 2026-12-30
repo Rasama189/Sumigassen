@@ -14,7 +14,7 @@ namespace Sumi.Interfaccia
         {
             public Foglietto foglio;
             public Label nome, nota;
-            public Barra vita, risorsa;
+            public Barra vita, risorsa; public Bollo bollo;
         }
 
         readonly List<Riga> righe = new();
@@ -31,8 +31,10 @@ namespace Sumi.Interfaccia
                 testa.AddToClassList("tra");
                 r.nome = testa.Dentro(new Label(), "compagno-nome");
                 r.nota = testa.Dentro(new Label(), "compagno-nota");
-                r.vita = r.foglio.Dentro(new Barra("vita"), "vita");
-                r.risorsa = r.foglio.Dentro(new Barra("risorsa"), "risorsa");
+                var barre = r.foglio.Dentro(new VisualElement(), "con-bollo");
+                r.bollo = barre.Dentro(new Bollo(), "bollo");
+                r.vita = barre.Dentro(new Barra("vita"), "vita");
+                r.risorsa = barre.Dentro(new Barra("risorsa"), "risorsa");
                 righe.Add(r);
             }
         }
@@ -56,7 +58,8 @@ namespace Sumi.Interfaccia
                 r.nome.Scrivi($"{p.Nome} · {Schede.NomeDi(p.Sottoclasse)}");
                 r.nota.Scrivi(!vivo ? "Cancellato" : p.Assente != 0 ? "Scollegato" : ora < p.Azione.chiamaFino ? "Combo!" : p == scelto ? Tasti.Nome("Compagno") + " cure" : "");
                 r.nota.EnableInClassList("oro", vivo && ora < p.Azione.chiamaFino);
-                r.vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, Mathf.CeilToInt(s.vita).ToString());
+                r.bollo.Imposta(p.Sottoclasse);
+                r.vita.Imposta(quota, Tavolozza.Di(p.Sottoclasse), Mathf.CeilToInt(s.vita).ToString());
                 r.risorsa.Imposta(p.Azione.risorsa / Numeri.RisorsaMassima, Tavolozza.RisorsaDi(p.Sottoclasse));
                 r.foglio.EnableInClassList("fuori", !vivo);
                 r.foglio.EnableInClassList("scelto", p == scelto && vivo);

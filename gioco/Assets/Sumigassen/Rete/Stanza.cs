@@ -25,7 +25,7 @@ namespace Sumi.Rete
     public class Stanza : MonoBehaviour
     {
         /// <summary>Va aumentata quando due copie del gioco non possono più giocare insieme.</summary>
-        public const int Versione = 6;
+        public const int Versione = 7;
         public const float SecondiPerRientrare = 20f;
         /// <summary>Il computer occupa posti con numeri che nessuna connessione può avere: -1, -2 e così via.</summary>
         public const int Computer = -1;
@@ -46,6 +46,8 @@ namespace Sumi.Rete
             public string nome;
             /// <summary>Il conto a cui vanno i premi, se ne ha uno.</summary>
             public string conto;
+            /// <summary>Le sottoclassi che possiede, un bit per ognuna.</summary>
+            public int possedute = Artista.SenzaConto;
             public int posto;
             public PersonaggioInRete personaggio;
             public bool Umano => identita != 0;
@@ -112,10 +114,10 @@ namespace Sumi.Rete
         {
             if (string.IsNullOrEmpty(biglietto) || Anagrafe.Attuale == null) return;
             Anagrafe.Chi chi = await Anagrafe.Attuale.Verifica(biglietto);
-            if (this != null && chi != null) Riconosci(p, chi.id, chi.nome, chi.aspetto);
+            if (this != null && chi != null) Riconosci(p, chi.id, chi.nome, chi.aspetto, chi.possedute);
         }
 
-        void Riconosci(Partecipante p, string conto, string nome, int aspetto)
+        void Riconosci(Partecipante p, string conto, string nome, int aspetto, int possedute)
         {
             // Lo stesso conto non può prendere i premi due volte nella stessa stanza.
             if (!partecipanti.Contains(p) || p.personaggio == null || partecipanti.Exists(x => x != p && x.conto == conto)) return;
@@ -123,14 +125,27 @@ namespace Sumi.Rete
             p.nome = nome;
             p.personaggio.ImpostaNome(nome);
             p.personaggio.ImpostaAspetto(aspetto);
+            if (possedute != 0) p.possedute = possedute;
         }
 
         /// <summary>Chi ospita dal suo PC non ha bisogno del biglietto: sa già chi è.</summary>
         public void RiconosciOspite(int connessione)
         {
             Partecipante io = partecipanti.Find(p => p.connessione == connessione);
-            if (io != null && Anagrafe.Attuale?.Io is { } mio) Riconosci(io, mio.id, mio.nome, mio.InUso(Posto.Aspetto));
+            if (io != null && Anagrafe.Attuale?.Io is { } mio) Riconosci(io, mio.id, mio.nome, mio.InUso(Posto.Aspetto), mio.possedute);
         }
+
+        // Da soli contro il computer si provano tutte le sottoclassi. Appena c'è un'altra persona, o se la partita viene dalla coda, valgono solo le proprie.
+        void DaiPermessi()
+        {
+            int umani = 0;
+            foreach (Partecipante p in partecipanti) if (p.Umano) umani++;
+            foreach (Partecipante p in partecipanti)
+                if (p.personaggio != null) p.personaggio.ImpostaPermessi(!p.Umano || umani == 1 && Attesi == 0 ? Artista.TutteQuante : p.possedute);
+        }
+
+        /// <summary>Con una sottoclasse provata e non propria si gioca, ma non si guadagna.</summary>
+        bool InProva(PersonaggioInRete p) => partecipanti.Find(x => x.personaggio == p) is { Umano: true } x && !Artista.Ha(x.possedute, (int)p.Sottoclasse);
 
         string ContoDi(PersonaggioInRete p) => partecipanti.Find(x => x.personaggio == p)?.conto;
 
@@ -148,14 +163,14 @@ namespace Sumi.Rete
             {
                 if (p == null) continue;
                 if (p.Bot == null) umani++;
-                if (ContoDi(p) is { } conto) g.Add(new Anagrafe.Risultato { id = conto, vinto = f.vinto, abbandono = f.abbandono, medaglie = Medaglie.DelMatch(f).ToArray() });
+                if (ContoDi(p) is { } conto && !InProva(p)) g.Add(new Anagrafe.Risultato { id = conto, vinto = f.vinto, abbandono = f.abbandono, medaglie = Medaglie.DelMatch(f).ToArray() });
             }
             Racconta(System.Guid.NewGuid().ToString("N"), Modo.Nome(), umani, g);
         }
 
         public void RaccontaTorneo(string numero, int umani, PersonaggioInRete p, FattiTorneo f, List<int> medaglie, List<PersonaggioInRete> battuti, PersonaggioInRete eliminatoDa, bool abbandono)
         {
-            if (ContoDi(p) is not { } conto) return;
+            if (ContoDi(p) is not { } conto || InProva(p)) return;
             Racconta($"{numero}.{conto}", "torneo", umani, new List<Anagrafe.Risultato>
             {
                 new() { id = conto, abbandono = abbandono, turno = f.turno, campione = f.campione, medaglie = medaglie.ToArray(), battuti = battuti.ConvertAll(ContoDi).FindAll(c => c != null).ToArray(), eliminatoDa = eliminatoDa != null ? ContoDi(eliminatoDa) : null }
@@ -165,7 +180,7 @@ namespace Sumi.Rete
         public void RaccontaPrimati(string numero, int umani, Dictionary<PersonaggioInRete, List<int>> premi)
         {
             var g = new List<Anagrafe.Risultato>();
-            foreach (var (p, medaglie) in premi) if (ContoDi(p) is { } conto) g.Add(new Anagrafe.Risultato { id = conto, medaglie = medaglie.ToArray() });
+            foreach (var (p, medaglie) in premi) if (ContoDi(p) is { } conto && !InProva(p)) g.Add(new Anagrafe.Risultato { id = conto, medaglie = medaglie.ToArray() });
             Racconta(numero + ".primati", "primati", umani, g);
         }
 
@@ -188,6 +203,7 @@ namespace Sumi.Rete
                 // Chi si collega e non dice chi è non può restare a occupare la porta.
                 if (daPresentare.TryGetValue(c.NetworkId.Value, out float da) && Time.unscaledTime - da > SecondiPerPresentarsi) c.RequestDisconnect();
             }
+            DaiPermessi();
             AvviaDaSola();
             // Se chi ha aperto il torneo se ne va, comanda il prossimo entrato.
             Partecipante capo = Attesi > 0 ? null : partecipanti.Find(p => p.Umano);
@@ -340,6 +356,7 @@ namespace Sumi.Rete
             var p = g.GetComponent<PersonaggioInRete>();
             p.ImpostaNome(nome);
             p.ImpostaIncontro(quale, partenza);
+            p.ImpostaPermessi(Artista.SenzaConto);
             // Un punto di partenza valido: poi decide il giocatore nella schermata di scelta.
             p.Configura(default(Scelta).Riempita());
             return p;

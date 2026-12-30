@@ -73,9 +73,33 @@ ${righe.join('\n')}
 }
 `;
 fs.writeFileSync(path.join(__dirname, '../../gioco/Assets/Sumigassen/Interfaccia/Pezzi/IconeAltre.cs'), cs.replace(/\n/g, '\r\n'));
+// Le icone delle sottoclassi, nell'ordine dell'enum: stanno accanto alle barre e dicono chi si ha davanti.
+const classi = require('./sottoclassi.js').map(([nome, ...segni]) => {
+  const parte = tratto => segni.filter(q => (q[5] === 's') === tratto).map(q => segno(q[0], q[1], q[2], q[3], q[4], q[6])).join('');
+  return [nome, parte(false) + (parte(true) ? '|' + parte(true) : '')];
+});
+fs.writeFileSync(path.join(__dirname, '../../gioco/Assets/Sumigassen/Interfaccia/Pezzi/IconeSottoclassi.cs'), `using Sumi.Regole;
+using Unity.Scripting.LifecycleManagement;
+
+namespace Sumi.Interfaccia
+{
+    /// <summary>Un'icona per sottoclasse. Scritto da strumenti/icone/disegna.js: per cambiarne una si cambia strumenti/icone/sottoclassi.js e si rilancia.</summary>
+    [NoAutoStaticsCleanup]
+    public static class IconeSottoclassi
+    {
+        static readonly string[] tutte =
+        {
+${classi.map(([nome, i]) => `            // ${nome}\n            "${i}"`).join(',\n')}
+        };
+
+        public static string Di(Sottoclasse s) => (int)s >= 0 && (int)s < tutte.Length ? tutte[(int)s] : Icone.Vuoto;
+    }
+}
+`.replace(/\n/g, '\r\n'));
 if (process.argv[2]) {
   const svg = i => { const [p, t] = i.split('|'); return `<svg viewBox="0 0 24 24" width="66" height="66"><path d="${p}" fill="#15161c" fill-rule="evenodd"/>${t ? `<path d="${t}" fill="none" stroke="#15161c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`; };
   let k = [...viste];
+  fs.writeFileSync(process.argv[2].replace('.html', '-sottoclassi.html'), '<body style="background:#fbfaf5;font:14px sans-serif;display:flex;flex-wrap:wrap;width:760px">' + classi.map(([t, i]) => `<div style="width:120px;text-align:center;margin:6px 0">${svg(i)}<br>${t}</div>`).join('') + '</body>');
   fs.writeFileSync(process.argv[2], `<body style="margin:8px;background:#fbfaf5;font:9px sans-serif">` + elenco.map(([, nome], r) => `<div style="display:flex"><b style="width:70px">${nome}</b>${k.slice(r * 12, r * 12 + 12).map(([i, t]) => `<div style="width:88px;text-align:center">${svg(i)}<br>${t}</div>`).join('')}</div>`).join('') + '</body>');
 }
 console.log(viste.size + ' icone');

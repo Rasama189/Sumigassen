@@ -242,7 +242,7 @@ namespace Sumi.Rete
         {
             if (!daSolo) return;
             foreach (PersonaggioInRete p in combattenti.Keys)
-                p.ImpostaPronto(p.Bot != null || p.ProntoChiesto == stato.Value.scelta && p.SceltaChiesta.Completa);
+                p.ImpostaPronto(p.Bot != null || p.ProntoChiesto == stato.Value.scelta && p.SceltaChiesta.Completa && p.Puo(p.SceltaChiesta.sottoclasse));
         }
 
         bool TuttiPronti()
@@ -255,6 +255,8 @@ namespace Sumi.Rete
         void Vesti(PersonaggioInRete p, Combattente c)
         {
             Scelta scelta = p.Bot != null ? Scelta.ACaso(caso) : p.SceltaChiesta.Riempita();
+            // Allo scadere del tempo si può avere in mano una sottoclasse che non si possiede: si gioca con la prima delle proprie.
+            if (p.Bot == null && !p.Puo(scelta.sottoclasse)) { var sua = (Sottoclasse)Artista.Concessa(p.Permessi, (int)scelta.sottoclasse); scelta = new Scelta(sua, Schede.SetIniziale(sua)); }
             if (p.Bot != null && ASquadre) scelta = new Scelta(scelta.sottoclasse, TutteLeCombo.ConLeSue(scelta.set, scelta.sottoclasse));
             p.Configura(scelta);
             c.sottoclasse = scelta.sottoclasse;
