@@ -149,6 +149,14 @@ namespace Sumi.Rete
             Avviso = "Non riesco ad aprire la stanza: le porte da 7979 a 7994 sono occupate.";
         }
 
+        /// <summary>Una partita a squadre da soli: compagni e avversari sono computer, e si passa subito alla scelta delle spell.</summary>
+        public void OspitaConComputer(Modo modo)
+        {
+            if (Stato != StatoSessione.Fuori) return;
+            Ospita(modo);
+            if (Stato == StatoSessione.Dentro) Ordina(Ordine.CominciaSquadre);
+        }
+
         public async void EntraConCodice(string testo)
         {
             if (Stato != StatoSessione.Fuori) return;

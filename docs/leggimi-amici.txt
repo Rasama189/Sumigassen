@@ -5,7 +5,7 @@ SUMIGASSEN, versione di prova
 3. Premi "Gioca senza account", scrivi il tuo nome, poi "Nuova partita":
    - apri una stanza e detta il codice al tuo amico, oppure
    - scrivi il codice che ti ha dato lui e premi Entra, oppure
-   - "Allenati o sfida il computer".
+   - "1 contro 1", "2 contro 2" o "3 contro 3" sotto "Da solo, con il computer": in squadra il computer fa compagni e avversari.
    Account e coda servono solo se chi ti ha mandato il gioco tiene acceso il server.
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,

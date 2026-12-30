@@ -31,6 +31,7 @@
 .studio-pagina .menu-bottone.piccolo { height: 44px; font-size: 20px; margin: 0 0 0 10px; }
 .studio-griglia { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .studio-griglia .menu-bottone.meta { flex-grow: 0; flex-basis: auto; width: 48.6%; }
+.studio-griglia .menu-bottone.terzo { flex-grow: 0; flex-basis: auto; width: 31.8%; }
 .studio-elenco { flex-shrink: 1; }
 .studio-elenco .unity-scroller__low-button, .studio-elenco .unity-scroller__high-button { display: none; }
 .studio-elenco .unity-scroller--vertical, .studio-elenco .unity-scroller--vertical .unity-slider { width: 12px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }

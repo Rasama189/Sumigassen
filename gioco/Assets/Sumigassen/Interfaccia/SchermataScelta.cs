@@ -431,7 +431,7 @@ namespace Sumi.Interfaccia
             string codice = AvvioSessione.Attuale.Codice;
             Scrivi(avversario, $"La tua squadra:{noi}\nGli altri:{(loro.Length > 0 ? loro : " ancora nessuno")}" + (pieni || codice.Length == 0 ? "" : "\nCodice per gli amici: " + CodiceStanza.Mostra(codice)));
             Mostra(computer, !pieni);
-            Scrivi(computer, $"Comincia: {posti - dentro} al computer");
+            Scrivi(computer, posti - dentro == 1 ? "Comincia con 1 computer" : $"Comincia con {posti - dentro} computer");
 
             bool conTempo = incontro.Fase == Fase.Scelta;
             int secondi = conTempo ? Mathf.CeilToInt(Tempo.Mancano(incontro.Stato.fine, AnimaFigura.OraDi(io))) : 0;

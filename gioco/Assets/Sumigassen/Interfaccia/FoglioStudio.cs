@@ -258,8 +258,12 @@ namespace Sumi.Interfaccia
             codice.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode is KeyCode.Return or KeyCode.KeypadEnter) Entra(); }, TrickleDown.TrickleDown);
             Grande(riga, "Entra", Entra).AddToClassList("stretto");
 
-            Sezione(foglio, "Da solo");
-            Grande(foglio, "Allenati o sfida il computer", () => Vai(s => s.Ospita(Modo.Duello)), chiaro: true);
+            Sezione(foglio, "Da solo, con il computer");
+            var soli = foglio.Dentro(new VisualElement(), "studio-griglia");
+            Grande(soli, "1 contro 1", () => Vai(s => s.Ospita(Modo.Duello)), chiaro: true).AddToClassList("terzo");
+            Grande(soli, "2 contro 2", () => Vai(s => s.OspitaConComputer(Modo.DueControDue)), chiaro: true).AddToClassList("terzo");
+            Grande(soli, "3 contro 3", () => Vai(s => s.OspitaConComputer(Modo.TreControTre)), chiaro: true).AddToClassList("terzo");
+            Nota(foglio, "In squadra il computer fa sia i compagni sia gli avversari. Con gli amici apri una stanza qui sopra: i posti che restano vuoti li prende lui.");
         }
 
         void Quattro(Action<Modo, string> quando)
