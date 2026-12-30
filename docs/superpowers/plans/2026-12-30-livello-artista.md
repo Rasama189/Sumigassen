@@ -14,7 +14,7 @@
 ## Passi
 
 - [x] 1. `Artista`: esperienza, livelli, semplici, milestone, prezzi, `PuoComprare`. Prove in `ArtistaTest`.
-- [ ] 2. Servizio: `Conto.Esperienza`, `Conto.Personaggi`; `/artista/inizia`, `/artista/compra`; esperienza in `Esiti.Applica`; codice di recupero con `/recupero` e `/io/recupero`. Prove in `prova-anagrafe.js`.
+- [x] 2. Servizio: `Conto.Esperienza`, `Conto.Personaggi`; `/artista/inizia`, `/artista/compra`; esperienza in `Esiti.Applica`; codice di recupero con `/recupero` e `/io/recupero`. Prove in `prova-anagrafe.js`.
 - [ ] 3. Server della partita: `Permessi`. Da soli col computer si usa tutto, ma senza premi per ciò che non è proprio. Con altre persone solo ciò che è proprio.
 - [ ] 4. Studio: livello sul biglietto da visita, pagina Personaggi, scelta dei primi due, scaffali, codice di recupero. Scelta: le sottoclassi bloccate dicono perché.
 - [ ] 5. Barre con icona e colore della sottoclasse; testi delle spell dentro i riquadri.

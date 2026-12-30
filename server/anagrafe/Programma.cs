@@ -29,6 +29,8 @@ namespace Sumi.Anagrafe
         sealed record SoloNome(string Nome);
         sealed record SoloArticolo(int Articolo);
         sealed record SoloModo(string Modo);
+        sealed record PrimeDue(int Prima, int Seconda);
+        sealed record Recupero(string Nome, string Codice, string Parola);
         sealed record Presenza(string Dove, string Codice);
         sealed record Invito(string Id, string Codice);
         sealed record SoloBiglietto(string Biglietto);
@@ -105,25 +107,41 @@ namespace Sumi.Anagrafe
             app.MapPost("/conti", (Accesso x) =>
             {
                 if (!Archivio.NomeBuono(x?.Nome)) return No(400, "Il nome deve avere da 3 a 14 lettere o cifre.");
-                if (x.Parola is not { Length: >= 8 and <= 128 }) return No(400, "La parola d'ordine deve avere almeno 8 caratteri.");
-                if (string.Equals(x.Parola, x.Nome, StringComparison.OrdinalIgnoreCase)) return No(400, "La parola d'ordine non può essere il tuo nome.");
+                if (ParolaCattiva(x.Nome, x.Parola) is { } motivo) return No(400, motivo);
                 lock (archivio.Lucchetto)
                 {
                     if (archivio.PerNome(x.Nome) != null) return No(409, "Questo nome è già preso.");
                     Conto c = archivio.Crea(x.Nome, x.Parola);
-                    return Results.Json(new { gettone = archivio.Apri(c), profilo = c.Profilo() });
+                    string recupero = archivio.NuovoRecupero(c);
+                    return Results.Json(new { gettone = archivio.Apri(c), profilo = c.Profilo(), recupero });
                 }
             });
+            // Chi ha perso la parola d'ordine ne sceglie un'altra con il codice ricevuto alla nascita del conto, e ne riceve uno nuovo.
+            app.MapPost("/recupero", (HttpContext http, Recupero x) =>
+            {
+                string chi = "recupero|" + (x?.Nome ?? "").ToUpperInvariant() + "|" + http.Connection.RemoteIpAddress;
+                if (Aspetti(chi)) return No(429, "Troppi tentativi: riprova tra dieci minuti.");
+                if (ParolaCattiva(x?.Nome, x?.Parola) is { } motivo) return No(400, motivo);
+                lock (archivio.Lucchetto)
+                {
+                    Conto c = archivio.PerNome(x.Nome);
+                    if (!Archivio.RecuperoGiusto(c, x.Codice)) { Sbagliato(chi); return No(401, "Nome o codice di recupero sbagliati."); }
+                    sbagliati.TryRemove(chi, out _);
+                    archivio.CambiaParola(c, x.Parola);
+                    string recupero = archivio.NuovoRecupero(c);
+                    return Results.Json(new { gettone = archivio.Apri(c), profilo = c.Profilo(), recupero });
+                }
+            });
+            app.MapPost("/io/recupero", (HttpContext http, SoloParola x) => Con(http, io => Archivio.ParolaGiusta(io, x?.Parola) ? Results.Json(new { recupero = archivio.NuovoRecupero(io) }) : No(403, "Parola d'ordine sbagliata.")));
             app.MapPost("/accessi", (HttpContext http, Accesso x) =>
             {
                 string chi = (x?.Nome ?? "").ToUpperInvariant() + "|" + http.Connection.RemoteIpAddress;
-                if (sbagliati.TryGetValue(chi, out var s) && s.quanti >= 8 && DateTime.UtcNow - s.da < TimeSpan.FromMinutes(10)) return No(429, "Troppi tentativi: riprova tra dieci minuti.");
+                if (Aspetti(chi)) return No(429, "Troppi tentativi: riprova tra dieci minuti.");
                 Conto c;
                 lock (archivio.Lucchetto) c = archivio.PerNome(x?.Nome);
                 if (!Archivio.ParolaGiusta(c, x?.Parola))
                 {
-                    if (sbagliati.Count > 10000) sbagliati.Clear();
-                    sbagliati.AddOrUpdate(chi, (1, DateTime.UtcNow), (_, v) => DateTime.UtcNow - v.da > TimeSpan.FromMinutes(10) ? (1, DateTime.UtcNow) : (v.quanti + 1, v.da));
+                    Sbagliato(chi);
                     return No(401, "Nome o parola d'ordine sbagliati.");
                 }
                 sbagliati.TryRemove(chi, out _);
@@ -221,10 +239,35 @@ namespace Sumi.Anagrafe
                 return Results.Json(io.Profilo());
             }));
 
+            // ---------- livello artista ----------
+            app.MapPost("/artista/inizia", (HttpContext http, PrimeDue x) => Con(http, io =>
+            {
+                if (io.Personaggi.Count > 0) return No(409, "Hai già scelto le tue prime sottoclassi.");
+                if (x == null || !Artista.PrimeBuone(x.Prima, x.Seconda)) return No(400, "Scegline due diverse tra le sei iniziali.");
+                io.Personaggi.Add(x.Prima);
+                io.Personaggi.Add(x.Seconda);
+                archivio.Salva(io);
+                return Results.Json(io.Profilo());
+            }));
+            app.MapPost("/artista/compra", (HttpContext http, SoloArticolo x) => Con(http, io =>
+            {
+                int chi = x?.Articolo ?? -1;
+                if (!Artista.Esiste(chi)) return No(404, "Non esiste.");
+                if (io.Personaggi.Count == 0) return No(403, "Prima scegli le tue prime due.");
+                if (io.Personaggi.Contains(chi)) return No(409, "Ce l'hai già.");
+                if (Artista.Livello(io.Esperienza) < Artista.LivelloDi(chi)) return No(403, $"Serve il livello artista {Artista.LivelloDi(chi)}.");
+                if (io.Crediti < Artista.PrezzoDi(chi)) return No(402, $"Ti mancano {Artista.PrezzoDi(chi) - io.Crediti} {Premi.Moneta}.");
+                io.Crediti -= Artista.PrezzoDi(chi);
+                io.Personaggi.Add(chi);
+                archivio.Salva(io);
+                return Results.Json(io.Profilo());
+            }));
+
             // ---------- coda ----------
             app.MapPost("/coda", (HttpContext http, SoloModo x) => Con(http, io =>
             {
                 if (Coda.Posti(x?.Modo) == 0) return No(400, "Modalità sconosciuta.");
+                if (io.Personaggi.Count == 0) return No(403, "Prima scegli le tue prime due sottoclassi, nella pagina Personaggi.");
                 if (io.BloccatoFino > DateTime.UtcNow) return No(403, "Hai abbandonato una partita: " + Aspetta(io.BloccatoFino - DateTime.UtcNow));
                 coda.Entra(io, x.Modo);
                 return Results.Ok();
@@ -246,7 +289,7 @@ namespace Sumi.Anagrafe
                 {
                     if (!DalServer(http) && archivio.DaGettone(Gettone(http)) == null) return No(401, "Chi sei?");
                     if (x?.Biglietto == null || !biglietti.TryRemove(x.Biglietto, out var v) || v.fino < DateTime.UtcNow || archivio.Trova(v.id) is not { } c) return No(404, "Biglietto non valido.");
-                    return Results.Json(new { id = c.Id, nome = c.Nome, aspetto = c.InUso(Posto.Aspetto), lega = c.Singolo.Nome });
+                    return Results.Json(new { id = c.Id, nome = c.Nome, aspetto = c.InUso(Posto.Aspetto), possedute = Artista.Insieme(c.Personaggi), lega = c.Singolo.Nome });
                 }
             });
             app.MapPost("/partite", (HttpContext http, Partita p) =>
@@ -276,6 +319,17 @@ namespace Sumi.Anagrafe
                 }
             });
             app.MapGet("/classifica", (HttpContext http) => Con(http, _ => Results.Json(new { posti = archivio.Tutti.Where(c => c.Singolo.Piazzato).OrderByDescending(c => c.Singolo.Punti).Take(50).Select(c => new { nome = c.Nome, lega = c.Singolo.Nome, punti = c.Singolo.Punti, tornei = c.TorneiVinti }).ToArray() })));
+        }
+
+        static string ParolaCattiva(string nome, string parola) =>
+            parola is not { Length: >= 8 and <= 128 } ? "La parola d'ordine deve avere almeno 8 caratteri." : string.Equals(parola, nome, StringComparison.OrdinalIgnoreCase) ? "La parola d'ordine non può essere il tuo nome." : null;
+
+        // Dopo otto errori si aspettano dieci minuti.
+        static bool Aspetti(string chi) => sbagliati.TryGetValue(chi, out var s) && s.quanti >= 8 && DateTime.UtcNow - s.da < TimeSpan.FromMinutes(10);
+        static void Sbagliato(string chi)
+        {
+            if (sbagliati.Count > 10000) sbagliati.Clear();
+            sbagliati.AddOrUpdate(chi, (1, DateTime.UtcNow), (_, v) => DateTime.UtcNow - v.da > TimeSpan.FromMinutes(10) ? (1, DateTime.UtcNow) : (v.quanti + 1, v.da));
         }
 
         static void Lega(Conto a, Conto b)

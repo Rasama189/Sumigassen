@@ -103,6 +103,63 @@ const numero = () => 'partita-' + Math.random().toString(36).slice(2, 12);
     const insieme = await Promise.all([...Array(10)].map(() => chiama('POST', '/negozio/compra', { articolo: 301 }, L)));
     vero('dieci acquisti insieme si pagano una volta', insieme.filter(x => x.c === 200).length === 1 && (await chiama('GET', '/io', undefined, L)).j.crediti === prima - 60);
 
+    // ---------- livello artista ----------
+    // Lava 0, Ghiaccio 1, Fulmine 6, Ombra 14 sono semplici; Plasma 2 si compra dal livello 6, Warlock 12 dal 25.
+    const ada = (await chiama('POST', '/conti', { nome: 'Ada', parola: 'gomma-pane' })).j, A = ada.gettone, idA = ada.profilo.id;
+    vero('si nasce al livello 1 senza sottoclassi', ada.profilo.livello === 1 && ada.profilo.esperienza === 0 && ada.profilo.possedute === 0, ada.profilo);
+    vero('senza le prime due non si entra in coda', (await chiama('POST', '/coda', { modo: 'duello' }, A)).c === 403);
+    vero('non si compra prima di aver scelto', (await chiama('POST', '/artista/compra', { articolo: 1 }, A)).c === 403);
+    for (const [x, y] of [[0, 0], [0, 12], [-1, 1], [0, 99]]) vero(`le prime due non possono essere ${x} e ${y}`, (await chiama('POST', '/artista/inizia', { prima: x, seconda: y }, A)).c === 400);
+    vero('si scelgono le prime due', (await chiama('POST', '/artista/inizia', { prima: 0, seconda: 14 }, A)).j.possedute === (1 | 1 << 14));
+    vero('una volta sola', (await chiama('POST', '/artista/inizia', { prima: 1, seconda: 6 }, A)).c === 409);
+    vero('il livello 1 non basta per un\'altra', (await chiama('POST', '/artista/compra', { articolo: 1 }, A)).c === 403);
+    const bA = (await chiama('POST', '/biglietto', undefined, A)).j.biglietto;
+    vero('il biglietto dice cosa possiede', (await chiama('POST', '/partite/verifica', { biglietto: bA }, null, chiave)).j.possedute === (1 | 1 << 14));
+    const d1 = await chiama('POST', '/partite', partita({}, [{ id: idA, vinto: true }]), null, chiave);
+    vero('un duello vinto dà 60 di esperienza', d1.j[0].esperienza === 60 && d1.j[0].livello === 1 && d1.j[0].livelloPrima === 1, d1.j);
+    const d2 = await chiama('POST', '/partite', partita({}, [{ id: idA, vinto: false }]), null, chiave);
+    vero('al centesimo punto si sale', d2.j[0].livello === 2 && d2.j[0].livelloPrima === 1, d2.j);
+    vero('chi abbandona non ne prende', (await chiama('POST', '/partite', partita({}, [{ id: idA, abbandono: true }]), null, chiave)).j[0].esperienza === 0);
+    vero('da soli col computer vale metà', (await chiama('POST', '/partite', partita({ umani: 1 }, [{ id: idA, vinto: true }]), A)).j[0].esperienza === 30);
+    vero('con un\'altra persona tutta', (await chiama('POST', '/partite', partita({}, [{ id: idA, vinto: true }]), A)).j[0].esperienza === 60);
+    // 190 punti. Con un torneo vinto si arriva a 540: livello 3, che chiede 285.
+    await chiama('POST', '/partite', partita({ modo: 'torneo', umani: 16 }, [{ id: idA, turno: 4, campione: true, medaglie: [36, 37] }]), null, chiave);
+    let ioA = (await chiama('GET', '/io', undefined, A)).j;
+    vero('un torneo vinto porta al livello 3', ioA.livello === 3 && ioA.esperienza === 540, ioA);
+    vero('Plasma chiede il livello 6', (await chiama('POST', '/artista/compra', { articolo: 2 }, A)).c === 403);
+    vero('ciò che non esiste non si compra', (await chiama('POST', '/artista/compra', { articolo: 40 }, A)).c === 404 && (await chiama('POST', '/artista/compra', { articolo: -3 }, A)).c === 404);
+    const compere = await Promise.all([...Array(6)].map(() => chiama('POST', '/artista/compra', { articolo: 1 }, A)));
+    const dopoA = (await chiama('GET', '/io', undefined, A)).j;
+    vero('sei acquisti insieme si pagano una volta', compere.filter(x => x.c === 200).length === 1 && dopoA.crediti === ioA.crediti - 150 && dopoA.possedute === (1 | 2 | 1 << 14), [ioA.crediti, dopoA.crediti, dopoA.possedute]);
+    if (dopoA.crediti < 150) vero('senza gocce non si compra', (await chiama('POST', '/artista/compra', { articolo: 6 }, A)).c === 402);
+
+    // ---------- codice di recupero ----------
+    vero('alla nascita si riceve il codice', /^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/.test(ada.recupero), ada.recupero);
+    const disco = () => fs.readdirSync(path.join(dati, 'conti')).map(f => fs.readFileSync(path.join(dati, 'conti', f), 'utf8')).join();
+    vero('su disco il codice non c\'è', !disco().includes(ada.recupero) && !disco().includes(ada.recupero.replaceAll('-', '')));
+    vero('un codice sbagliato non entra', (await chiama('POST', '/recupero', { nome: 'Ada', codice: 'AAAAA-AAAAA-AAAAA-AAAAA', parola: 'nuova-parola' })).c === 401);
+    vero('la parola nuova deve essere buona', (await chiama('POST', '/recupero', { nome: 'Ada', codice: ada.recupero, parola: 'corta' })).c === 400);
+    const scritto = ada.recupero.toLowerCase().replaceAll('-', ' ').replaceAll('0', 'o').replaceAll('1', 'l');
+    const rec = await chiama('POST', '/recupero', { nome: 'ada', codice: scritto, parola: 'nuova-parola' });
+    vero('il codice funziona anche scritto alla buona', rec.c === 200 && rec.j.profilo.id === idA && rec.j.recupero !== ada.recupero, rec);
+    vero('le sessioni di prima sono chiuse', (await chiama('GET', '/io', undefined, A)).c === 401 && (await chiama('GET', '/io', undefined, rec.j.gettone)).c === 200);
+    vero('vale la parola nuova, non la vecchia', (await chiama('POST', '/accessi', { nome: 'Ada', parola: 'gomma-pane' })).c === 401 && (await chiama('POST', '/accessi', { nome: 'Ada', parola: 'nuova-parola' })).c === 200);
+    vero('il codice usato non vale più', (await chiama('POST', '/recupero', { nome: 'Ada', codice: ada.recupero, parola: 'altra-parola' })).c === 401);
+    vero('per un codice nuovo serve la parola d\'ordine', (await chiama('POST', '/io/recupero', { parola: 'boh' }, rec.j.gettone)).c === 403);
+    const altro = (await chiama('POST', '/io/recupero', { parola: 'nuova-parola' }, rec.j.gettone)).j.recupero;
+    vero('se ne può chiedere un altro', altro && altro !== rec.j.recupero);
+    for (let i = 0; i < 8; i++) await chiama('POST', '/recupero', { nome: 'Ada', codice: 'BBBBB' + i, parola: 'nuova-parola' });
+    vero('dopo otto codici sbagliati si aspetta', (await chiama('POST', '/recupero', { nome: 'Ada', codice: altro, parola: 'nuova-parola' })).c === 429);
+
+    // ---------- conti nati prima del livello artista ----------
+    await spegni();
+    for (const f of fs.readdirSync(path.join(dati, 'conti'))) { const p = path.join(dati, 'conti', f), j = JSON.parse(fs.readFileSync(p, 'utf8')); if (j.Nome === 'Mia') { for (const k of ['Esperienza', 'Personaggi', 'Recupero', 'EsperienzaAmichevoli']) delete j[k]; fs.writeFileSync(p, JSON.stringify(j)); } }
+    await accendi();
+    const vecchia = (await chiama('GET', '/io', undefined, M)).j;
+    vero('un conto vecchio si apre al livello 1 con le sue gocce', vecchia.livello === 1 && vecchia.possedute === 0 && vecchia.crediti > 0 && !vecchia.haRecupero, vecchia);
+    vero('e si può entrare con un codice solo se ce l\'ha', (await chiama('POST', '/recupero', { nome: 'Mia', codice: '', parola: 'nuova-parola' })).c === 401);
+    await chiama('POST', '/artista/inizia', { prima: 0, seconda: 1 }, L); await chiama('POST', '/artista/inizia', { prima: 0, seconda: 1 }, M);
+
     // ---------- coda ----------
     vero('modalità sconosciuta', (await chiama('POST', '/coda', { modo: 'boh' }, L)).c === 400);
     await chiama('POST', '/coda', { modo: 'squadre2' }, L); await chiama('POST', '/coda', { modo: 'squadre2' }, M);

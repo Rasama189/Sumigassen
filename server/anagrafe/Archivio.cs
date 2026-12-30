@@ -72,6 +72,39 @@ namespace Sumi.Anagrafe
             return c;
         }
 
+        // ---------- codice di recupero ----------
+
+        // Niente I, L, O e U: copiando a mano si confondono con 1, 0 e V.
+        const string Segni = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+        /// <summary>Un codice nuovo, che toglie valore a quello di prima. Lo si legge una volta sola: qui ne resta l'impronta.</summary>
+        public string NuovoRecupero(Conto c)
+        {
+            // Venti segni a caso sono cento bit: non si indovinano, quindi basta un'impronta semplice.
+            string codice = RandomNumberGenerator.GetString(Segni, 20);
+            c.Recupero = ImprontaGettone(codice);
+            Salva(c);
+            return string.Join("-", codice.Chunk(5).Select(p => new string(p)));
+        }
+
+        /// <summary>Vale anche in minuscolo, senza trattini, e con le lettere che si confondono con i numeri.</summary>
+        public static bool RecuperoGiusto(Conto c, string codice)
+        {
+            string pulito = new((codice ?? "").ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).Select(x => x switch { 'O' => '0', 'I' or 'L' => '1', 'U' => 'V', _ => x }).ToArray());
+            return c?.Recupero != null && pulito.Length == 20 && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(ImprontaGettone(pulito)), Encoding.ASCII.GetBytes(c.Recupero));
+        }
+
+        /// <summary>Cambia la parola d'ordine e chiude tutte le sessioni: chi era entrato con quella vecchia resta fuori.</summary>
+        public void CambiaParola(Conto c, string parola)
+        {
+            byte[] sale = RandomNumberGenerator.GetBytes(16);
+            c.Sale = Convert.ToBase64String(sale);
+            c.Impronta = Convert.ToBase64String(Impronta(parola, sale));
+            foreach (string s in c.Sessioni.Keys) perSessione.Remove(s);
+            c.Sessioni.Clear();
+            Salva(c);
+        }
+
         static byte[] Impronta(string parola, byte[] sale) => Rfc2898DeriveBytes.Pbkdf2(parola, sale, Giri, HashAlgorithmName.SHA512, 32);
 
         static readonly byte[] saleFinto = RandomNumberGenerator.GetBytes(16);

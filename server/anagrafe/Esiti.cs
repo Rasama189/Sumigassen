@@ -58,13 +58,19 @@ namespace Sumi.Anagrafe
             // Chi abbandona non riceve crediti. I primati sono solo medaglie: la partita è già stata contata.
             bool primati = p.Modo == "primati";
             int crediti = r.Abbandono ? 0 : Premi.Medaglie(prese) + (primati ? 0 : torneo ? Premi.Torneo(Math.Max(1, r.Turno), r.Campione) : Premi.Partita(r.Vinto));
+            int esperienza = r.Abbandono ? 0 : Artista.Esperienza(p.Modo, r.Vinto, Math.Max(1, r.Turno), r.Campione);
             if (!classificata)
             {
-                if (c.GiornoAmichevoli != DateTime.UtcNow.Date) { c.GiornoAmichevoli = DateTime.UtcNow.Date; c.CreditiAmichevoli = 0; }
+                if (c.GiornoAmichevoli != DateTime.UtcNow.Date) { c.GiornoAmichevoli = DateTime.UtcNow.Date; c.CreditiAmichevoli = c.EsperienzaAmichevoli = 0; }
                 crediti = Premi.Amichevole(crediti, c.CreditiAmichevoli);
                 c.CreditiAmichevoli += crediti;
+                esperienza = Artista.Amichevole(esperienza, p.Umani, c.EsperienzaAmichevoli);
+                c.EsperienzaAmichevoli += esperienza;
             }
             c.Crediti += crediti;
+            int livelloPrima = Artista.Livello(c.Esperienza);
+            c.Esperienza += esperienza;
+            int livello = Artista.Livello(c.Esperienza);
             var nuove = new List<int>();
             foreach (int m in prese)
             {
@@ -72,7 +78,7 @@ namespace Sumi.Anagrafe
                 c.Medaglie[m] = quante + 1;
             }
 
-            if (primati) return new { id = c.Id, crediti, medaglie = prese, nuove, punti = 0, prima = "", dopo = "", totale = c.Crediti };
+            if (primati) return new { id = c.Id, crediti, medaglie = prese, nuove, punti = 0, prima = "", dopo = "", esperienza, livelloPrima, livello, totale = c.Crediti };
             c.Partite++;
             if (r.Vinto || r.Campione) c.Vittorie++;
             string prima = null, dopo = null;
@@ -94,7 +100,7 @@ namespace Sumi.Anagrafe
                 dopo = k.Nome;
             }
             if (classificata) Punisci(c, r.Abbandono, torneo);
-            return new { id = c.Id, crediti, medaglie = prese, nuove, punti, prima, dopo, totale = c.Crediti };
+            return new { id = c.Id, crediti, medaglie = prese, nuove, punti, prima, dopo, esperienza, livelloPrima, livello, totale = c.Crediti };
         }
 
         // Le squadre non hanno ancora un torneo: la loro classifica si muove a ogni partita trovata in coda.

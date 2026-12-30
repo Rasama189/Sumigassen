@@ -28,9 +28,14 @@ namespace Sumi.Anagrafe
         /// <summary>La parola d'ordine non si salva: resta solo un'impronta da cui non si può tornare indietro.</summary>
         public string Sale { get; set; }
         public string Impronta { get; set; }
+        /// <summary>L'impronta del codice di recupero, null se non ne ha mai chiesto uno.</summary>
+        public string Recupero { get; set; }
         public DateTime Nato { get; set; }
 
         public int Crediti { get; set; }
+        public int Esperienza { get; set; }
+        /// <summary>Le sottoclassi che possiede, con i numeri di Artista.</summary>
+        public List<int> Personaggi { get; set; } = new();
         /// <summary>Quante volte si è presa ogni medaglia.</summary>
         public Dictionary<int, int> Medaglie { get; set; } = new();
         public List<int> Comprati { get; set; } = new();
@@ -54,6 +59,7 @@ namespace Sumi.Anagrafe
 
         public DateTime GiornoAmichevoli { get; set; }
         public int CreditiAmichevoli { get; set; }
+        public int EsperienzaAmichevoli { get; set; }
 
         public List<string> Amici { get; set; } = new();
         /// <summary>Chi ha chiesto l'amicizia e aspetta una risposta.</summary>
@@ -70,6 +76,7 @@ namespace Sumi.Anagrafe
             indossa = Enum.GetValues<Posto>().Select(InUso).ToArray(),
             medaglie = Medaglie.OrderBy(m => m.Key).Select(m => new { id = m.Key, quante = m.Value }).ToArray(),
             singolo = Descrivi(Singolo), squadre = Descrivi(Squadre),
+            esperienza = Esperienza, livello = Artista.Livello(Esperienza), possedute = Artista.Insieme(Personaggi), haRecupero = Recupero != null,
             partite = Partite, vittorie = Vittorie, tornei = Tornei, torneiVinti = TorneiVinti,
             bloccatoPer = Math.Max(0, (int)(BloccatoFino - DateTime.UtcNow).TotalSeconds)
         };
