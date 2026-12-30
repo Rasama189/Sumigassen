@@ -38,3 +38,6 @@ Thumbs.db
 /server/**/bin/
 /server/**/obj/
 /pubblica/
+
+# Conti dei giocatori: restano su chi tiene il servizio
+/server/**/dati/

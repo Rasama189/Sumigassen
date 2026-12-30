@@ -83,6 +83,8 @@ namespace Sumi.Regole
         public const float StaggerStordisce = 1f;
         public const float StaggerImmune = 15f;
 
+        public const float DurataInchino = 1.3f;      // (p)
+
         // Squadre
         public const int StaggerSquadra = 6;
         public const int StaggerDiCombo = 3;

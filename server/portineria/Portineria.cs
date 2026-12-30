@@ -20,7 +20,8 @@ namespace Sumi.Portineria
     ///   CREA duello        (oppure torneo, squadre2, squadre3)
     ///                      risponde  OK CODICE PORTA MODO   oppure  NO motivo
     ///   ENTRA CODICE       risponde  OK CODICE PORTA MODO   oppure  NO motivo
-    /// Uso: Portineria percorso-del-gioco [stanze al massimo]
+    ///   CREA duello 2      solo da questo PC: è la coda del servizio account che accende una partita classificata per due persone
+    /// Uso: Portineria percorso-del-gioco [stanze al massimo] [file con la chiave del servizio account] [indirizzo del servizio account]
     /// </summary>
     static class Portineria
     {
@@ -31,14 +32,14 @@ namespace Sumi.Portineria
         sealed class Stanza
         {
             public string codice, modo, diChi;
-            public int porta;
+            public int porta, attesi;
             public Process processo;
             public readonly TaskCompletionSource<bool> pronta = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
         static readonly Dictionary<string, Stanza> stanze = new();
         static readonly ConcurrentDictionary<string, (int quante, DateTime da)> domande = new();
-        static string gioco;
+        static string gioco, chiave, anagrafe = "http://127.0.0.1:7971";
         static int massimo = 8;
 
         static async Task<int> Main(string[] a)
@@ -46,6 +47,8 @@ namespace Sumi.Portineria
             if (a.Length < 1 || !File.Exists(a[0])) { Console.Error.WriteLine("Uso: Portineria percorso-del-gioco [stanze al massimo]"); return 2; }
             gioco = Path.GetFullPath(a[0]);
             if (a.Length > 1 && int.TryParse(a[1], out int m)) massimo = Math.Clamp(m, 1, 100);
+            if (a.Length > 2 && File.Exists(a[2])) chiave = File.ReadAllText(a[2]).Trim();
+            if (a.Length > 3) anagrafe = a[3];
 
             using var fine = new CancellationTokenSource();
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; fine.Cancel(); };
@@ -73,11 +76,13 @@ namespace Sumi.Portineria
             using (chi)
                 try
                 {
-                    string da = ((IPEndPoint)chi.Client.RemoteEndPoint).Address.ToString();
+                    IPAddress indirizzo = ((IPEndPoint)chi.Client.RemoteEndPoint).Address;
+                    string da = indirizzo.ToString();
+                    bool diCasa = IPAddress.IsLoopback(indirizzo);
                     using NetworkStream canale = chi.GetStream();
                     using var tempo = new CancellationTokenSource(Pazienza);
                     string riga = await LeggiRiga(canale, tempo.Token);
-                    string risposta = TroppeDomande(da) ? "NO Troppe richieste: aspetta un minuto." : await Rispondi(riga, da);
+                    string risposta = !diCasa && TroppeDomande(da) ? "NO Troppe richieste: aspetta un minuto." : await Rispondi(riga, da, diCasa);
                     await canale.WriteAsync(Encoding.UTF8.GetBytes(risposta + "\n"));
                 }
                 catch (Exception e) when (e is IOException or OperationCanceledException or SocketException) { }
@@ -107,10 +112,12 @@ namespace Sumi.Portineria
             return v.quante > DomandeAlMinuto;
         }
 
-        static async Task<string> Rispondi(string riga, string da)
+        static async Task<string> Rispondi(string riga, string da, bool diCasa)
         {
             string[] p = riga.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (p.Length != 2) return "NO Richiesta non valida.";
+            int attesi = 0;
+            if (p.Length == 3 && (!diCasa || p[0] != "CREA" || !int.TryParse(p[2], out attesi) || attesi is < 1 or > 16)) return "NO Richiesta non valida.";
+            if (p.Length is not (2 or 3)) return "NO Richiesta non valida.";
             if (p[0] == "ENTRA")
             {
                 lock (stanze)
@@ -122,12 +129,12 @@ namespace Sumi.Portineria
             lock (stanze)
             {
                 if (stanze.Count >= massimo) return "NO Il server è pieno: riprova tra poco.";
-                if (stanze.Values.Count(x => x.diChi == da) >= StanzePerIndirizzo) return "NO Hai già troppe stanze aperte.";
+                if (!diCasa && stanze.Values.Count(x => x.diChi == da) >= StanzePerIndirizzo) return "NO Hai già troppe stanze aperte.";
                 string codice;
                 do codice = CodiceStanza.ACaso(RandomNumberGenerator.GetInt32); while (stanze.ContainsKey(codice));
                 int porta = PrimaPorta;
                 while (stanze.Values.Any(x => x.porta == porta)) porta++;
-                nuova = new Stanza { codice = codice, porta = porta, modo = p[1], diChi = da };
+                nuova = new Stanza { codice = codice, porta = porta, modo = p[1], diChi = da, attesi = attesi };
                 stanze[codice] = nuova;
             }
 
@@ -143,6 +150,9 @@ namespace Sumi.Portineria
         {
             var i = new ProcessStartInfo(gioco) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             foreach (string x in new[] { "-batchmode", "-nographics", "-logFile", "-", "-server", "-porta", s.porta.ToString(), "-codice", s.codice, "-modo", s.modo }) i.ArgumentList.Add(x);
+            if (s.attesi > 0) { i.ArgumentList.Add("-attesi"); i.ArgumentList.Add(s.attesi.ToString()); }
+            // La chiave passa dall'ambiente e non dalla riga di comando, che gli altri programmi possono leggere.
+            if (chiave != null) { i.Environment["SUMI_CHIAVE"] = chiave; i.Environment["SUMI_ANAGRAFE"] = anagrafe; }
             s.processo = new Process { StartInfo = i, EnableRaisingEvents = true };
             s.processo.OutputDataReceived += (_, e) =>
             {

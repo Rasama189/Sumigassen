@@ -179,32 +179,6 @@ namespace Sumi.Regole
             return (Riempi(s, chi, turno, c, vintoBene), c);
         }
 
-        // ---------- vincere bene ----------
-
-        /// <summary>
-        /// Le imprese di un match vinto. Con una d'oro o due d'argento si sceglie anche tra le spell del turno dopo.
-        /// Per ora ci sono quelle che il server sa già misurare: le altre arrivano con le medaglie, nella fase 8.
-        /// </summary>
-        public static List<(string nome, bool oro)> Imprese(Riepilogo r, float vita, float durata, bool contrario)
-        {
-            var i = new List<(string, bool)>();
-            if (durata <= 30f) i.Add(("Fulmine a ciel sereno", true));
-            else if (durata <= 60f) i.Add(("Lampo", false));
-            if (r.subiti <= 0f) i.Add(("Incolume", true));
-            if (vita < 0.1f) i.Add(("Rimonta", false));
-            if (durata >= Numeri.DurataMatch - 5f && durata < Numeri.DurataMatch) i.Add(("Ultimo respiro", false));
-            if (r.ultimate == 0) i.Add(("Mano ferma", false));
-            if (r.spellLanciate >= 4 && r.Precisione >= 80) i.Add(("Precisione", false));
-            if (contrario) i.Add(("Controcorrente", false));
-            return i;
-        }
-
-        public static bool VintoBene(List<(string nome, bool oro)> imprese)
-        {
-            int argenti = 0;
-            foreach (var (_, oro) in imprese) if (oro) return true; else argenti++;
-            return argenti >= 2;
-        }
 
         /// <summary>Il talento che annulla la debolezza: ogni sottoclasse ha il suo nome e la sua immagine.</summary>
         public static (string nome, string effetto) SenzaDebolezza(Sottoclasse s) => s switch

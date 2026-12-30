@@ -492,6 +492,9 @@ namespace Sumi.Regole
             c.poi?.Invoke(v);
         }
 
+        /// <summary>L'azione di un colpo rispedito a chi l'ha lanciato.</summary>
+        public const int Rimandato = -2;
+
         // Specchio e parata del vento: il colpo non arriva e torna indietro.
         bool Contromossa(Combattente autore, Combattente v, ColpoInSospeso c, Vector3 verso)
         {
@@ -499,7 +502,7 @@ namespace Sumi.Regole
             {
                 v.s.stati[Stato.Specchio] = 0;
                 Reagisci(v, 0f, Reazione.Parata, verso);
-                ApplicaEffetti(v, autore, c.effetti, 0, c.istanza, -verso, false);
+                ApplicaEffetti(v, autore, c.effetti, Rimandato, c.istanza, -verso, false);
                 CaricaPotere(v, 20f);
                 return true;
             }

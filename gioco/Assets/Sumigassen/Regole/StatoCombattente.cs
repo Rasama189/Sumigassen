@@ -160,6 +160,8 @@ namespace Sumi.Regole
         public bool carica;
         /// <summary>Fino a quando i compagni vedono che sta chiamando una combo.</summary>
         public uint chiamaFino;
+        /// <summary>Fino a quando sta facendo l'inchino.</summary>
+        public uint inchinoFino;
 
         /// <summary>La spell lanciata è uscita nella sua seconda forma (1) o in entrambe (2).</summary>
         public int forma;
@@ -243,6 +245,8 @@ namespace Sumi.Regole
         public bool annulla;
         /// <summary>Chiama una combo ai compagni.</summary>
         public bool chiama;
+        /// <summary>Saluta l'avversario con un inchino.</summary>
+        public bool inchina;
         /// <summary>Posto della spell premuta, da 1 a 7. Zero se nessuna.</summary>
         public int spell;
         public Vector3 mira;

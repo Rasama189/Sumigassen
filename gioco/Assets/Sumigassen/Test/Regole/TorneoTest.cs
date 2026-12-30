@@ -192,12 +192,12 @@ namespace Sumi.Regole.Test
 
         [Test] public void VincereBeneVuolDireUnOroODueArgenti()
         {
-            List<(string, bool)> I(float durata, float subiti = 100, int ultimate = 1, float vita = 0.5f) => RegoleTorneo.Imprese(new Riepilogo { subiti = subiti, ultimate = ultimate }, vita, durata, false);
-            Assert.That(RegoleTorneo.VintoBene(I(90)), Is.False);
-            Assert.That(RegoleTorneo.VintoBene(I(55)), Is.False, "un solo argento");
-            Assert.That(RegoleTorneo.VintoBene(I(55, ultimate: 0)));
-            Assert.That(RegoleTorneo.VintoBene(I(25)));
-            Assert.That(RegoleTorneo.VintoBene(I(90, subiti: 0)));
+            List<int> I(float durata, float subiti = 100, int ultimate = 1, float vita = 0.5f) => Medaglie.DelMatch(new Fatti { vinto = true, subiti = subiti, ultimate = ultimate, vita = vita, durata = durata });
+            Assert.That(Medaglie.VintoBene(I(90)), Is.False);
+            Assert.That(Medaglie.VintoBene(I(55)), Is.False, "un solo argento");
+            Assert.That(Medaglie.VintoBene(I(55, ultimate: 0)));
+            Assert.That(Medaglie.VintoBene(I(25)));
+            Assert.That(Medaglie.VintoBene(I(90, subiti: 0)));
         }
     }
 }

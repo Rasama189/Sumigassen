@@ -21,6 +21,8 @@ namespace Sumi.Regole
 
         public static void Avanza(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento c, Sottoclasse sottoclasse, SetSpell set, uint ora, in Doti doti)
         {
+            // L'inchino si può fare anche mentre si aspetta il Via o dopo la fine.
+            if (c.inchina && a.azione == 0 && s.vita > 0f && ora >= a.inchinoFino && !s.Bloccato(ora)) a.inchinoFino = ora + Tempo.Istanti(Numeri.DurataInchino);
             Risorsa risorsa = Schede.RisorsaDi(sottoclasse);
             if (risorsa == Risorsa.Mana)
                 a.risorsa = Mathf.Min(Numeri.RisorsaMassima, a.risorsa + Numeri.ManaAlSecondo * (1f + doti.risorsa) * Tempo.Istante);
@@ -140,6 +142,7 @@ namespace Sumi.Regole
         {
             a.azione = azione;
             a.inizio = ora;
+            a.inchinoFino = 0;
             a.infonde = a.carica = false;
             a.mira = c.mira;
             a.angolo = c.angolo;
@@ -251,6 +254,7 @@ namespace Sumi.Regole
             r.rallentamento -= doti.passo;
             r.scivola = ora < s.scivolaFino;
 
+            if (ora < a.inchinoFino) r.direzione = Vector3.zero;
             if (a.azione == 0) return;
             r.salta = r.siAggrappa = false;
             bool affonda = a.azione == AttaccoBase && ora < a.impatto && r.avvicina;
