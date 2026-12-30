@@ -126,7 +126,12 @@ namespace Sumi.Rete
             return umani < (Modo == Modo.Torneo ? Tabellone.Partecipanti : 2);
         }
 
-        static void Rifiuta(Connection c, Rifiuto motivo) => Netcode.RPC.Invoke(new Diniego { motivo = (int)motivo }, c);
+        // Il messaggio ha qualche secondo per arrivare, poi il collegamento si chiude: chi non entra non resta a guardare.
+        void Rifiuta(Connection c, Rifiuto motivo)
+        {
+            Netcode.RPC.Invoke(new Diniego { motivo = (int)motivo }, c);
+            daPresentare[c.NetworkId.Value] = Time.unscaledTime;
+        }
 
         /// <summary>Un nome arriva da fuori: si tolgono i segni che l'interfaccia leggerebbe come comandi.</summary>
         public static string Ripulisci(string nome)
@@ -134,6 +139,10 @@ namespace Sumi.Rete
             var b = new System.Text.StringBuilder();
             foreach (char c in nome ?? "") if (b.Length < 14 && (char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' or '.' or '\'')) b.Append(c);
             string s = b.ToString().Trim();
+            // Il computer si dichiara nel nome: nessun giocatore può spacciarsi per lui.
+            while (s.StartsWith("Bot", System.StringComparison.OrdinalIgnoreCase) && (s.Length == 3 || !char.IsLetter(s[3]))) s = s[3..].Trim();
+            // In rete ci sono 29 byte: le lettere non latine ne occupano più di uno.
+            while (System.Text.Encoding.UTF8.GetByteCount(s) > 28) s = s[..^1];
             return s.Length > 0 ? s : "Senza nome";
         }
 
@@ -248,6 +257,6 @@ namespace Sumi.Rete
         }
 
         /// <summary>Il server vede da qui se la stanza si è svuotata.</summary>
-        public bool Vuota => !partecipanti.Exists(p => p.Umano);
+        public bool Vuota => !partecipanti.Exists(p => p.Umano && p.connessione != 0);
     }
 }

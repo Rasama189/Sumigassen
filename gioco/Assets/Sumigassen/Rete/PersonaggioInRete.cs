@@ -279,6 +279,7 @@ namespace Sumi.Rete
             StatoCombattente s = combattente.Value;
             StatoMovimento m = corsa.Value;
 
+            Ripulisci(ref c);
             Vector3 direzione = Movimento.Direzione(c.muovi, c.vista);
             var richiesta = new RichiestaMovimento
             {
@@ -329,6 +330,16 @@ namespace Sumi.Rete
             azione.Value = a;
             corsa.Value = m;
             bersaglio.Value = scelto;
+        }
+
+        // I comandi arrivano da fuori: un numero impossibile finirebbe nelle posizioni di tutti.
+        void Ripulisci(ref ComandoGiocatore c)
+        {
+            static bool Buono(float x) => float.IsFinite(x) && Mathf.Abs(x) < 100000f;
+            if (!Buono(c.muovi.x) || !Buono(c.muovi.y)) c.muovi = default;
+            if (!Buono(c.vista)) c.vista = 0f;
+            if (!Buono(c.angolo)) c.angolo = 0f;
+            if (!Buono(c.mira.x) || !Buono(c.mira.y) || !Buono(c.mira.z)) c.mira = transform.position;
         }
 
         void EseguiAzioni(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento ordine, uint ora) =>
