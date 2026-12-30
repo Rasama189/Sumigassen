@@ -545,6 +545,8 @@ namespace Sumi.Regole
             if (tarato && azione != Azioni.AttaccoBase) danno *= Schede.TaraturaDi(autore.sottoclasse);
             danno *= 1f + autore.doti.danno;
             if (Schede.Batte(autore.Elemento, v.Elemento) && !v.doti.senzaDebolezza) danno *= 1f + Numeri.VantaggioElementale;
+            // L'acqua batte il fuoco, ma il ghiaccio davanti alla lava si scioglie.
+            if (azione != Azioni.AttaccoBase && autore.sottoclasse == Sottoclasse.Lava && v.sottoclasse == Sottoclasse.Ghiaccio) danno *= 1f + Numeri.LavaSulGhiaccio;
             if (autore.s.Ha(Stato.Potenziato, Ora)) danno *= 1.25f;
             if (autore.s.Ha(Stato.Debole, Ora)) danno *= 0.65f;
             danno *= 1f - v.doti.difesa;

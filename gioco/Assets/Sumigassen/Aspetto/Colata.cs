@@ -38,7 +38,8 @@ namespace Sumi.Aspetto
         public Mesh Superficie => telo != null ? telo : fluido.superficie;
 
         /// <param name="suolo">L'altezza di ciò che sta sotto un punto: serve agli schizzi e a ciò che cola dai bordi.</param>
-        public Colata(Shader materia, Sagoma sagoma, Vector3 origine, float seme, System.Func<Vector3, float> suolo)
+        /// <param name="chi">Di chi è la materia: cambia i colori. Solo la lava diventa roccia.</param>
+        public Colata(Shader materia, Sagoma sagoma, Vector3 origine, float seme, System.Func<Vector3, float> suolo, Sottoclasse chi = Sottoclasse.Lava)
         {
             this.sagoma = sagoma;
             this.seme = seme;
@@ -56,7 +57,7 @@ namespace Sumi.Aspetto
             float larga = sagoma.raggio / (massa * 2.5f);
             pozza = Mathf.Clamp(Mathf.RoundToInt(40f * larga * larga), 24, 110);
             gocciola = new float[pozza];
-            materiale = new Material(materia) { hideFlags = HideFlags.DontSave };
+            materiale = Peso.Pelle(materia, chi);
             if (sagoma.forma == FormaMateria.Altopiano) telo = Stendi(); else fluido = new Fluido();
             oggetto = new GameObject("Colata");
             oggetto.AddComponent<MeshFilter>().sharedMesh = Superficie;

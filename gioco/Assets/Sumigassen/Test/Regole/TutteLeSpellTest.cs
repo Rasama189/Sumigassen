@@ -26,6 +26,21 @@ namespace Sumi.Regole.Test
             }
         }
 
+        [Test] public void OgniSottoclasseMescolaIstantaneeECastate()
+        {
+            foreach (Sottoclasse s in Sottoclassi)
+            {
+                Assert.That(Schede.Di(s).Count(x => x.Castata && !x.Ultimate), Is.InRange(4, 6), $"{s}: spell normali castate");
+                Assert.That(Schede.Di(s)[0].Castata, Is.False, $"{s}: l'attacco di base parte subito");
+                foreach (Spell x in Schede.Di(s))
+                {
+                    if (x.Ultimate) Assert.That(x.cast, Is.InRange(x.superiore ? 2f : 1.8f, 2.5f), x.nome);
+                    else if (x.Castata) Assert.That(x.cast, Is.InRange(1f, 1.6f), x.nome);
+                    if (x.genere == Genere.Difesa && x.turno == 1) Assert.That(x.Castata, Is.False, $"{x.nome}: ciò che salva deve partire subito");
+                }
+            }
+        }
+
         [Test] public void OgniClasseSaCurarsiOLiberarsi()
         {
             foreach (var classe in Sottoclassi.GroupBy(Schede.ElementoDi))

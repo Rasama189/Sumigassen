@@ -19,7 +19,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Catene di luce", descrizione = "Bloccano sul posto per 1,5 secondi",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 14, ricarica = 12, raggioMinaccia = 14,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 14, ricarica = 12, cast = 1.2f, raggioMinaccia = 14,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 26, controllo = Controllo.Radica, controlloPer = 1.5f })
             },
             new Spell
@@ -48,25 +48,25 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Miracolo", descrizione = "Una colonna di luce ferisce gli avversari e ti cura molto",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 100, ricarica = 20, preparazione = 0.75f, raggioMinaccia = 4, minacciaNelPunto = true,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 100, ricarica = 20, cast = 2, preparazione = 0.75f, raggioMinaccia = 4, minacciaNelPunto = true,
                 effetto = l => l.Area(l.Punto, 4, new Effetti { danno = 150, reazione = Reazione.Pesante }, _ => l.Cura(60))
             },
             new Spell
             {
                 nome = "Lancia di luce", descrizione = "Trafigge il bersaglio e gli impedisce di curarsi per 3 secondi",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 24, ricarica = 10,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 24, ricarica = 10, cast = 1.3f,
                 effetto = l => l.Proiettile(28, 0.4f, new Effetti { danno = 64, stato = Stato.NienteCure, statoPer = 3, reazione = Reazione.Pesante })
             },
             new Spell
             {
                 nome = "Sigillo sacro", descrizione = "Per 2 secondi l'avversario non può uscire dal cerchio",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 14, ricarica = 14, raggioMinaccia = 14,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 14, ricarica = 14, cast = 1.2f, raggioMinaccia = 14,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 34, controllo = Controllo.Incatena, controlloPer = 2 }, v => l.Zona(v.posizione, Numeri.CatenaLunga, 2, new Suolo { dannoAlSecondo = 10 }))
             },
             new Spell
             {
                 nome = "Legame di vita", descrizione = "Nel duello leghi a te l'avversario: per 6 secondi divide con te i danni che ti fa",
-                genere = Genere.Difesa, turno = 3, mira = ModoMira.Bersaglio, portata = 16, ricarica = 18, preparazione = 0.35f,
+                genere = Genere.Difesa, turno = 3, mira = ModoMira.Bersaglio, portata = 16, ricarica = 18, cast = 1, preparazione = 0.35f,
                 quando = (io, altro, d, ora) => d < 14,
                 effetto = l => { Combattente v = l.Bersaglio; if (v == null) return; l.Lega(v, 6); l.Tratto(l.Qui, v.posizione, 0.3f); }
             },
@@ -79,14 +79,14 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Luce salvifica", descrizione = "Restituisce molta vita",
-                genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, cast = 1.5f, preparazione = 0.3f,
+                genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, cast = 1.6f, preparazione = 0.3f,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.6f && d > 4,
                 effetto = l => l.Cura(80)
             },
             new Spell
             {
                 nome = "Discesa dell'angelo", descrizione = "Per 6 secondi un angelo ti protegge e colpisce gli avversari",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 100, ricarica = 20, preparazione = 0.8f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 100, ricarica = 20, cast = 2.4f, preparazione = 0.8f,
                 effetto = l =>
                 {
                     l.Io(Stato.Angelo, 6);
@@ -117,7 +117,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Lampo", descrizione = "Acceca per 1,5 secondi chi ti sta davanti",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 11, ricarica = 12, raggioMinaccia = 11,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 11, ricarica = 12, cast = 1, raggioMinaccia = 11,
                 effetto = l => l.Mischia(11, 80, new Effetti { danno = 28, controllo = Controllo.Acceca, controlloPer = 1.5f, reazione = Reazione.Testa }, _ => l.Potere(8))
             },
             new Spell
@@ -143,7 +143,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Caleidoscopio", descrizione = "Decine di riflessi sparano raggi insieme da ogni lato",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 16, costo = 100, ricarica = 20, preparazione = 0.7f,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 16, costo = 100, ricarica = 20, cast = 1.8f, preparazione = 0.7f,
                 effetto = l => l.Ripeti(14, 0.17f, i =>
                 {
                     Combattente v = l.Avversario;
@@ -157,13 +157,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Ventaglio di raggi", descrizione = "Sette raggi si aprono davanti a te",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 18, ricarica = 10,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 18, ricarica = 10, cast = 1.2f,
                 effetto = l => l.Proiettile(32, 0.32f, new Effetti { danno = 34, reazione = Reazione.Pancia }, 7, 0f, 24, new Volo { luce = true, rimbalzi = 1, alMassimo = 2 })
             },
             new Spell
             {
                 nome = "Gabbia di specchi", descrizione = "Pareti riflettenti rinchiudono il bersaglio per 2 secondi",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, ricarica = 14, raggioMinaccia = 13,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, ricarica = 14, cast = 1.3f, raggioMinaccia = 13,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 38, controllo = Controllo.Incatena, controlloPer = 2 }, v =>
                 {
                     l.Potere(8);
@@ -200,7 +200,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Mondo riflesso", descrizione = "L'arena si specchia e le tue copie lanciano spell vere, ma più deboli",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 100, ricarica = 20, preparazione = 0.7f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 100, ricarica = 20, cast = 2.2f, preparazione = 0.7f,
                 effetto = l =>
                 {
                     l.Io(Stato.MondoRiflesso, 8);
@@ -225,14 +225,14 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Scudo abbagliante", descrizione = "Una carica con lo scudo stordisce per 1 secondo",
-                genere = Genere.Controllo, mira = ModoMira.Direzione, portata = 8, costo = 25, ricarica = 12, raggioMinaccia = 7,
+                genere = Genere.Controllo, mira = ModoMira.Direzione, portata = 8, costo = 25, ricarica = 12, cast = 1, raggioMinaccia = 7,
                 quando = (io, altro, d, ora) => d < 7,
                 effetto = l => l.Slancio(8, 0.27f, new Effetti { danno = 30, controllo = Controllo.Stordisce, controlloPer = 1, reazione = Reazione.Pesante })
             },
             new Spell
             {
                 nome = "Fendente dell'alba", descrizione = "Un arco di luce ampio che colpisce tutti gli avversari davanti a te",
-                genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 5, costo = 25, ricarica = 10, cast = 1.5f, raggioMinaccia = 5,
+                genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 5, costo = 25, ricarica = 10, cast = 1.3f, raggioMinaccia = 5,
                 effetto = l => l.Mischia(5, 150, new Effetti { danno = 80, reazione = Reazione.Pesante })
             },
             new Spell
@@ -251,7 +251,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Volta celeste", descrizione = "L'intera costellazione precipita sull'arena",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 40, ricarica = 45, preparazione = 0.8f, raggioMinaccia = 4.2f, minacciaNelPunto = true,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 40, ricarica = 45, cast = 2.1f, preparazione = 0.8f, raggioMinaccia = 4.2f, minacciaNelPunto = true,
                 effetto = l =>
                 {
                     l.Area(l.Punto, 4.2f, new Effetti { danno = 150, reazione = Reazione.Pesante });
@@ -262,13 +262,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Martello di mezzogiorno", descrizione = "Un colpo dall'alto che accende due stelle",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 3.4f, costo = 25, ricarica = 11, cast = 1.5f, raggioMinaccia = 3.4f,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 3.4f, costo = 25, ricarica = 11, cast = 1.4f, raggioMinaccia = 3.4f,
                 effetto = l => l.Mischia(3.4f, 110, new Effetti { danno = 80, reazione = Reazione.Pesante }, v => { l.AccendiStella(v.posizione + l.Gira(120) * 2); l.AccendiStella(v.posizione + l.Gira(-120) * 2); })
             },
             new Spell
             {
                 nome = "Bagliore", descrizione = "Una luce dorata acceca per 1,5 secondi chi ti sta davanti",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 9, costo = 30, ricarica = 14, raggioMinaccia = 9,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 9, costo = 30, ricarica = 14, cast = 1.2f, raggioMinaccia = 9,
                 effetto = l => l.Mischia(9, 90, new Effetti { danno = 45, controllo = Controllo.Acceca, controlloPer = 1.5f, reazione = Reazione.Testa })
             },
             new Spell
@@ -291,13 +291,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Zodiaco", descrizione = "Per 8 secondi fai più danno, e ogni costellazione completata ti restituisce vita",
-                genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 25, ricarica = 20, preparazione = 0.25f,
+                genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 25, ricarica = 20, cast = 1, preparazione = 0.25f,
                 effetto = l => { l.Io(Stato.Potenziato, 8); l.AccendiStella(l.Qui + l.Verso * 2); }
             },
             new Spell
             {
                 nome = "Nascita di una stella", descrizione = "Un sole cresce al centro dell'arena, poi esplode",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, cast = 2.5f, preparazione = 0.8f,
                 effetto = l =>
                 {
                     l.Evoca(l.Centro, 1.5f, new Bestia { aspetto = AspettoCreatura.Sole, vita = 0, ferma = true, velocita = 0, durata = 3.6f });

@@ -35,6 +35,7 @@ namespace Sumi.Aspetto
         Vector3 velocita;
 
         Raccolta raccolta;
+        Lanciata lanciata;
         uint controlloPrima, difesaPrima, fendentePrima;
         float vitaPrima = -1f, curaDa;
 
@@ -61,6 +62,7 @@ namespace Sumi.Aspetto
             figura?.Distruggi();
             bolla?.Distruggi();
             raccolta?.Distruggi();
+            lanciata?.Distruggi();
             foreach (Material m in new[] { materialeScudo, materialeGelo, materialePresa, materialeAura }) if (m != null) Destroy(m);
         }
 
@@ -68,7 +70,7 @@ namespace Sumi.Aspetto
         {
             // Si disegna solo chi sta sul foglio che si guarda: in un torneo gli altri quattordici non servono.
             IncontroInRete guardato = IncontroInRete.Attuale;
-            if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; raccolta?.Distruggi(); raccolta = null; } bolla?.Spegni(); return; }
+            if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; raccolta?.Distruggi(); raccolta = null; lanciata?.Distruggi(); lanciata = null; } bolla?.Spegni(); return; }
             if (io.Combattente.vita <= 0f && io.Azione.risorsa <= 0f && figura == null) return;
             if (figura == null || vestito != io.Sottoclasse) Vesti();
 
@@ -97,6 +99,7 @@ namespace Sumi.Aspetto
             attuale.Applica(figura);
             // Dopo la posa: la materia sta attaccata alle mani, e le mani si sono appena mosse.
             raccolta?.Aggiorna(figura, a, s, ora, scala, siVede, io == PersonaggioInRete.Locale);
+            lanciata?.Aggiorna(a, s, ora, raccolta.Mano, siVede);
             Accadimenti(s, a, ora, siVede);
         }
 
@@ -142,6 +145,8 @@ namespace Sumi.Aspetto
             stile = Stili.Di(vestito);
             raccolta?.Distruggi();
             raccolta = new Raccolta(transform, vestito, inchiostro, velo, materia, segno);
+            lanciata?.Distruggi();
+            lanciata = new Lanciata(io, vestito, inchiostro, velo, materia);
             vitaPrima = -1f;
             attuale = Posa.Guardia(0f, stile.mosse != Mosse.Pugni);
             precedente = transform.position;

@@ -125,6 +125,11 @@ namespace Sumi.Aspetto
         void LateUpdate()
         {
             if (seguito != null) transform.position = seguito.transform.position + Vector3.up * altezza;
+            // La lava e le altre materie si aprono davanti a chi si guarda.
+            Vector3 petto = seguito != null ? seguito.transform.position + Vector3.up : default;
+            Shader.SetGlobalVector(FulcroId, new Vector4(petto.x, petto.y, petto.z, seguito != null ? 1f : 0f));
         }
+
+        static readonly int FulcroId = Shader.PropertyToID("_Fulcro");
     }
 }

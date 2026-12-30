@@ -30,7 +30,7 @@ namespace Sumi.Aspetto
         readonly List<Lampo> lampi = new();
         readonly Stile stile;
         readonly Modo modo;
-        readonly bool lava;
+        readonly bool lava, bande;
         readonly AudioSource voce;
 
         uint seguito, impatto, ultimaIstantanea;
@@ -41,6 +41,8 @@ namespace Sumi.Aspetto
 
         /// <summary>Quanto è avanti il cast, da zero a uno. Meno di zero se non si sta castando.</summary>
         public float Quanto { get; private set; } = -1f;
+        /// <summary>Dove sta la materia raccolta in questo momento.</summary>
+        public Vector3 Mano { get; private set; }
 
         public Raccolta(Transform corpo, Sottoclasse chi, Shader inchiostro, Shader velo, Shader materia, Shader disegno)
         {
@@ -52,7 +54,7 @@ namespace Sumi.Aspetto
             lava = chi == Sottoclasse.Lava;
             modo = lava ? Modo.Fluida : stile.materia switch
             {
-                Materia.Acqua or Materia.Fango or Materia.Ombra or Materia.Fumo => Modo.Fluida,
+                Materia.Acqua or Materia.Fango or Materia.Ombra or Materia.Fumo or Materia.Fuoco => Modo.Fluida,
                 Materia.Cristallo or Materia.Roccia or Materia.Osso => Modo.Solida,
                 _ => Modo.Luminosa
             };
@@ -64,7 +66,8 @@ namespace Sumi.Aspetto
 
             if (modo == Modo.Fluida)
             {
-                principale = lava ? new Material(materia) : Pieno(stile.effetto, 0.35f);
+                bande = Peso.Molle(chi);
+                principale = bande ? Peso.Pelle(materia, chi) : Pieno(stile.effetto, 0.35f);
                 principale.SetFloat(SpessoreId, 0.014f);
                 fluido = new Fluido();
                 oggettoFluido = Forme.Pezzo(new GameObject("Raccolta").transform, "Massa", fluido.superficie, principale).parent;
@@ -105,6 +108,7 @@ namespace Sumi.Aspetto
         {
             Avanza();
             bool casta = a.StaCastando(ora);
+            Mano = Punto(figura, a.azione > 0 ? AnimaFigura.GestoDi(Schede.Trova(a.azione)) : Posa.Gesto.Lancia, scala);
             // La prima volta si prende nota e basta: chi entra a metà non deve vedere scoppi vecchi.
             if (!conosciuta) { conosciuta = true; ultimaIstantanea = a.inizio; }
 
@@ -214,7 +218,7 @@ namespace Sumi.Aspetto
                 gocce.Add(new Goccia(dove + new Vector3((Caso(i, 2f) - 0.5f) * grande, -grande * 0.7f - giu * giu * 1.1f, (Caso(i, 3f) - 0.5f) * grande), grande * 0.24f * (1f - giu)));
             }
             fluido.Aggiorna(gocce, Mathf.Max(0.034f, grande * 0.17f));
-            if (!lava) return;
+            if (!bande) return;
             principale.SetVector(CentroId, new Vector4(dove.x, dove.y, dove.z, 5f));
             principale.SetFloat(ScorreId, t * 1.6f);
             principale.SetFloat(GranaId, Mathf.Lerp(5f, 2.4f, Mathf.InverseLerp(0.08f, 0.4f, grande)));

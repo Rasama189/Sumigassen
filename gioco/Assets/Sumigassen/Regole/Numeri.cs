@@ -60,6 +60,7 @@ namespace Sumi.Regole
         public const float AltezzaRoccia = 6f;        // il massimo a cui si può costruire
         public const float VitaRoccia = 120f;         // (p) i colpi pesanti la rompono il doppio più in fretta
         public const float DurataVapore = 3f;         // (p)
+        public const float LavaSulGhiaccio = 0.32f;   // (p) la lava scioglie: danno in più delle sue spell contro chi usa il Ghiaccio
 
         // Controlli
         public const float BloccoMassimo = 2f;

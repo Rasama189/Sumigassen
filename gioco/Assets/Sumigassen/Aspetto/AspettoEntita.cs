@@ -29,7 +29,8 @@ namespace Sumi.Aspetto
         LineRenderer catena;
         System.Action<float, float> anima;
         Figura copia;
-        Colata colata;
+        Colata colata, pozza;
+        CorpoFluido fluido;
 
         bool atterrata, indurita;
         float orologio, nata, prossimaGoccia, passo, velocita;
@@ -83,6 +84,8 @@ namespace Sumi.Aspetto
             if (enabled && nata > 0f && gameObject.scene.isLoaded && genere is GenereEntita.Proiettile or GenereEntita.Creatura or GenereEntita.Stella)
                 Scintille.Scoppio(transform.position - Vector3.up * 0.1f, 0.3f, colore, chiaro, genere == GenereEntita.Creatura ? 26 : 14);
             copia?.Distruggi();
+            fluido?.Distruggi();
+            pozza?.Distruggi();
             foreach (Material m in materiali) Destroy(m);
         }
 
@@ -104,7 +107,7 @@ namespace Sumi.Aspetto
             }
         }
 
-        void LateUpdate() => colata?.Mostra();
+        void LateUpdate() { colata?.Mostra(); pozza?.Mostra(); }
 
         static uint Ora => (Netcode.IsServerRole ? Netcode.Tick : Netcode.InterpolationTick) is { IsValid: true } t ? t.TickIndexForValidTick : 0;
 
@@ -115,6 +118,11 @@ namespace Sumi.Aspetto
         void Proiettile()
         {
             float g = Mathf.Clamp(dati.raggio * 1.7f, 0.45f, 2.2f);
+            if (Tira && spell.sottoclasse == Sottoclasse.Lava)
+            {
+                fluido = new CorpoFluido(materia, spell.sottoclasse, 0.3f, Mathf.Repeat(dati.inizio * 0.137f, 1f), false);
+                return;
+            }
             if (Tira)
             {
                 Forme.Pezzo(corpo, "Gancio", Forme.Roccia, Pieno(stile.materiale), default, Vector3.one * 0.24f);
@@ -125,7 +133,15 @@ namespace Sumi.Aspetto
                 catena.positionCount = 2;
                 return;
             }
-            if (spell?.sottoclasse == Sottoclasse.BestieMarine) { SqualoVolante(g); return; }
+            if (spell?.sottoclasse == Sottoclasse.BestieMarine && spell.nome != "Onda dei predatori") { SqualoVolante(g); return; }
+            if (spell != null && Peso.Molle(spell.sottoclasse))
+            {
+                // Onde larghe, oppure palle con la coda. Le lame d'ombra e i filamenti restano sottili.
+                bool onda = dati.larghezza > 0f || spell.nome.StartsWith("Onda");
+                float r = onda ? Mathf.Max(0.5f, dati.raggio) : Mathf.Clamp(dati.raggio * (stile.materia == Materia.Ombra ? 0.55f : 0.95f), 0.16f, 1.1f);
+                fluido = new CorpoFluido(materia, spell.sottoclasse, r, Mathf.Repeat(dati.inizio * 0.137f, 1f), onda);
+                return;
+            }
             switch (stile.materia)
             {
                 case Materia.Roccia or Materia.Fango:
@@ -161,6 +177,13 @@ namespace Sumi.Aspetto
 
         void AvanzaProiettile()
         {
+            if (fluido != null)
+            {
+                float eta = Time.time - nata;
+                PersonaggioInRete chi = Tira ? Trova(dati.autore) : null;
+                fluido.Aggiorna(transform.position, transform.forward, eta, dati.larghezza > 0f ? 1f + dati.larghezza * eta / Mathf.Max(0.3f, dati.raggio) : 1f, chi != null ? chi.transform.position + Vector3.up * 1.15f + transform.forward * 0.4f : null);
+                return;
+            }
             bool gira = stile.materia is not (Materia.Acqua or Materia.Vento or Materia.Osso) && spell?.sottoclasse != Sottoclasse.BestieMarine;
             if (gira) corpo.localRotation *= Quaternion.Euler(0, 0, 720f * Time.deltaTime);
             // Alcune onde si allargano mentre avanzano: la crescita viaggia nella larghezza.
@@ -295,12 +318,25 @@ namespace Sumi.Aspetto
                 Forme.Pezzo(corpo, "Nucleo", Forme.Uovo, Pieno(chiaro, 1f), Vector3.up * 1.1f, Vector3.one * 0.35f);
                 return;
             }
+            if (stile.materia is Materia.Fango or Materia.Acqua && dati.raggio < 12f && !aura) Allaga();
             if (stile.materia == Materia.Fumo && dati.raggio is > 2f and < 9f) { Nuvola(); return; }
             Sparpaglia(Mathf.Min(aura ? 0 : 26, Mathf.RoundToInt(dati.raggio * (denso ? 3f : 4f))), _ =>
             {
                 float a = Random.value * Mathf.PI * 2f, r = Mathf.Sqrt(Random.value) * dati.raggio * 0.94f;
                 return new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
             });
+        }
+
+        // Fango e acqua a terra hanno spessore: una massa che si apre, con le onde e il bordo gonfio.
+        void Allaga()
+        {
+            var d = dati;
+            d.forma = (int)(dati.raggio > 4.2f ? FormaMateria.Altopiano : FormaMateria.Pozza);
+            d.altezza = stile.materia == Materia.Fango ? 0.22f : 0.14f;
+            d.profilo1 = d.profilo2 = d.profilo3 = d.profilo4 = uint.MaxValue;
+            float y = transform.position.y;
+            pozza = new Colata(materia, new Sagoma(d, transform.position, transform.forward), transform.position + Vector3.up * 0.6f, Mathf.Repeat(dati.inizio * 0.137f, 1f), p => Quota(p, y), spell?.sottoclasse ?? default);
+            corpo.GetChild(0).gameObject.SetActive(false);
         }
 
         // Il fumo deve nascondere davvero: palle dense, alte più di una persona.
@@ -369,6 +405,12 @@ namespace Sumi.Aspetto
             float resta = Tempo.Mancano(d.fine, ora), cresciuta = dati.raggio > 0f ? d.raggio / dati.raggio : 1f;
             float nasce = Mathf.SmoothStep(0f, 1f, eta / 0.22f), svanisce = Mathf.Clamp01(1f - resta / 0.5f);
             principale.SetFloat("_Sciolto", svanisce);
+            if (pozza != null)
+            {
+                pozza.Aggiorna(eta, 0f, float.MaxValue, 0);
+                // Alla fine viene assorbita dal foglio.
+                pozza.Oggetto.localScale = new Vector3(1f, Mathf.Max(0.02f, 1f - svanisce), 1f);
+            }
 
             if (genere == GenereEntita.Striscia)
                 corpo.GetChild(0).localScale = new Vector3(d.larghezza, 1f, Mathf.Max(0.01f, d.LunghezzaOra(ora)));

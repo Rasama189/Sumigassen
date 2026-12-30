@@ -41,6 +41,70 @@ public static class Provino
         return Schede.Trova(io.Set[int.Parse(posto)])?.nome;
     }
 
+    // Tante spell in una foto sola: per ognuna un attimo prima del colpo, il colpo e un attimo dopo. Elenco: "Fango:4 Fango:8 Vuoto:1"
+    public static string Giostra(string dove, string elenco)
+    {
+        IncontroInRete.Attuale.StartCoroutine(GiroDiGiostra(dove, elenco.Split(' ')));
+        return elenco;
+    }
+
+    static IEnumerator GiroDiGiostra(string dove, string[] voci)
+    {
+        const int L = 400, A = 240, Per = 3;
+        PersonaggioInRete io = PersonaggioInRete.Locale;
+        Vector3 mezzo = IncontroInRete.Attuale.Centro;
+        var c = new GameObject("Provino").AddComponent<Camera>();
+        c.CopyFrom(Camera.main);
+        c.fieldOfView = 44f;
+        var r = new RenderTexture(L, A, 24) { antiAliasing = 4 };
+        c.targetTexture = r;
+        c.enabled = false;
+        c.transform.position = mezzo + new Vector3(8.5f, 3.4f, 0f);
+        c.transform.LookAt(mezzo + Vector3.up * 0.8f);
+        int colonne = 2, righe = Mathf.CeilToInt(voci.Length / (float)colonne);
+        var foto = new Texture2D(L * Per * colonne, A * righe, TextureFormat.RGB24, false);
+        for (int v = 0; v < voci.Length; v++)
+        {
+            var s = (Sottoclasse)System.Enum.Parse(typeof(Sottoclasse), voci[v].Split(':')[0]);
+            Spell x = Schede.Di(s)[int.Parse(voci[v].Split(':')[1]) - 1];
+            int posto = x.Ultimate ? 7 : 1;
+            SetSpell set = Schede.SetIniziale(s);
+            for (int i = 1; i <= 7; i++) if (set[i] == x.id && i != posto) set = set.Con(i, set[posto]);
+            io.Configura(new Scelta(s, set.Con(posto, x.id)));
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+            {
+                // Lo sposta l'arbitro: una posizione scritta da qui verrebbe corretta dalla rete.
+                IncontroInRete.Attuale.Di(p).teletrasporto = mezzo + new Vector3(0f, 0.1f, p == io ? -3.6f : x.portata is > 0f and < 4f ? -1.6f : 3.4f);
+                p.transform.rotation = Quaternion.Euler(0f, p == io ? 0f : 180f, 0f);
+                Cambia(p, "combattente", (ref StatoCombattente w) => { w = new StatoCombattente { vita = Numeri.Vita }; });
+            }
+            Physics.SyncTransforms();
+            IncontroInRete.Attuale.Giudice.Sgombra();
+            Cambia(io, "azione", (ref StatoAzione a) => { a = default; a.risorsa = 100f; });
+            io.AngoloVista = io.AngoloAttacco = 0f;
+            yield return new WaitForSeconds(0.35f);
+            uint prima = io.Azione.inizio;
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Tasti[posto - 1]));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            float scade = Time.time + 1f;
+            while (io.Azione.inizio == prima && Time.time < scade) yield return null;
+            foreach (int d in new[] { -5, 1, 12 })
+            {
+                while (Netcode.Tick.TickIndexForValidTick < io.Azione.impatto + d && Time.time < scade + 4f) yield return null;
+                yield return new WaitForEndOfFrame();
+                c.Render();
+                RenderTexture.active = r;
+                foto.ReadPixels(new Rect(0, 0, L, A), v % colonne * L * Per + (d < 0 ? 0 : d < 5 ? 1 : 2) * L, (righe - 1 - v / colonne) * A);
+                RenderTexture.active = null;
+            }
+            yield return new WaitForSeconds(0.25f);
+        }
+        File.WriteAllBytes(dove, foto.EncodeToPNG());
+        Object.Destroy(c.gameObject);
+    }
+
     static readonly Key[] Tasti = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.R };
 
     static IEnumerator Giro(PersonaggioInRete io, string dove, int posto, float[] istanti, float fermaA)
@@ -49,8 +113,7 @@ public static class Provino
         Vector3 mezzo = IncontroInRete.Attuale.Centro;
         foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
         {
-            p.transform.position = mezzo + (p == io ? new Vector3(0f, 0.1f, -4f) : new Vector3(0f, 0.1f, 4.5f));
-            Physics.SyncTransforms();
+            IncontroInRete.Attuale.Di(p).teletrasporto = mezzo + (p == io ? new Vector3(0f, 0.1f, -4f) : new Vector3(0f, 0.1f, 4.5f));
         }
         yield return new WaitForSeconds(0.6f);
         Cambia(io, "azione", (ref StatoAzione a) => { a.risorsa = 100f; a.azione = 0; for (int i = 1; i <= 7; i++) a.ImpostaPronta(i, 0); });

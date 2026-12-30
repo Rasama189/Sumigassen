@@ -16,7 +16,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Globo denso", descrizione = "Una sfera attira gli avversari verso il centro e li rallenta per 2 secondi. Cambiando forma diventa un'onda che respinge",
-                genere = Genere.Controllo, mira = ModoMira.Punto, portata = 13, costo = 25, ricarica = 12, raggioMinaccia = 3.4f, minacciaNelPunto = true, cambiaForma = true,
+                genere = Genere.Controllo, mira = ModoMira.Punto, portata = 13, costo = 25, ricarica = 12, cast = 1.2f, raggioMinaccia = 3.4f, minacciaNelPunto = true, cambiaForma = true,
                 effetto = l => l.Forme(
                     () => { l.Area(l.Punto, 3.4f, new Effetti { danno = 30, rallenta = 0.4f, rallentaPer = 2 }); l.Zona(l.Punto, 3.4f, 2, new Suolo { tira = 4.2f, rallenta = 0.4f }, (int)AspettoCreatura.Globo); },
                     () => l.Area(l.Qui, 7, new Effetti { danno = 45, spinta = 6, reazione = Reazione.Pesante }))
@@ -51,13 +51,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Fusione totale", descrizione = "Un raggio continuo per 3 secondi, che si può orientare lentamente",
-                genere = Genere.Ultimate, mira = ModoMira.Direzione, portata = 20, costo = 40, ricarica = 45, preparazione = 0.7f, canale = 3, gira = 60,
+                genere = Genere.Ultimate, mira = ModoMira.Direzione, portata = 20, costo = 40, ricarica = 45, cast = 2, preparazione = 0.7f, canale = 3, gira = 60,
                 effetto = l => l.Raggio(20, 1.6f, new Effetti { danno = 21, reazione = Reazione.Pancia })
             },
             new Spell
             {
                 nome = "Onda fluida", descrizione = "Un'onda bassa che si allarga mentre avanza",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 16, costo = 25, ricarica = 10, cambiaForma = true,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 16, costo = 25, ricarica = 10, cast = 1, cambiaForma = true,
                 effetto = l => l.Forme(
                     () => l.Proiettile(16, 0.8f, new Effetti { danno = 75, reazione = Reazione.Pancia }, volo: new Volo { perfora = true, allarga = 1.4f }),
                     () => l.Proiettile(16, 0.8f, new Effetti { danno = 50 }, 3, 0f, 30, new Volo { perfora = true, allarga = 1.2f, istanzaPropria = true }))
@@ -65,13 +65,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Anello magnetico", descrizione = "Un cerchio di plasma si stringe e blocca per 1,5 secondi",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 12, costo = 30, ricarica = 14, raggioMinaccia = 12,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 12, costo = 30, ricarica = 14, cast = 1.2f, raggioMinaccia = 12,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 45, controllo = Controllo.Radica, controlloPer = 1.5f })
             },
             new Spell
             {
                 nome = "Raffica ionizzata", descrizione = "Dieci piccole sfere inseguono il bersaglio",
-                genere = Genere.Danno, turno = 3, mira = ModoMira.Direzione, portata = 22, costo = 25, ricarica = 11, cambiaForma = true,
+                genere = Genere.Danno, turno = 3, mira = ModoMira.Direzione, portata = 22, costo = 25, ricarica = 11, cast = 1.2f, cambiaForma = true,
                 effetto = l => l.Forme(
                     () => l.Proiettile(17, 0.25f, new Effetti { danno = 8, reazione = Reazione.Testa }, 10, 0.07f, 40, new Volo { insegue = 150 }),
                     () => l.Proiettile(20, 0.45f, new Effetti { danno = 24, reazione = Reazione.Pancia }, 4, 0.15f, 30, new Volo { insegue = 170, istanzaPropria = true }))
@@ -91,7 +91,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Quarto stato", descrizione = "Per 5 secondi diventi plasma puro: sei veloce, quasi intoccabile e ustioni chi attraversi",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.6f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, cast = 2.3f, preparazione = 0.6f,
                 quando = (io, altro, d, ora) => d < 7,
                 effetto = l => { l.Io(Stato.QuartoStato, 5); l.Veloce(5); l.Zona(l.Qui, 2.2f, 5, new Suolo { segue = l.Autore, dannoAlSecondo = 80 }); }
             },
@@ -128,7 +128,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Cappio di fumo", descrizione = "Afferra e trattiene l'avversario per 1,5 secondi",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 11, costo = 25, ricarica = 12, raggioMinaccia = 11,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 11, costo = 25, ricarica = 12, cast = 1.1f, raggioMinaccia = 11,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 30, controllo = Controllo.Radica, controlloPer = 1.5f })
             },
             new Spell
@@ -140,13 +140,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Pioggia di cenere", descrizione = "Copre gran parte dell'arena per 6 secondi, con danno continuo e rallentamento",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 12, costo = 40, ricarica = 45, preparazione = 0.7f,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 12, costo = 40, ricarica = 45, cast = 2, preparazione = 0.7f,
                 effetto = l => l.Zona(l.Punto, 11, 6, new Suolo { dannoAlSecondo = 40, rallenta = 0.3f })
             },
             new Spell
             {
                 nome = "Polmoni neri", descrizione = "Il danno cresce per ogni secondo passato nel fumo",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 14, costo = 25, ricarica = 11, raggioMinaccia = 14,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 14, costo = 25, ricarica = 11, cast = 1.2f, raggioMinaccia = 14,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 22 }, v =>
                 {
                     int nelFumo = 0;
@@ -160,7 +160,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Mano di fumo", descrizione = "Trascina l'avversario dentro la coltre più vicina; se non ce n'è, ne apre una piccola su di lui",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 14, raggioMinaccia = 13,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 14, cast = 1.3f, raggioMinaccia = 13,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 45 }, v =>
                 {
                     Entita vicina = null;
@@ -189,13 +189,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Brace eterna", descrizione = "Il bersaglio brucia finché non si allontana da te",
-                genere = Genere.Danno, turno = 3, mira = ModoMira.Bersaglio, portata = 9, costo = 25, ricarica = 13, raggioMinaccia = 9,
+                genere = Genere.Danno, turno = 3, mira = ModoMira.Bersaglio, portata = 9, costo = 25, ricarica = 13, cast = 1.3f, raggioMinaccia = 9,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 20 }, v => l.Ammala(v, 14, 10, finche: () => Combattimento.Distanza(l.Qui, v.posizione) < 11))
             },
             new Spell
             {
                 nome = "Cielo grigio", descrizione = "Tutte le tue coltri si allargano e durano di più; se non ne hai, ne apre una grande",
-                genere = Genere.Terreno, turno = 4, mira = ModoMira.Punto, portata = 14, costo = 25, ricarica = 16, preparazione = 0.35f,
+                genere = Genere.Terreno, turno = 4, mira = ModoMira.Punto, portata = 14, costo = 25, ricarica = 16, cast = 1, preparazione = 0.35f,
                 effetto = l =>
                 {
                     var fumi = l.Fumi();
@@ -206,7 +206,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Inverno di cenere", descrizione = "Per 8 secondi l'arena sparisce nel fumo e solo tu intravedi le sagome",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, cast = 2.5f, preparazione = 0.8f,
                 effetto = l => l.Zona(l.Centro, 24, 8, new Suolo { ovunque = true, dannoAlSecondo = 36, rallenta = 0.15f, stato = Stato.NelBuio })
             },
         };

@@ -5,10 +5,10 @@ namespace Sumi.Interfaccia
 {
     /// <summary>
     /// Un'icona per ogni spell: dice cosa succede, non di che tipo è. Stessa griglia di 24 per 24 di <see cref="Icone"/>,
-    /// con la parte piena prima della barra verticale e quella a tratto dopo. Chi non ne ha ancora una usa l'icona del suo tipo.
+    /// con la parte piena prima della barra verticale e quella a tratto dopo. Quelle di Lava e Ghiaccio sono qui, le altre in IconeAltre.cs.
     /// </summary>
     [NoAutoStaticsCleanup]
-    public static class IconeSpell
+    public static partial class IconeSpell
     {
         static readonly Dictionary<int, string> perNumero = new()
         {
@@ -66,6 +66,6 @@ namespace Sumi.Interfaccia
         };
 
         /// <summary>L'icona della spell, o null se non è ancora stata disegnata.</summary>
-        public static string Di(int id) => perNumero.TryGetValue(id, out string icona) ? icona : null;
+        public static string Di(int id) => perNumero.TryGetValue(id, out string icona) || altre.TryGetValue(id, out icona) ? icona : null;
     }
 }

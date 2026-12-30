@@ -1,6 +1,6 @@
 # Cast, parata e materia: progetto
 
-Data: 30 dicembre 2026. Stato: **approvato da Leo**. Fatti il prototipo della lava, il passaggio 2 (cast, parata, silenzio, tasti) e il passaggio 3 (icone, scritte, effetti, suoni).
+Data: 30 dicembre 2026. Stato: **approvato da Leo e costruito** in tutti e cinque i passaggi, più le altre sedici sottoclassi. Resta la prova che conta: Leo gioca e dice cosa si capisce. I valori scelti strada facendo stanno in [scelte per Leo](../../scelte-per-leo.md).
 
 Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre vengono da ciò che Leo ha chiesto o scelto.
 

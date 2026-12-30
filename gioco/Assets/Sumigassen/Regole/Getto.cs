@@ -22,15 +22,17 @@ namespace Sumi.Regole
 
         /// <param name="tenuta">Per quanta parte del volo la coda resta nella mano: più è alta, più il corpo si allunga.</param>
         /// <param name="velocita">Metri al secondo della testa.</param>
-        public Getto(Vector3 da, Vector3 a, float tenuta = 0.55f, float velocita = 22f)
+        /// <param name="curva">Quanto sale prima di ricadere: 1 è la lava, 0 va dritto.</param>
+        /// <param name="volo">Se maggiore di zero, i secondi esatti di volo: serve a chi deve arrivare insieme al colpo.</param>
+        public Getto(Vector3 da, Vector3 a, float tenuta = 0.55f, float velocita = 22f, float curva = 1f, float volo = 0f)
         {
             this.da = da;
             this.a = a;
             float distanza = Vector3.Distance(da, a);
-            Volo = Mathf.Clamp(distanza / Mathf.Max(1f, velocita), VoloMinimo, VoloMassimo);
+            Volo = volo > 0f ? volo : Mathf.Clamp(distanza / Mathf.Max(1f, velocita), VoloMinimo, VoloMassimo);
             Distacco = Volo * Mathf.Clamp01(tenuta);
             Arrivo = Volo + Risucchio;
-            arco = 0.1f + distanza * 0.12f;
+            arco = (0.1f + distanza * 0.12f) * curva;
         }
 
         /// <summary>Il punto del percorso: zero è la mano, uno è il bersaglio.</summary>

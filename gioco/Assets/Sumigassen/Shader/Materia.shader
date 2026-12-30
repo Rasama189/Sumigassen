@@ -28,6 +28,22 @@ Shader "Sumi/Materia"
             float _Spessore, _Freddo, _Scorre, _Grana, _Crepe;
         CBUFFER_END
 
+        // Chi si sta guardando: ciò che gli sta davanti si apre a puntini, così un muro di lava non copre mai lo schermo.
+        float4 _Fulcro;
+
+        void Apri(float3 mondo, float2 pixel)
+        {
+            float3 v = mondo - _WorldSpaceCameraPos, p = _Fulcro.xyz - _WorldSpaceCameraPos;
+            float t = dot(v, p) / max(0.01, dot(p, p));
+            if (_Fulcro.w < 0.5 || t > 0.93) return;
+            float lontano = length(v - p * t) / (0.35 + 1.5 * saturate(t));
+            // Vicinissimo alla telecamera sparisce comunque.
+            float quanto = min(smoothstep(0.75, 1.5, lontano), smoothstep(0.5, 1.6, length(v)));
+            float2 q = fmod(floor(pixel / 2), 4);
+            float soglia = frac((q.x * 5 + q.y * 7 + q.x * q.y * 3) / 16.0) * 0.96 + 0.02;
+            clip(quanto - soglia);
+        }
+
         float3 Caso3(float3 p)
         {
             p = float3(dot(p, float3(127.1, 311.7, 74.7)), dot(p, float3(269.5, 183.3, 246.1)), dot(p, float3(113.5, 271.9, 124.6)));
@@ -93,6 +109,7 @@ Shader "Sumi/Materia"
 
             half4 Frag(Varianti i) : SV_Target
             {
+                Apri(i.mondo, i.clip.xy);
                 float freddo = FreddoQui(i.mondo);
                 float3 liscia = normalize(i.normale);
                 float2 placca = Placche(i.mondo * 2.1);
@@ -140,14 +157,18 @@ Shader "Sumi/Materia"
             #pragma fragment Frag
             struct Ingresso { float4 posizione : POSITION; float3 normale : NORMAL; };
 
-            float4 Vert(Ingresso i) : SV_POSITION
+            struct Varianti { float4 clip : SV_POSITION; float3 mondo : TEXCOORD0; };
+
+            Varianti Vert(Ingresso i)
             {
-                float3 mondo = TransformObjectToWorld(i.posizione.xyz);
+                Varianti o;
+                o.mondo = TransformObjectToWorld(i.posizione.xyz);
                 float3 normale = normalize(TransformObjectToWorldNormal(i.normale));
-                float distanza = distance(mondo, _WorldSpaceCameraPos);
-                return TransformWorldToHClip(mondo + normale * _Spessore * clamp(distanza * 0.16, 0.7, 2.6));
+                float distanza = distance(o.mondo, _WorldSpaceCameraPos);
+                o.clip = TransformWorldToHClip(o.mondo + normale * _Spessore * clamp(distanza * 0.16, 0.7, 2.6));
+                return o;
             }
-            half4 Frag() : SV_Target { return _Contorno; }
+            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy); return _Contorno; }
             ENDHLSL
         }
 
@@ -181,8 +202,9 @@ Shader "Sumi/Materia"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 Vert(float4 posizione : POSITION) : SV_POSITION { return TransformObjectToHClip(posizione.xyz); }
-            half4 Frag() : SV_Target { return 0; }
+            struct Varianti { float4 clip : SV_POSITION; float3 mondo : TEXCOORD0; };
+            Varianti Vert(float4 posizione : POSITION) { Varianti o; o.mondo = TransformObjectToWorld(posizione.xyz); o.clip = TransformWorldToHClip(o.mondo); return o; }
+            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy); return 0; }
             ENDHLSL
         }
     }

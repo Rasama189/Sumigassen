@@ -16,7 +16,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Risacca", descrizione = "Una corrente trascina l'avversario verso di te se è lontano, lontano da te se è vicino",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 13, costo = 25, ricarica = 11, raggioMinaccia = 13,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 13, costo = 25, ricarica = 11, cast = 1, raggioMinaccia = 13,
                 effetto = l =>
                 {
                     Combattente v = l.Bersaglio;
@@ -33,7 +33,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Pressione", descrizione = "Per 3 secondi il bersaglio è rallentato e non può scattare né saltare",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 14, costo = 25, ricarica = 12, raggioMinaccia = 14,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 14, costo = 25, ricarica = 12, cast = 1.2f, raggioMinaccia = 14,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 34, controllo = Controllo.Appesantisce, controlloPer = 3, rallenta = 0.4f, rallentaPer = 3 })
             },
             new Spell
@@ -45,7 +45,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Fossa oceanica", descrizione = "Allaga una zona: chi è dentro resta sospeso e annega per 2 secondi",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 40, ricarica = 45, preparazione = 0.75f, raggioMinaccia = 3.8f, minacciaNelPunto = true,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 40, ricarica = 45, cast = 2.1f, preparazione = 0.75f, raggioMinaccia = 3.8f, minacciaNelPunto = true,
                 effetto = l =>
                 {
                     l.Area(l.Punto, 3.8f, new Effetti { danno = 90, controllo = Controllo.Sospende, controlloPer = 2, reazione = Reazione.Pesante }, v => l.Ammala(v, 60, 2, Stato.Appesantito));
@@ -55,13 +55,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Lama d'acqua", descrizione = "Un getto sottilissimo che attraversa gli scudi",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 20, costo = 25, ricarica = 10, minacciaInLinea = 0.35f,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 20, costo = 25, ricarica = 10, cast = 1.3f, minacciaInLinea = 0.35f,
                 effetto = l => l.Linea(20, 0.7f, new Effetti { danno = 75, ignoraScudi = true, reazione = Reazione.Testa })
             },
             new Spell
             {
                 nome = "Mulinello", descrizione = "Un vortice attira gli avversari al centro",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Punto, portata = 14, costo = 30, ricarica = 14, preparazione = 0.4f,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Punto, portata = 14, costo = 30, ricarica = 14, cast = 1.2f, preparazione = 0.4f,
                 effetto = l => l.Zona(l.Punto, 4.4f, 3.6f, new Suolo { tira = 4.4f, dannoAlSecondo = 21, rallenta = 0.15f })
             },
             new Spell
@@ -73,20 +73,20 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Marea curativa", descrizione = "Un'onda ti cura e allontana chi è vicino",
-                genere = Genere.Difesa, turno = 3, mira = ModoMira.SuDiSe, costo = 30, ricarica = 17, preparazione = 0.45f, raggioMinaccia = 5,
+                genere = Genere.Difesa, turno = 3, mira = ModoMira.SuDiSe, costo = 30, ricarica = 17, cast = 1, preparazione = 0.45f, raggioMinaccia = 5,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.75f,
                 effetto = l => { l.Area(l.Qui, 5, new Effetti { danno = 20, spinta = 4 }); l.CuraNelTempo(100, 3.5f); l.Riuscita(); }
             },
             new Spell
             {
                 nome = "Prigione abissale", descrizione = "Una bolla tiene sospeso il bersaglio per 2 secondi mentre annega",
-                genere = Genere.Controllo, turno = 4, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 16, preparazione = 0.55f, raggioMinaccia = 13,
+                genere = Genere.Controllo, turno = 4, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 16, cast = 1.5f, preparazione = 0.55f, raggioMinaccia = 13,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 30, controllo = Controllo.Sospende, controlloPer = 2 }, v => l.Ammala(v, 16, 2, Stato.Appesantito))
             },
             new Spell
             {
                 nome = "Fondo dell'abisso", descrizione = "Per 6 secondi l'arena è sommersa: tu nuoti libero, gli avversari affogano",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, cast = 2.5f, preparazione = 0.8f,
                 effetto = l => { l.Io(Stato.Abisso, 6); l.Veloce(6); l.Zona(l.Centro, 24, 6, new Suolo { ovunque = true, dannoAlSecondo = 47, rallenta = 0.35f, stato = Stato.Appesantito }); }
             },
         };
@@ -106,7 +106,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Tentacolo", descrizione = "Spunta dal suolo e trattiene per 1,5 secondi; colpendolo ci si libera prima",
-                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 12, costo = 25, ricarica = 12, raggioMinaccia = 12,
+                genere = Genere.Controllo, mira = ModoMira.Bersaglio, portata = 12, costo = 25, ricarica = 12, cast = 1.1f, raggioMinaccia = 12,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 30, controllo = Controllo.Radica, controlloPer = 1.5f }, v =>
                     l.Evoca(v.posizione + l.Verso * 0.9f, 0.6f, new Bestia { aspetto = AspettoCreatura.Tentacolo, ferma = true, vita = 24, durata = 1.5f, velocita = 0, abbattuta = _ => v.s.radicatoFino = 0 }))
             },
@@ -119,7 +119,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Onda dei predatori", descrizione = "Un'onda respinge gli avversari e ne escono squali",
-                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 15, costo = 25, ricarica = 11,
+                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 15, costo = 25, ricarica = 11, cast = 1.3f,
                 effetto = l =>
                 {
                     l.Proiettile(15, 1.5f, new Effetti { danno = 45, spinta = 5, reazione = Reazione.Pesante }, volo: new Volo { perfora = true });
@@ -129,14 +129,14 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Serpente d'acqua", descrizione = "Combatte al tuo comando per 8 secondi",
-                genere = Genere.Potenziamento, mira = ModoMira.SuDiSe, costo = 25, ricarica = 17, preparazione = 0.45f,
+                genere = Genere.Potenziamento, mira = ModoMira.SuDiSe, costo = 25, ricarica = 17, cast = 1.2f, preparazione = 0.45f,
                 quando = (io, altro, d, ora) => d < 14,
                 effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 0.9f, new Bestia { aspetto = AspettoCreatura.Serpente, vita = 95, durata = 8, velocita = 5.2f, portata = 2.4f, ogni = 1.6f, morso = new Effetti { danno = 26 } }); }
             },
             new Spell
             {
                 nome = "Kraken", descrizione = "Emerge dall'arena, afferra gli avversari e li scaglia a terra",
-                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 15, costo = 40, ricarica = 45, preparazione = 0.75f, raggioMinaccia = 4.2f, minacciaNelPunto = true,
+                genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 15, costo = 40, ricarica = 45, cast = 2.2f, preparazione = 0.75f, raggioMinaccia = 4.2f, minacciaNelPunto = true,
                 effetto = l =>
                 {
                     l.CongedaGrandi();
@@ -147,13 +147,13 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Pesce spada", descrizione = "Carica in linea retta e trafigge tutti quelli che incontra",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 15, costo = 25, ricarica = 10,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 15, costo = 25, ricarica = 10, cast = 1,
                 effetto = l => l.Proiettile(27, 0.6f, new Effetti { danno = 75, reazione = Reazione.Pesante }, volo: new Volo { perfora = true })
             },
             new Spell
             {
                 nome = "Murena", descrizione = "Sbuca da una buca, afferra e trascina",
-                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 14, raggioMinaccia = 13,
+                genere = Genere.Controllo, turno = 2, mira = ModoMira.Bersaglio, portata = 13, costo = 30, ricarica = 14, cast = 1.2f, raggioMinaccia = 13,
                 effetto = l => l.ColpisciBersaglio(new Effetti { danno = 45, spinta = -10 }, v => l.Dopo(0.27f, () => l.Controlla(v, Controllo.Radica, 0.8f)))
             },
             new Spell
@@ -175,14 +175,14 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Squalo bianco", descrizione = "Una creatura grande che caccia per 10 secondi",
-                genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 30, ricarica = 22, preparazione = 0.5f,
+                genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 30, ricarica = 22, cast = 1.5f, preparazione = 0.5f,
                 quando = (io, altro, d, ora) => d < 16,
                 effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 1.1f, new Bestia { aspetto = AspettoCreatura.SqualoBianco, vita = 130, durata = 10, velocita = 6, portata = 2.6f, ogni = 1.7f, morso = new Effetti { danno = 18, reazione = Reazione.Pesante } }); }
             },
             new Spell
             {
                 nome = "Leviatano", descrizione = "Gira attorno all'arena e divora chi trova sul percorso",
-                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f,
+                genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, cast = 2.5f, preparazione = 0.8f,
                 effetto = l => l.Ripeti(6, 0.95f, i =>
                 {
                     // Emerge dove l'avversario sta andando, non dove è: chi cambia direzione lo evita.

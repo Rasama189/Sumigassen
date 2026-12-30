@@ -18,7 +18,8 @@ Il server decide tutto. Le regole stanno in `gioco/Assets/Sumigassen/Regole` e n
 | Aspetto e pose del personaggio | `Aspetto/Figura.cs`, `Aspetto/Posa.cs` |
 | Effetti delle spell | `Aspetto/AspettoEntita.cs` |
 | Ciò che si vede mentre si casta, si lancia o si viene interrotti | `Aspetto/Raccolta.cs`, segno a terra in `Shader/Segno.shader` |
-| Icone delle spell | `Interfaccia/Pezzi/IconeSpell.cs`; chi non ne ha una usa quella del suo tipo |
+| Icone delle spell | Lava e Ghiaccio in `Interfaccia/Pezzi/IconeSpell.cs`; le altre si compongono in `strumenti/icone/elenco.js` e si scrivono con `node strumenti/icone/disegna.js` |
+| Come vola la materia lanciata | `Aspetto/Peso.cs` (carattere di ogni materia e strada di ogni spell), `Aspetto/Lanciata.cs`, `Aspetto/CorpoFluido.cs` per i proiettili |
 | Suoni | cartella `Suoni`; come sono mescolati in `strumenti/unity/MescolaSuoni.cs` |
 | HUD | `Interfaccia/Hud.cs` e `Interfaccia/Hud.uss`; le barre sopra la testa in `Interfaccia/Pezzi/Targa.cs` |
 | Schermata di scelta | `Interfaccia/SchermataScelta.cs` e `Interfaccia/Scelta.uss`; le sue regole stanno in `Regole/Scelta.cs` |
@@ -31,11 +32,13 @@ Le regole compilano anche fuori da Unity, così i controlli durano due secondi:
 cd strumenti/simulatore
 dotnet run -c Release -- controlli
 dotnet run -c Release -- equilibrio 60
+dotnet run -c Release -- coppia Lava Ghiaccio 1000
 dotnet run -c Release -- tara 12 20
 dotnet run -c Release -- tornei 500
 ```
 
 - `equilibrio` fa giocare ogni sottoclasse contro tutte le altre: ognuna deve stare tra il 40% e il 60%.
+- `coppia` mette di fronte due sole sottoclassi e racconta i dettagli: chi vince con ogni tipo di set, quanto si casta, quanto si ferma. Con `Lava=1.1` in fondo prova una taratura senza cambiarla.
 - `tara` cerca da sola le tarature e le stampa; `strumenti/applica-taratura.js` le copia in `Schede.cs`.
 - `tornei` gioca tornei interi e dice quanto durano e quanto rende ogni talento.
 
@@ -49,7 +52,7 @@ La taratura moltiplica i danni delle spell di una sottoclasse, non quelli dell'a
 - **Interrotta** da parata, silenzio o blocco: la risorsa è persa, la ricarica è a metà. Un'ultimate riprende metà risorsa e torna in 15 secondi.
 - **Annullata** da chi lancia (X, o di nuovo lo stesso tasto dopo 0,2 secondi): la risorsa torna tutta, la spell è pronta dopo 1 secondo.
 - Chi non si vede (fumo, buio, invisibile, dietro una colonna) non si può interrompere.
-- I tempi di Lava e Ghiaccio sono nelle schede. Quelli delle altre 16 li ricava per ora `Schede.Converti`: ultimate 2 o 2,5 secondi, al massimo sei spell normali castate per sottoclasse.
+- I tempi stanno nella scheda di ogni spell. Ogni sottoclasse ha da quattro a sei spell normali castate, le ultimate vanno da 1,8 a 2,5 secondi.
 - In rete il server fa partire una castata dopo aver aspettato il ritardo di chi si difende, fino a 150 millisecondi: una parata premuta in tempo sullo schermo vale.
 
 ## La lava come materia
@@ -61,6 +64,10 @@ La taratura moltiplica i danni delle spell di una sottoclasse, non quelli dell'a
 - **Reazioni:** le spell d'Acqua la induriscono in 0,4 secondi e alzano vapore che nasconde; quelle d'Aria la raffreddano tre volte più in fretta; Plasma, Cenere e il Pugno di magma riscaldano la roccia e la riportano liquida. La lava lanciata sulla roccia invece ci si posa sopra. La lava sul ghiaccio lo scioglie in vapore.
 - **Forma:** `Regole/Sagoma.cs` dice per ogni punto a che altezza è la roccia. La usano regole, simulatore, collisioni (`Rete/FormeColata.cs`) e disegno (`Aspetto/Colata.cs`). Una forma nuova si aggiunge lì.
 - **Velocità:** il gioco avviato con `-misura percorso.txt` riempie un duello di 40 colate e scrive quanti fotogrammi fa.
+
+### Vedere gli effetti
+
+`strumenti/duello-solo.sh` apre un duello contro un avversario fermo. Poi `strumenti/campo.sh` fotografa una spell di fianco e `strumenti/giostra.sh` ne mette molte in una foto sola.
 
 ## Come viaggia un colpo
 

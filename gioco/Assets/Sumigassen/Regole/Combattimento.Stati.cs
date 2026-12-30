@@ -12,6 +12,7 @@ namespace Sumi.Regole
             // Con i piedi nella propria lava calda il gelo non attecchisce.
             if (tipo == Controllo.Congela && SullaPropriaLava(v)) return;
 
+
             if (Ora > v.ultimoControllo + Tempo.Istanti(Numeri.MemoriaControlli)) v.controlliDiFila = 0;
             v.controlliDiFila++;
             if (v.controlliDiFila > 2) return;
