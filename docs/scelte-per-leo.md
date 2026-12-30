@@ -1,5 +1,7 @@
 # Scelte per Leo
 
+> **Risposte di Leo, 30 dicembre 2026.** 1: rami caricati su GitHub. 2: modulo Linux e server dopo manichino e modelli. 12: tornei a squadre sì, 2 contro 2 e 3 contro 3, provati prima con i computer. 27: codice di recupero alla creazione del conto. Tutte le altre sono confermate come sono. La 25 e la 29 cambiano con il guardaroba: vedi il [progetto](superpowers/specs/2026-12-30-livello-artista-e-manichino-design.md). Resta da scrivere solo il regolamento dei dati (28), prima di aprire al pubblico.
+
 Raccolte mentre lavoravo da solo, dal 30 dicembre 2026. Dove c'era da decidere ho messo un valore ragionevole e sono andato avanti: se una riga ti va bene così, non devi fare niente.
 
 ## Serve un tuo sì
