@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d61642c9e1879244588e8b1a389f43e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Sumi.Rete::Sumi.Rete.EntitaInRete
-  <Ghost>k__BackingField: {fileID: 0}
+  <Ghost>k__BackingField: {fileID: 1066253787897800060}
 --- !u!114 &1066253787897800060
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -74,12 +74,13 @@ MonoBehaviour:
   MaxSendRate: 0
   SnapshotHistorySize: 0
   FullTickSmoothing: 0
-  prefabId: 
+  prefabId: ef2d1a214abcc9747906cec09730901e
   prefabReference: {fileID: 0}
   SkipAutomaticPrefabRegistration: 0
   UseUniformScale: 1
   <DelaySpawning>k__BackingField: 0
-  m_AllBehaviours: []
+  m_AllBehaviours:
+  - {fileID: 3220651081168463319}
   <ParentReplication>k__BackingField: 0
 --- !u!114 &7463337360243889945
 MonoBehaviour:

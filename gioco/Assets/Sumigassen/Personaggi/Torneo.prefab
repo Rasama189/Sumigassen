@@ -60,12 +60,13 @@ MonoBehaviour:
   MaxSendRate: 0
   SnapshotHistorySize: 0
   FullTickSmoothing: 0
-  prefabId: 
+  prefabId: 3c7e108c56dea3f4ea69868ef227fb77
   prefabReference: {fileID: 0}
   SkipAutomaticPrefabRegistration: 0
   UseUniformScale: 0
   <DelaySpawning>k__BackingField: 0
-  m_AllBehaviours: []
+  m_AllBehaviours:
+  - {fileID: 8706246432287112034}
   <ParentReplication>k__BackingField: 0
 --- !u!114 &8706246432287112034
 MonoBehaviour:
@@ -79,4 +80,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddbfd47c8d7c9894b91856fa088d1648, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Sumi.Rete::Sumi.Rete.TorneoInRete
-  <Ghost>k__BackingField: {fileID: 0}
+  <Ghost>k__BackingField: {fileID: 1236763181638465149}
