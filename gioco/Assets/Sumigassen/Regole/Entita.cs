@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Sumi.Regole
 {
-    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo }
+    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo, Raggio, Creatura, Stella, Linea }
 
     /// <summary>La parte di un'entità che serve a disegnarla. Viaggia in rete una volta sola, alla nascita.</summary>
     [Serializable]
@@ -16,6 +16,11 @@ namespace Sumi.Regole
         public float lunghezza;
         public float larghezza;
         public float velocita;
+        /// <summary>Per le creature, nella forma di <see cref="AspettoCreatura"/>. Per il resto, una variante della spell.</summary>
+        public int aspetto;
+        /// <summary>Ferma anche i corpi, non solo i proiettili.</summary>
+        public bool solido;
+        public float altezza;
         public uint inizio;
         public uint fine;
 
@@ -32,12 +37,25 @@ namespace Sumi.Regole
         public Vector3 posizione;
         public Vector3 verso = Vector3.forward;
         public bool finita;
+        public bool Lava => suolo?.lava == true;
+        public bool Ghiaccio => suolo?.ghiaccio == true;
+        public bool Ovunque => suolo?.ovunque == true;
         /// <summary>La rete deve seguirne la posizione.</summary>
-        public bool SiMuove => dati.genere == (int)GenereEntita.Proiettile;
+        public bool SiMuove => (GenereEntita)dati.genere is GenereEntita.Proiettile or GenereEntita.Raggio or GenereEntita.Creatura || suolo?.segue != null;
 
-        public bool lava, ghiaccio, ovunque;
-        public float dannoAlSecondo, rallenta;
-        public bool scivola, veloceChiLancia;
+        public Volo volo;
+        public Suolo suolo;
+        public Bestia bestia;
+        public float vita;
+        public uint prossimoMorso;
+        public int rimbalzi;
+        public bool tornando;
+        public readonly System.Collections.Generic.HashSet<int> giaColpiti = new();
+        /// <summary>Da quale istante ognuno è dentro senza uscire.</summary>
+        public readonly System.Collections.Generic.Dictionary<int, uint> dentroDa = new();
+        /// <summary>Chiamata quando l'entità finisce, per qualsiasi motivo.</summary>
+        public Action allaFine;
+
 
         public Effetti effetti;
         public Spell spell;
@@ -50,7 +68,7 @@ namespace Sumi.Regole
         /// <summary>Vero se un punto a terra è dentro la zona, la striscia o a contatto con il muro.</summary>
         public bool Contiene(Vector3 p, uint ora, float margine = 0f)
         {
-            if (ovunque) return true;
+            if (suolo?.ovunque == true) return true;
             if (Mathf.Abs(p.y - posizione.y) > Altezza) return false;
             Vector3 d = p - posizione;
             d.y = 0f;
@@ -77,7 +95,7 @@ namespace Sumi.Regole
             float d0 = Vector3.Dot(da - posizione, verso), d1 = Vector3.Dot(a - posizione, verso);
             if (d0 * d1 > 0f || Mathf.Approximately(d0, d1)) return false;
             Vector3 taglio = Vector3.Lerp(da, a, d0 / (d0 - d1)) - posizione;
-            return Mathf.Abs(Vector3.Dot(taglio, Vector3.Cross(Vector3.up, verso))) <= dati.larghezza / 2f && taglio.y < 3f;
+            return Mathf.Abs(Vector3.Dot(taglio, Vector3.Cross(Vector3.up, verso))) <= dati.larghezza / 2f && taglio.y - posizione.y < (dati.altezza > 0f ? dati.altezza : 3f);
         }
     }
 }

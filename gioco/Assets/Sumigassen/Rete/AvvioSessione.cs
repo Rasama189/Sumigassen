@@ -182,7 +182,7 @@ namespace Sumi.Rete
                 await scrive.WriteLineAsync(domanda);
                 Task<string> attesa = legge.ReadLineAsync();
                 // Una stanza nuova deve accendersi: può volerci qualche secondo.
-                if (await Task.WhenAny(attesa, Task.Delay(20000)) != attesa) throw new TimeoutException();
+                if (await Task.WhenAny(attesa, Task.Delay(45000)) != attesa) throw new TimeoutException();
                 risposta = await attesa ?? "";
             }
             catch (Exception) { risposta = ""; }

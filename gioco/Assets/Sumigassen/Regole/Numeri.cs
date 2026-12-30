@@ -41,6 +41,16 @@ namespace Sumi.Regole
         public const float BloccoMassimo = 2f;
         public const float MemoriaControlli = 8f;     // (p) dopo tanti secondi senza controlli si riparte da capo
 
+        public const float CatenaLunga = 3.2f;        // (p) quanto ci si allontana da incatenati
+        public const float VistaNelBuio = 5.5f;       // (p)
+        public const float UltimateFallita = 3f;      // chi usa il potere resta senza forze
+        public const float PotereDaMaledizione = 5f;  // al secondo, per ogni maledizione attiva: 20 secondi per riempirla
+        public const float PotereDaCreatura = 0.32f;  // (p) per ogni punto di danno di non morti e demoni
+        public const float PreparazioneMorso = 0.5f;  // (p) l'avviso prima del morso di una creatura
+        public const float DurataFango = 5f;          // (p)
+        public const int ScheggeMassime = 6;          // (p)
+        public const float SovraccaricoCosto = 1.3f;  // (p)
+
         // Stagger, 1 contro 1
         public const int StaggerPieno = 4;
         public const float StaggerPronto = 5f;

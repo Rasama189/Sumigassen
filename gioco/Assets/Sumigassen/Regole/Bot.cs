@@ -63,10 +63,10 @@ namespace Sumi.Regole
             // Dopo uno scambio ci si stacca un momento, come farebbe una persona.
             if (ora < prendeFiatoFino) return (-verso * 0.7f + lato).normalized;
 
-            bool mischia = Schede.RisorsaDi(io.sottoclasse) == Risorsa.Energia;
+            bool mischia = Schede.DaMischia(io.sottoclasse);
             float ideale = mischia ? 1.8f : 7f;
             // Il mago con poco mana si avvicina: gli attacchi base sono gratis.
-            if (!mischia && io.a.risorsa < 20f) ideale = 1.8f;
+            if (!mischia && io.Risorsa == Risorsa.Mana && io.a.risorsa < 20f || io.s.SenzaSpell(ora)) ideale = 1.8f;
 
             if (distanza > ideale + 0.6f) return (verso + lato * 0.25f).normalized;
             if (distanza < ideale - 1f) return (-verso + lato * 0.5f).normalized;

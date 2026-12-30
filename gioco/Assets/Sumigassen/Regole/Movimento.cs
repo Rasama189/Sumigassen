@@ -75,6 +75,8 @@ namespace Sumi.Regole
         public float rallentamento;
         /// <summary>Sul ghiaccio: si parte e ci si ferma con fatica.</summary>
         public bool scivola;
+        /// <summary>Una corrente che si somma a qualsiasi movimento, in metri al secondo.</summary>
+        public Vector3 corrente;
         /// <summary>Spinta di un colpo o della schivata, in metri al secondo. Prende il posto della corsa.</summary>
         public Vector3 spinta;
         public bool spinto;
@@ -111,7 +113,10 @@ namespace Sumi.Regole
         }
 
         /// <summary>Fa avanzare il movimento di un istante e restituisce lo spostamento da compiere, in metri.</summary>
-        public static Vector3 Avanza(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante, float tempo)
+        public static Vector3 Avanza(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante, float tempo) =>
+            Mossa(ref stato, r, p, istante, tempo) + r.corrente * tempo;
+
+        static Vector3 Mossa(ref StatoMovimento stato, RichiestaMovimento r, ParametriMovimento p, uint istante, float tempo)
         {
             if (r.scatta && istante >= stato.scattoPronto) return Scatta(ref stato, r, p, istante);
 

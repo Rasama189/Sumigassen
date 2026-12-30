@@ -34,10 +34,22 @@ namespace Sumi.Regole
         public float preparazione = 0.45f;
         public float recupero = 0.2f;
         public bool conCarica;
+        /// <summary>Secondi in cui la spell resta attiva mentre la si orienta. Essere fermati la interrompe.</summary>
+        public float canale;
+        /// <summary>Gradi al secondo con cui si può girare una spell attiva.</summary>
+        public float gira = 70f;
+        /// <summary>Si può lanciare anche da silenziati: di solito perché toglie proprio quell'effetto.</summary>
+        public bool sempre;
+        /// <summary>Cambia con Cambio di forma e Doppia forma.</summary>
+        public bool cambiaForma;
+        /// <summary>Il consiglio per il computer: quando vale la pena lanciarla. Null: decide da genere e portata.</summary>
+        public Func<Combattente, Combattente, float, uint, bool> quando;
         /// <summary>Raggio entro cui il colpo minaccia qualcuno. Zero se non c'è un colpo diretto da cui difendersi.</summary>
         public float raggioMinaccia;
         /// <summary>Il colpo cade nel punto mirato e non attorno a chi lancia.</summary>
         public bool minacciaNelPunto;
+        /// <summary>Colpisce in linea retta davanti a chi lancia: è la metà della larghezza.</summary>
+        public float minacciaInLinea;
         /// <summary>Colpisce solo chi sta vicino al ghiaccio.</summary>
         public bool minacciaSulGhiaccio;
         public Action<Lancio> effetto;
@@ -48,28 +60,4 @@ namespace Sumi.Regole
         public float Finestra => Ultimate ? Numeri.FinestraUltimate : Numeri.FinestraNormale;
     }
 
-    /// <summary>Cosa succede a chi viene colpito.</summary>
-    public sealed class Effetti
-    {
-        public float danno;
-        public float bruciaAlSecondo, bruciaPer;
-        public Controllo controllo;
-        public float controlloPer;
-        public float rallenta, rallentaPer;
-        /// <summary>I rallentamenti di più colpi si sommano, fino al 60%.</summary>
-        public bool rallentaDiPiu;
-        /// <summary>Metri: positivi allontanano, negativi tirano verso chi colpisce.</summary>
-        public float spinta;
-        public bool rompeScudi;
-        /// <summary>Danno in più, in frazione, contro chi è rallentato o congelato.</summary>
-        public float bonusSuRallentati;
-        public Reazione reazione = Reazione.Pancia;
-
-        public Effetti Con(float moltiplicatore)
-        {
-            var e = (Effetti)MemberwiseClone();
-            e.danno *= moltiplicatore;
-            return e;
-        }
-    }
 }

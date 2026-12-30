@@ -11,10 +11,13 @@ namespace Sumi.Regole
         bool Libero(Vector3 da, Vector3 a);
         /// <summary>Il punto di pavimento sotto una posizione.</summary>
         Vector3 Suolo(Vector3 punto);
+        /// <summary>Il primo ostacolo tra due punti: dove si tocca e da che parte guarda la sua faccia.</summary>
+        bool Urta(Vector3 da, Vector3 a, out Vector3 punto, out Vector3 normale);
     }
 
     /// <summary>
     /// Il giudice del duello. Gira solo sul server: decide chi viene colpito, quanto danno subisce e con quali effetti.
+    /// Qui c'è il giro di ogni istante e la strada che fa un colpo; stati, entità e minacce stanno nei file accanto.
     /// </summary>
     public sealed partial class Combattimento
     {
@@ -29,15 +32,44 @@ namespace Sumi.Regole
             public Action<Combattente> poi;
         }
 
-        const float RaggioCorpo = 0.4f;
-        const int IstantiTraToccate = 15;
+        /// <summary>Un colpo già deciso che arriverà tra poco: la vittima lo vede e può difendersi.</summary>
+        sealed class ColpoAnnunciato
+        {
+            public Combattente autore, vittima;
+            public Effetti effetti;
+            public int azione;
+            public uint istanza, impatto;
+            public Func<Vector3> da;
+            public Func<bool> arriva;
+            public Action<Combattente> poi;
+        }
+
+        /// <summary>Una corsa in avanti che colpisce chi trova.</summary>
+        sealed class Slancio
+        {
+            public Combattente autore;
+            public Spell spell;
+            public Effetti effetti;
+            public uint fino, istanza;
+            public float raggio;
+            public bool trapassa, haColpito;
+            public Action<Combattente> poi;
+            public Action manca;
+            public readonly HashSet<int> colpiti = new();
+        }
+
+        internal const float RaggioCorpo = 0.4f;
+        internal const int IstantiTraToccate = 15;
 
         readonly IMondo mondo;
         readonly List<Combattente> combattenti = new();
         readonly List<Entita> entita = new();
         readonly List<ColpoInSospeso> sospesi = new();
+        readonly List<ColpoAnnunciato> annunci = new();
+        readonly List<Slancio> slanci = new();
         readonly List<(uint quando, Action cosa)> programma = new();
         int ultimaEntita;
+        uint ultimoAnnuncio;
 
         public IReadOnlyList<Combattente> Combattenti => combattenti;
         public IReadOnlyList<Entita> Entita => entita;
@@ -55,6 +87,8 @@ namespace Sumi.Regole
         public void Aggiungi(Combattente c)
         {
             c.centro = centro;
+            c.arena = this;
+            c.precedente = c.posizione;
             combattenti.Add(c);
         }
 
@@ -62,6 +96,8 @@ namespace Sumi.Regole
         {
             combattenti.Remove(c);
             sospesi.RemoveAll(x => x.autore == c || x.vittima == c);
+            annunci.RemoveAll(x => x.autore == c || x.vittima == c);
+            slanci.RemoveAll(x => x.autore == c);
             foreach (Entita e in entita) if (e.autore == c) e.finita = true;
         }
 
@@ -69,8 +105,10 @@ namespace Sumi.Regole
         public void Sgombra()
         {
             sospesi.Clear();
+            annunci.Clear();
+            slanci.Clear();
             programma.Clear();
-            foreach (Entita e in entita) e.finita = true;
+            foreach (Entita e in entita) { e.finita = true; e.allaFine = null; }
             TogliFinite();
         }
 
@@ -88,6 +126,8 @@ namespace Sumi.Regole
 
             foreach (Combattente c in combattenti)
             {
+                c.passo = c.posizione - c.precedente;
+                c.precedente = c.posizione;
                 PagaDebito(c);
                 if (c.a.azione != 0 && c.a.impatto != 0 && ora >= c.a.impatto && c.azioneRisolta != c.a.inizio)
                 {
@@ -104,8 +144,17 @@ namespace Sumi.Regole
                 cosa();
             }
 
+            for (int i = slanci.Count - 1; i >= 0; i--) if (!AvanzaSlancio(slanci[i])) slanci.RemoveAt(i);
             for (int i = 0; i < entita.Count; i++) AvanzaEntita(entita[i]);
             TogliFinite();
+
+            for (int i = 0; i < annunci.Count; i++)
+            {
+                ColpoAnnunciato x = annunci[i];
+                if (x.impatto > ora) continue;
+                annunci.RemoveAt(i--);
+                if (x.vittima.Vivo && x.arriva()) Sospendi(x.autore, x.vittima, x.effetti, x.azione, x.istanza, x.da(), false, x.poi);
+            }
 
             for (int i = 0; i < sospesi.Count; i++)
             {
@@ -131,26 +180,44 @@ namespace Sumi.Regole
 
         void Risolvi(Combattente c)
         {
-            if (c.a.azione == Azioni.AttaccoBase)
-            {
-                int passo = c.a.passo;
-                bool ultimo = passo == Numeri.DannoBase.Length - 1;
-                var effetti = new Effetti
-                {
-                    danno = Numeri.DannoBase[passo],
-                    spinta = ultimo ? Numeri.SpintaQuintoColpo : 0f,
-                    reazione = ultimo ? Reazione.Pesante : passo % 2 == 0 ? Reazione.Testa : Reazione.Pancia
-                };
-                if (!Mischia(c, Numeri.PortataBase, Numeri.AngoloBase, effetti, Azioni.AttaccoBase, c.a.inizio, null)) SpezzaCatena(c);
-                return;
-            }
+            if (c.a.azione == Azioni.AttaccoBase) { ColpoBase(c); return; }
 
             Spell spell = Schede.Trova(c.a.azione);
-            if (spell.Offensiva) c.r.spellLanciate++;
+            if (spell.Offensiva)
+            {
+                c.r.spellLanciate++;
+                SiScopre(c);
+            }
             var lancio = new Lancio(this, c, spell);
             spell.effetto(lancio);
-            if (spell.raggioMinaccia > 0f && !lancio.haColpito) AzzeraSerie(c);
+            if ((spell.raggioMinaccia > 0f || spell.minacciaInLinea > 0f) && !lancio.haColpito) AzzeraSerie(c);
+            if (spell.Ultimate && !lancio.haColpito) UltimateFallita(c);
         }
+
+        void ColpoBase(Combattente c)
+        {
+            SiScopre(c);
+            int passo = c.a.passo;
+            bool ultimo = passo == Numeri.DannoBase.Length - 1, colosso = c.s.Ha(Stato.Colosso, Ora);
+            var effetti = new Effetti
+            {
+                danno = Numeri.DannoBase[passo] * (1f + c.doti.base_) * (colosso ? 2f : c.s.Ha(Stato.Avatar, Ora) ? 1.5f : 1f),
+                spinta = ultimo ? Numeri.SpintaQuintoColpo : 0f,
+                fango = colosso ? 1 : 0,
+                reazione = ultimo ? Reazione.Pesante : passo % 2 == 0 ? Reazione.Testa : Reazione.Pancia
+            };
+            float portata = Numeri.PortataBase + (colosso ? 0.9f : 0f);
+            if (!Mischia(c, portata, Numeri.AngoloBase, effetti, Azioni.AttaccoBase, c.a.inizio, null)) SpezzaCatena(c);
+
+            // Le copie d'argilla ripetono i colpi di chi le ha fatte.
+            foreach (Entita e in entita)
+                if (e.bestia?.aspetto == AspettoCreatura.DoppioDArgilla && e.autore == c && !e.finita)
+                    foreach (Combattente v in combattenti)
+                        if (Nemico(c, v) && Distanza(v.posizione, e.posizione) < 2.8f) Infliggi(c, v, effetti.danno * 0.6f, false, 0);
+        }
+
+        // Chi attacca si fa vedere. La notte senza fine nasconde di nuovo subito dopo, ma non mentre si colpisce.
+        void SiScopre(Combattente c) => c.s.stati[Stato.Invisibile] = 0;
 
         static void SpezzaCatena(Combattente c)
         {
@@ -159,13 +226,36 @@ namespace Sumi.Regole
             c.a.prenotato = false;
         }
 
+        // Chi vive di potere rischia tutto sull'ultimate: se non prende nessuno resta senza forze.
+        void UltimateFallita(Combattente c)
+        {
+            if (c.Risorsa == Risorsa.Potere) c.s.stati[Stato.Esausto] = Ora + Tempo.Istanti(Numeri.UltimateFallita);
+        }
+
+        // ---------- chi può essere colpito ----------
+
+        internal bool Nemico(Combattente autore, Combattente v) => v != autore && v.Vivo;
+
+        internal static float Distanza(Vector3 a, Vector3 b)
+        {
+            a.y = b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        /// <summary>Vero se il primo riesce a vedere il secondo: niente fumo, buio, accecamento o invisibilità.</summary>
+        internal bool Vede(Combattente a, Combattente b)
+        {
+            if (b.s.Ha(Stato.Invisibile, Ora) || a.s.Ha(Stato.Accecato, Ora) || a.s.Ha(Stato.NelFumo, Ora) || b.s.Ha(Stato.NelFumo, Ora)) return false;
+            return !a.s.Ha(Stato.NelBuio, Ora) || Distanza(a.posizione, b.posizione) < Numeri.VistaNelBuio;
+        }
+
         internal bool Mischia(Combattente autore, float portata, float angolo, Effetti effetti, int azione, uint istanza, Action<Combattente> poi)
         {
             bool colpito = false;
             Vector3 verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
             foreach (Combattente v in combattenti)
             {
-                if (v == autore || !v.Vivo) continue;
+                if (!Nemico(autore, v) || v.s.Ha(Stato.InVolo, Ora)) continue;
                 Vector3 d = v.posizione - autore.posizione;
                 if (Mathf.Abs(d.y) > 1.8f) continue;
                 d.y = 0f;
@@ -174,19 +264,51 @@ namespace Sumi.Regole
                 Sospendi(autore, v, effetti, azione, istanza, autore.posizione, true, poi);
                 colpito = true;
             }
+            foreach (Entita e in entita)
+            {
+                if (!Abbattibile(e, autore)) continue;
+                Vector3 d = e.posizione - autore.posizione;
+                d.y = 0f;
+                if (d.magnitude <= portata + e.dati.raggio && Vector3.Angle(verso, d) <= angolo / 2f + 15f) ColpisciBestia(e, autore, effetti.danno, azione);
+            }
             return colpito;
         }
 
-        internal Combattente TrovaBersaglio(Combattente autore, float portata)
+        /// <summary>Colpisce chi sta in una striscia davanti a un punto. Restituisce vero se ha preso qualcuno.</summary>
+        internal bool InLinea(Combattente autore, Vector3 da, Vector3 verso, float lunga, float mezzaLarga, Effetti effetti, int azione, uint istanza, bool attraversaMuri, Action<Combattente> poi)
+        {
+            bool colpito = false;
+            foreach (Combattente v in combattenti)
+            {
+                if (!Nemico(autore, v) || !NellaLinea(v.posizione, da, verso, lunga, mezzaLarga)) continue;
+                if (!attraversaMuri && (!mondo.Libero(da + Vector3.up, v.Petto) || MuroInMezzo(autore, da + Vector3.up, v.Petto))) continue;
+                Sospendi(autore, v, effetti, azione, istanza, da, false, poi);
+                colpito = true;
+            }
+            foreach (Entita e in entita)
+                if (Abbattibile(e, autore) && NellaLinea(e.posizione, da, verso, lunga, mezzaLarga + e.dati.raggio)) ColpisciBestia(e, autore, effetti.danno, azione);
+            return colpito;
+        }
+
+        internal static bool NellaLinea(Vector3 p, Vector3 da, Vector3 verso, float lunga, float mezzaLarga)
+        {
+            Vector3 d = p - da;
+            if (Mathf.Abs(d.y) > 3f) return false;
+            d.y = 0f;
+            float avanti = Vector3.Dot(d, verso);
+            return avanti >= -0.3f && avanti <= lunga + RaggioCorpo && (d - verso * avanti).magnitude <= mezzaLarga + RaggioCorpo;
+        }
+
+        internal Combattente TrovaBersaglio(Combattente autore, float portata, bool ancheDietroIMuri = false)
         {
             Combattente migliore = null;
             float punteggio = float.MaxValue;
             Vector3 verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
             foreach (Combattente v in combattenti)
             {
-                if (v == autore || !v.Vivo) continue;
+                if (!Nemico(autore, v) || !Vede(autore, v)) continue;
                 Vector3 d = v.posizione - autore.posizione;
-                if (d.magnitude > portata + RaggioCorpo || !mondo.Libero(autore.Petto, v.Petto)) continue;
+                if (d.magnitude > portata + RaggioCorpo || !ancheDietroIMuri && !mondo.Libero(autore.Petto, v.Petto)) continue;
                 if (v.id == autore.bersaglio) return v;
                 float p = d.magnitude + Vector3.Angle(verso, d) * 0.2f;
                 if (p < punteggio) { punteggio = p; migliore = v; }
@@ -196,9 +318,11 @@ namespace Sumi.Regole
 
         internal bool MuroInMezzo(Combattente autore, Vector3 da, Vector3 a)
         {
-            foreach (Entita e in entita) if (e.autore != autore && e.Ferma(da, a)) return true;
+            foreach (Entita e in entita) if (e.autore != autore && !e.finita && e.Ferma(da, a)) return true;
             return false;
         }
+
+        // ---------- la strada di un colpo ----------
 
         // Il colpo ha raggiunto la vittima, ma si aspetta quanto serve perché la sua risposta arrivi dalla rete.
         internal void Sospendi(Combattente autore, Combattente vittima, Effetti effetti, int azione, uint istanza, Vector3 da, bool inMischia, Action<Combattente> poi) =>
@@ -208,10 +332,24 @@ namespace Sumi.Regole
                 scade = Ora + (uint)vittima.ritardo, da = da, inMischia = inMischia, poi = poi
             });
 
+        /// <summary>
+        /// Prepara un colpo che arriverà tra un po', con il suo avviso. All'impatto si controlla ancora se arriva davvero.
+        /// </summary>
+        internal void Annuncia(Combattente autore, Combattente vittima, float tra, Effetti effetti, int azione, Func<Vector3> da, Func<bool> arriva, Action<Combattente> poi = null) =>
+            annunci.Add(new ColpoAnnunciato
+            {
+                autore = autore, vittima = vittima, effetti = effetti, azione = azione, istanza = NuovaIstanza(),
+                impatto = Ora + Tempo.Istanti(Mathf.Max(Numeri.FinestraNormale + 0.02f, tra)), da = da, arriva = arriva, poi = poi
+            });
+
+        /// <summary>Un numero di colpo che nessuna azione può avere: le azioni usano l'istante in cui cominciano.</summary>
+        internal uint NuovaIstanza() => 0x80000000u + ++ultimoAnnuncio;
+
         void Applica(ColpoInSospeso c)
         {
             Combattente v = c.vittima, autore = c.autore;
             if (!v.Vivo) return;
+            if (c.effetti.soloATerra && v.posizione.y - mondo.Suolo(v.posizione).y > 0.35f) return;
 
             var difesa = v.a.difesaIstanza == c.istanza ? (Difesa)v.a.difesa : Difesa.Nessuna;
             Spell spell = Schede.Trova(c.azione);
@@ -224,18 +362,20 @@ namespace Sumi.Regole
                 v.r.schivate++;
                 Reagisci(v, 0f, Reazione.Schivata, verso);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore); else AzzeraSerie(autore);
+                if (spell?.Ultimate == true) UltimateFallita(autore);
                 return;
             }
 
             if (difesa is Difesa.Parata or Difesa.Perfetta)
             {
+                float quota = (spell?.Ultimate == true ? Numeri.DannoParatoUltimate : Numeri.DannoParato) * (1f - v.doti.parata);
                 v.r.parate++;
                 if (difesa == Difesa.Perfetta) v.r.perfette++;
-                float quota = spell?.Ultimate == true ? Numeri.DannoParatoUltimate : Numeri.DannoParato;
-                Infliggi(autore, v, c.effetti.danno * quota, true, c.azione);
+                Infliggi(autore, v, c.effetti.danno * quota, true, c.azione, c.effetti);
                 Reagisci(v, c.effetti.danno * quota, Reazione.Parata, verso);
+                if (v.s.Ha(Stato.EgidaSolare, Ora)) Cura(v, 45f);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore);
-                if (difesa == Difesa.Perfetta && Ora >= autore.s.basaltoFino)
+                if (difesa == Difesa.Perfetta && !autore.s.Inarrestabile(Ora))
                 {
                     autore.s.scopertoFino = Ora + Tempo.Istanti(Numeri.ScopertoDopoPerfetta);
                     autore.a.azione = 0;
@@ -243,32 +383,62 @@ namespace Sumi.Regole
                 return;
             }
 
+            if (Contromossa(autore, v, c, verso)) return;
             ApplicaEffetti(autore, v, c.effetti, c.azione, c.istanza, verso, c.inMischia);
             c.poi?.Invoke(v);
         }
 
+        // Specchio e parata del vento: il colpo non arriva e torna indietro.
+        bool Contromossa(Combattente autore, Combattente v, ColpoInSospeso c, Vector3 verso)
+        {
+            if (v.s.Ha(Stato.Specchio, Ora) && c.azione > 0)
+            {
+                v.s.stati[Stato.Specchio] = 0;
+                Reagisci(v, 0f, Reazione.Parata, verso);
+                ApplicaEffetti(v, autore, c.effetti, 0, c.istanza, -verso, false);
+                CaricaPotere(v, 20f);
+                return true;
+            }
+            if (!v.s.Ha(Stato.ParataDelVento, Ora)) return false;
+            v.s.stati[Stato.ParataDelVento] = 0;
+            Reagisci(v, 0f, Reazione.Parata, verso);
+            ApplicaEffetti(v, autore, new Effetti { danno = 70f, spinta = 2f, reazione = Reazione.Testa }, 0, c.istanza, -verso, false);
+            return true;
+        }
 
         internal void ApplicaEffetti(Combattente autore, Combattente v, Effetti e, int azione, uint istanza, Vector3 verso, bool inMischia)
         {
-            if (Ora < v.s.bozzoloFino) return;
+            if (Ora < v.s.bozzoloFino || !v.Vivo) return;
 
             if (e.rompeScudi && v.s.scudo > 0f) RompiScudo(v, restituisci: false);
 
             float danno = e.danno;
             if (e.bonusSuRallentati > 0f && v.s.Rallentato(Ora)) danno *= 1f + e.bonusSuRallentati;
+            if (e.bonus != null) danno *= e.bonus(autore, v, Ora);
             if (Ora < v.s.congelatoFino && danno >= 50f) v.s.congelatoFino = Ora;
+            // Chi scappa per la paura si riprende appena viene colpito.
+            if (danno > 0f && v.s.Ha(Stato.Terrorizzato, Ora)) v.s.stati[Stato.Terrorizzato] = 0;
 
-            Infliggi(autore, v, danno, true, azione);
+            Infliggi(autore, v, danno, true, azione, e);
             Reagisci(v, danno, e.reazione, verso);
+            if (!v.Vivo) return;
 
-            if (inMischia && v.scudoRallentaInMischia > 0f && v.s.scudo > 0f) Rallenta(autore, v.scudoRallentaInMischia, 2f, false);
-            if (e.bruciaPer > 0f)
+            if (inMischia)
             {
-                v.s.bruciaAlSecondo = e.bruciaAlSecondo;
-                v.s.bruciaFino = Ora + Tempo.Istanti(e.bruciaPer);
+                if (v.scudoRallentaInMischia > 0f && v.s.scudo > 0f) Rallenta(autore, v.scudoRallentaInMischia, 2f, false);
+                if (v.s.Ha(Stato.CampoElettrico, Ora)) { Infliggi(v, autore, 14f, false, 0); Rallenta(autore, 0.3f, 1.5f, false); }
             }
+            if (e.bruciaPer > 0f) Ammala(autore, v, azione, e.bruciaAlSecondo, e.bruciaPer, e.malanno);
             if (e.rallenta > 0f) Rallenta(v, e.rallenta, e.rallentaPer, e.rallentaDiPiu);
+            if (e.fango > 0) Infanga(v, e.fango);
+            if (e.schegge > 0) v.s.schegge = Mathf.Min(Numeri.ScheggeMassime, v.s.schegge + e.schegge);
+            if (e.rubaVita > 0f) Cura(autore, danno * e.rubaVita);
+            if (e.rubaRisorsa > 0f) RubaRisorsa(autore, v, e.rubaRisorsa);
+            if (e.interrompe && !v.s.Inarrestabile(Ora)) { v.a.azione = 0; v.a.prenotato = false; }
+            if (e.stato != Stato.Nessuno) v.s.stati[e.stato] = Max(v.s.stati[e.stato], Ora + Tempo.Istanti(e.statoPer));
             if (Ora < autore.s.cuoreGelidoFino) ColpoGelido(autore, v);
+            if (autore.s.Ha(Stato.CorpoDiFulmine, Ora)) Fulmina(autore, v);
+            Statica(autore, v);
 
             if (e.spinta != 0f) Spingi(v, e.spinta > 0f ? verso : -verso, Mathf.Abs(e.spinta), autore, e.spinta < 0f);
             if (e.controllo != Controllo.Nessuno) Controlla(autore, v, e.controllo, e.controlloPer);
@@ -276,26 +446,52 @@ namespace Sumi.Regole
             if (azione > 0) SegnaSpell(autore, v, istanza);
         }
 
+        static uint Max(uint a, uint b) => a > b ? a : b;
+
         // ---------- danno ----------
 
-        internal void Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione)
+        internal void Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione, Effetti e = null)
         {
             if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return;
 
-            if (Schede.Batte(autore.Elemento, v.Elemento)) danno *= 1f + Numeri.VantaggioElementale;
+            danno *= Schede.TaraturaDi(autore.sottoclasse) * (1f + autore.doti.danno);
+            if (Schede.Batte(autore.Elemento, v.Elemento) && !v.doti.senzaDebolezza) danno *= 1f + Numeri.VantaggioElementale;
+            if (autore.s.Ha(Stato.Potenziato, Ora)) danno *= 1.25f;
+            if (autore.s.Ha(Stato.Debole, Ora)) danno *= 0.65f;
+            danno *= 1f - v.doti.difesa;
             if (Ora < v.s.basaltoFino) danno *= 0.65f;
+            if (v.s.Ha(Stato.Indurito, Ora)) danno *= 0.65f;
+            if (v.s.Ha(Stato.Colosso, Ora) || v.s.Ha(Stato.Avatar, Ora)) danno *= 0.6f;
+            if (v.s.Ha(Stato.QuartoStato, Ora)) danno *= 0.4f;
             if (Ora < v.s.cuoreDiMagmaFino && SullaPropriaLava(v)) danno *= 0.65f;
+
+            // Nel duello il legame di vita fa pagare metà del danno a chi lo infligge.
+            if (v.s.Ha(Stato.LegameDiVita, Ora) && v.legatoA is { Vivo: true } altro && altro != v)
+            {
+                danno *= 0.6f;
+                altro.s.vita = Mathf.Max(1f, altro.s.vita - danno * 0.5f);
+                v.r.danni += danno * 0.5f;
+                Cura(v, danno * 0.2f);
+            }
 
             if (diretto)
             {
-                if (Schede.RisorsaDi(v.sottoclasse) == Risorsa.Energia) Ricarica(v, Numeri.EnergiaPerColpoSubito);
-                if (azione == Azioni.AttaccoBase && Schede.RisorsaDi(autore.sottoclasse) == Risorsa.Energia) Ricarica(autore, Numeri.EnergiaPerColpoBase);
+                if (v.Risorsa == Risorsa.Energia) Ricarica(v, Numeri.EnergiaPerColpoSubito);
+                if (azione == Azioni.AttaccoBase && autore.Risorsa == Risorsa.Energia) Ricarica(autore, Numeri.EnergiaPerColpoBase * (1f + autore.doti.risorsa));
+                if (azione == Azioni.AttaccoBase) CaricaPotere(autore, 3f);
+                if (autore.sottoclasse == Sottoclasse.Sacerdote) CaricaPotere(autore, danno * 0.12f);
                 // Subire un colpo interrompe la propria serie: di spell a segno e di attacchi base.
                 AzzeraSerie(v);
-                if (Ora >= v.s.basaltoFino) SpezzaCatena(v);
+                if (!v.s.Inarrestabile(Ora)) SpezzaCatena(v);
+                v.ultimoColpoSubito = Ora;
+                autore.ultimoDannoInflitto = danno;
+                AccorciaMaledizioni(autore, v);
+                Rispondi(autore, v, danno);
             }
 
-            float suScudo = Mathf.Min(v.s.scudo, danno);
+            bool passaLoScudo = e?.ignoraScudi == true || diretto && autore.filoPerfetto > 0;
+            if (diretto && autore.filoPerfetto > 0) autore.filoPerfetto--;
+            float suScudo = passaLoScudo ? 0f : Mathf.Min(v.s.scudo, danno);
             if (suScudo > 0f)
             {
                 v.s.scudo -= suScudo;
@@ -308,20 +504,49 @@ namespace Sumi.Regole
             Danneggiato?.Invoke(autore, v, danno, azione);
         }
 
-        static void Ricarica(Combattente c, float quanto) => c.a.risorsa = Mathf.Min(Numeri.RisorsaMassima, c.a.risorsa + quanto);
+        // Le difese che fanno pagare ogni colpo a chi lo dà.
+        void Rispondi(Combattente autore, Combattente v, float danno)
+        {
+            if (v.s.Ha(Stato.ScudoVoltaico, Ora)) v.voltaico += danno;
+            if (!v.s.Ha(Stato.SangueDiVetro, Ora) || danno < 5f) return;
+            Infliggi(v, autore, 12f, false, 0);
+            autore.s.schegge = Mathf.Min(Numeri.ScheggeMassime, autore.s.schegge + 1);
+        }
+
+        internal static void Ricarica(Combattente c, float quanto) => c.a.risorsa = Mathf.Clamp(c.a.risorsa + quanto, 0f, Numeri.RisorsaMassima);
+
+        /// <summary>Riempie la barra di potere. Per chi usa mana o energia non fa nulla.</summary>
+        internal static void CaricaPotere(Combattente c, float quanto)
+        {
+            if (c.Risorsa == Risorsa.Potere) Ricarica(c, quanto * (quanto > 0f ? 1f + c.doti.risorsa : 1f));
+        }
+
+        internal void RubaRisorsa(Combattente autore, Combattente v, float quanto)
+        {
+            float preso = Mathf.Min(quanto, v.a.risorsa);
+            v.a.risorsa -= preso;
+            Ricarica(autore, preso * 0.5f);
+        }
 
         internal void Cura(Combattente c, float quanto)
         {
-            if (!c.Vivo) return;
+            if (!c.Vivo || c.s.Ha(Stato.NienteCure, Ora) || quanto <= 0f) return;
+            quanto *= 1f + c.doti.cura;
+            foreach (Entita e in entita)
+                if (e.suolo?.cureDeboli == true && e.autore != c && e.Contiene(c.posizione, Ora)) quanto *= 0.5f;
             float prima = c.s.vita;
             c.s.vita = Mathf.Min(c.VitaMassima, prima + quanto);
             c.r.cure += c.s.vita - prima;
+            if (c.sottoclasse == Sottoclasse.Sacerdote) CaricaPotere(c, (c.s.vita - prima) * 0.2f);
         }
 
-        void RompiScudo(Combattente c, bool restituisci)
+        internal void RompiScudo(Combattente c, bool restituisci)
         {
             if (restituisci) Cura(c, c.scudoAssorbito * c.scudoQuotaRestituita);
+            Action<Combattente> rotto = c.scudoRotto;
             c.s.scudo = c.scudoAssorbito = c.scudoQuotaRestituita = c.scudoRallentaInMischia = 0f;
+            c.scudoRotto = null;
+            rotto?.Invoke(c);
         }
 
         void Reagisci(Combattente v, float danno, Reazione reazione, Vector3 verso)
@@ -330,64 +555,6 @@ namespace Sumi.Regole
             v.s.colpitoDanno = danno;
             v.s.colpitoReazione = (int)reazione;
             v.s.colpitoDa = verso;
-        }
-
-        // ---------- controlli ----------
-
-        internal void Controlla(Combattente autore, Combattente v, Controllo tipo, float durata)
-        {
-            if (Ora < v.s.basaltoFino || Ora < v.s.bozzoloFino) return;
-
-            if (Ora > v.ultimoControllo + Tempo.Istanti(Numeri.MemoriaControlli)) v.controlliDiFila = 0;
-            v.controlliDiFila++;
-            if (v.controlliDiFila > 2) return;
-            if (v.controlliDiFila == 2) durata /= 2f;
-            durata = Mathf.Min(durata, Numeri.BloccoMassimo);
-
-            uint fino = Ora + Tempo.Istanti(durata);
-            v.ultimoControllo = fino;
-            AzzeraSerie(v);
-
-            switch (tipo)
-            {
-                case Controllo.Radica: v.s.radicatoFino = fino; return;
-                case Controllo.Congela: v.s.congelatoFino = fino; break;
-                case Controllo.Stordisce: v.s.storditoFino = fino; break;
-                case Controllo.LanciaInAria:
-                    v.s.inAriaFino = fino;
-                    // Metà del tempo per salire, metà per scendere: la gravità fa il resto.
-                    v.s.spinta = Vector3.up * 6f;
-                    v.s.spintaFino = Ora + Tempo.Istanti(durata * 0.35f);
-                    break;
-            }
-            v.a.azione = 0;
-            v.a.prenotato = false;
-        }
-
-        void Rallenta(Combattente v, float quanto, float durata, bool somma)
-        {
-            float attuale = Ora < v.s.rallentatoFino ? v.s.rallentamento : 0f;
-            v.s.rallentamento = somma ? Mathf.Min(0.6f, attuale + quanto) : Mathf.Max(attuale, quanto);
-            v.s.rallentatoFino = (uint)Mathf.Max(v.s.rallentatoFino, Ora + Tempo.Istanti(durata));
-        }
-
-        void ColpoGelido(Combattente autore, Combattente v)
-        {
-            autore.colpiGelidi++;
-            Rallenta(v, 0.15f, 2.5f, true);
-            if (autore.colpiGelidi < 4) return;
-            autore.colpiGelidi = 0;
-            Controlla(autore, v, Controllo.Congela, 1f);
-        }
-
-        void Spingi(Combattente v, Vector3 verso, float metri, Combattente autore, bool tira)
-        {
-            // Chi è bloccato non può essere spinto: altrimenti finirebbe fuori dal foglio senza poter reagire.
-            if (Ora < v.s.basaltoFino || v.s.Bloccato(Ora) || Ora < v.s.radicatoFino) return;
-            if (tira) metri = Mathf.Min(metri, Mathf.Max(0f, Vector3.Distance(v.posizione, autore.posizione) - 1.6f));
-            else metri *= Mathf.Lerp(1f, Numeri.SpintaControVitaPiena, v.s.vita / Numeri.Vita);
-            v.s.spinta = verso * (metri / Numeri.DurataSpinta);
-            v.s.spintaFino = Ora + Tempo.Istanti(Numeri.DurataSpinta);
         }
 
         // ---------- stagger ----------
@@ -416,205 +583,32 @@ namespace Sumi.Regole
             foreach (Combattente v in combattenti) if (v != autore) v.s.stagger = 0;
         }
 
-        // ---------- stati ----------
+        // ---------- corse in avanti ----------
 
-        void AvanzaStati(Combattente c)
+        internal void Lanciati(Combattente autore, Spell spell, uint istanza, float metri, float secondi, float raggio, Effetti effetti, bool trapassa, Action<Combattente> poi, Action manca)
         {
-            if (!c.Vivo) return;
-            if (Ora < c.s.bruciaFino && Ora % IstantiTraToccate == 0)
-                foreach (Combattente autore in combattenti)
-                    if (autore != c) { Infliggi(autore, c, c.s.bruciaAlSecondo * IstantiTraToccate * Tempo.Istante, false, 0); break; }
-
-            if (c.s.scudo > 0f && Ora >= c.s.scudoFino) RompiScudo(c, restituisci: true);
-            if (Ora < c.s.cuoreDiMagmaFino && SullaPropriaLava(c)) Cura(c, 20f * Tempo.Istante);
-            if (c.s.stagger >= Numeri.StaggerPieno && Ora > c.s.staggerProntoFino) c.s.stagger = 0;
-            if (Ora >= c.s.cuoreGelidoFino) c.colpiGelidi = 0;
+            Vector3 verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
+            autore.s.spinta = verso * (metri / secondi);
+            autore.s.spintaFino = Ora + Tempo.Istanti(secondi);
+            slanci.Add(new Slancio { autore = autore, spell = spell, istanza = istanza, effetti = effetti, raggio = raggio, trapassa = trapassa, poi = poi, manca = manca, fino = autore.s.spintaFino });
         }
 
-        bool SullaPropriaLava(Combattente c)
+        bool AvanzaSlancio(Slancio x)
         {
-            foreach (Entita e in entita) if (e.lava && e.autore == c && e.Contiene(c.posizione, Ora, 0.3f)) return true;
-            return false;
-        }
-
-        // ---------- minacce ----------
-
-        // Annuncia alla vittima il colpo più vicino a cui può ancora reagire.
-        void CercaMinaccia(Combattente v)
-        {
-            uint istanza = 0, impatto = uint.MaxValue;
-            int azione = 0;
-            Vector3 da = default;
-
-            void Proponi(uint i, uint quando, int quale, Vector3 origine)
-            {
-                if (i == 0 || quando < Ora || quando >= impatto || i == v.a.difesaIstanza) return;
-                istanza = i; impatto = quando; azione = quale; da = origine;
-            }
-
-            if (v.Vivo)
-            {
-                foreach (ColpoInSospeso c in sospesi)
-                    if (c.vittima == v && HaFinestra(c.azione, c.istanza)) Proponi(c.istanza, c.scade, c.azione, c.da);
-
-                foreach (Combattente autore in combattenti)
-                    if (autore != v && autore.a.azione != 0 && autore.a.impatto > Ora && Minaccia(autore, v))
-                        Proponi(autore.a.inizio, autore.a.impatto + (uint)v.ritardo, autore.a.azione, autore.posizione);
-
-                foreach (Entita e in entita)
-                    if (e.dati.genere == (int)GenereEntita.Proiettile && e.autore != v && ArrivaTra(e, v, out float secondi))
-                        Proponi(e.istanza, Ora + Tempo.Istanti(secondi) + (uint)v.ritardo, e.dati.spell, e.posizione);
-            }
-
-            v.s.minacciaIstanza = istanza;
-            if (istanza == 0) return;
-            Spell spell = Schede.Trova(azione);
-            uint finestra = Tempo.Istanti(spell?.Finestra ?? Numeri.FinestraNormale);
-            v.s.minacciaImpatto = impatto;
-            v.s.minacciaApertura = impatto > finestra ? impatto - finestra : 0;
-            v.s.minacciaSpell = azione;
-            Vector3 verso = v.posizione - da;
-            verso.y = 0f;
-            v.s.minacciaDa = verso.sqrMagnitude > 0.01f ? verso.normalized : Vector3.forward;
-        }
-
-        bool HaFinestra(int azione, uint istanza)
-        {
-            if (azione != Azioni.AttaccoBase) return true;
-            foreach (Combattente c in combattenti)
-                if (c.a.azione == Azioni.AttaccoBase && c.a.inizio == istanza) return c.a.passo == 0 || c.a.passo == Numeri.DannoBase.Length - 1;
-            return true;
-        }
-
-        bool Minaccia(Combattente autore, Combattente v)
-        {
-            // Un po' oltre la portata vera: chi attacca può ancora avvicinarsi prima di colpire.
-            const float Margine = 1.5f;
-            float distanza = Vector3.Distance(autore.posizione, v.posizione);
-
-            if (autore.a.azione == Azioni.AttaccoBase)
-                return HaFinestra(Azioni.AttaccoBase, autore.a.inizio) && distanza <= Numeri.PortataBase + Margine;
-
-            Spell spell = Schede.Trova(autore.a.azione);
-            if (spell.raggioMinaccia <= 0f) return false;
-            if (spell.minacciaSulGhiaccio) return VicinoAlGhiaccio(autore, v, spell.raggioMinaccia);
-            Vector3 centro = spell.minacciaNelPunto ? Limita(autore, autore.a.mira, spell.portata) : autore.posizione;
-            return Vector3.Distance(centro, v.posizione) <= spell.raggioMinaccia + RaggioCorpo + (spell.minacciaNelPunto ? 0.5f : Margine);
-        }
-
-        internal bool VicinoAlGhiaccio(Combattente autore, Combattente v, float raggio)
-        {
-            if (Ora < v.s.congelatoFino) return true;
-            foreach (Entita e in entita)
-                if (e.ghiaccio && e.autore == autore && e.Contiene(v.posizione, Ora, raggio)) return true;
-            return false;
-        }
-
-        internal Vector3 Limita(Combattente autore, Vector3 punto, float portata)
-        {
-            Vector3 d = punto - autore.posizione;
-            d.y = 0f;
-            if (d.magnitude > portata) d = d.normalized * portata;
-            return mondo.Suolo(autore.posizione + d + Vector3.up * 2f);
-        }
-
-        static bool ArrivaTra(Entita e, Combattente v, out float secondi)
-        {
-            Vector3 d = v.Petto - e.posizione;
-            float lungo = Vector3.Dot(d, e.verso);
-            secondi = Mathf.Max(0f, lungo - RaggioCorpo) / e.dati.velocita;
-            if (lungo < -0.5f || secondi > 0.6f || lungo > e.portata - e.percorso + 1f) return false;
-            return (d - e.verso * lungo).magnitude <= e.dati.raggio + RaggioCorpo + 0.35f;
-        }
-
-        // ---------- entità ----------
-
-        internal Entita Crea(GenereEntita genere, Combattente autore, Spell spell, Vector3 posizione, Vector3 verso, float durata)
-        {
-            var e = new Entita
-            {
-                numero = ++ultimaEntita, autore = autore, spell = spell, posizione = posizione, origine = posizione, verso = verso, istanza = autore.a.inizio,
-                dati = new DatiEntita { genere = (int)genere, spell = spell.id, autore = autore.id, inizio = Ora, fine = Ora + Tempo.Istanti(durata) }
-            };
-            entita.Add(e);
-            return e;
-        }
-
-        /// <summary>Da chiamare quando i dati dell'entità sono completi: è qui che la rete la mostra a tutti.</summary>
-        internal void Mostra(Entita e) => Nata?.Invoke(e);
-
-        internal void Programma(float secondi, Action cosa) => programma.Add((Ora + Tempo.Istanti(secondi), cosa));
-
-        void AvanzaEntita(Entita e)
-        {
-            if (e.finita) return;
-            if (Ora >= e.dati.fine) { e.finita = true; return; }
-
-            var genere = (GenereEntita)e.dati.genere;
-            if (genere == GenereEntita.Proiettile) { AvanzaProiettile(e); return; }
-            if (genere is GenereEntita.Segno or GenereEntita.Lampo) return;
-
-            if (e.veloceChiLancia && e.Contiene(e.autore.posizione, Ora)) e.autore.s.veloceFino = Ora + 6;
-
             foreach (Combattente v in combattenti)
             {
-                if (v == e.autore || !v.Vivo || !e.Contiene(v.posizione, Ora)) continue;
-                if (Ora >= v.s.basaltoFino)
-                {
-                    if (e.rallenta > 0f) Rallenta(v, e.rallenta, 0.2f, false);
-                    if (e.scivola) v.s.scivolaFino = Ora + 6;
-                }
-                if (e.dannoAlSecondo <= 0f) continue;
-                if (v.toccataDa.TryGetValue(e.numero, out uint prossima) && Ora < prossima) continue;
-                v.toccataDa[e.numero] = Ora + IstantiTraToccate;
-                Infliggi(e.autore, v, e.dannoAlSecondo * IstantiTraToccate * Tempo.Istante, false, 0);
+                if (!Nemico(x.autore, v) || x.colpiti.Contains(v.id)) continue;
+                if (Distanza(v.posizione, x.autore.posizione) > x.raggio + RaggioCorpo || Mathf.Abs(v.posizione.y - x.autore.posizione.y) > 1.8f) continue;
+                x.colpiti.Add(v.id);
+                x.haColpito = true;
+                Sospendi(x.autore, v, x.effetti, x.spell.id, x.istanza, x.autore.posizione - x.autore.fronte, true, x.poi);
+                if (x.trapassa) continue;
+                x.autore.s.spintaFino = Ora;
+                return false;
             }
-        }
-
-        void AvanzaProiettile(Entita e)
-        {
-            Vector3 prima = e.posizione;
-            float passo = e.dati.velocita * Tempo.Istante;
-            e.posizione += e.verso * passo;
-            e.percorso += passo;
-
-            foreach (Combattente v in combattenti)
-            {
-                if (v == e.autore || !v.Vivo) continue;
-                if (DistanzaDalTratto(v.Petto, prima, e.posizione) > e.dati.raggio + RaggioCorpo) continue;
-                Sospendi(e.autore, v, e.effetti, e.dati.spell, e.istanza, e.origine, false, null);
-                e.finita = true;
-                return;
-            }
-
-            if (MuroInMezzo(e.autore, prima, e.posizione) || !mondo.Libero(prima, e.posizione)) e.finita = true;
-            else if (e.percorso >= e.portata) { e.finita = true; }
-            if (e.finita && e.autore.ultimaSpellASegno != e.istanza && !AltriDellaStessaSerie(e)) AzzeraSerie(e.autore);
-        }
-
-        bool AltriDellaStessaSerie(Entita e)
-        {
-            foreach (Entita x in entita) if (x != e && !x.finita && x.istanza == e.istanza && x.dati.genere == e.dati.genere) return true;
-            foreach (ColpoInSospeso c in sospesi) if (c.istanza == e.istanza) return true;
+            if (Ora < x.fino && x.autore.Vivo) return true;
+            if (!x.haColpito) { AzzeraSerie(x.autore); x.manca?.Invoke(); }
             return false;
-        }
-
-        static float DistanzaDalTratto(Vector3 p, Vector3 a, Vector3 b)
-        {
-            Vector3 ab = b - a;
-            float t = ab.sqrMagnitude < 0.0001f ? 0f : Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude);
-            return Vector3.Distance(p, a + ab * t);
-        }
-
-        void TogliFinite()
-        {
-            for (int i = entita.Count - 1; i >= 0; i--)
-            {
-                if (!entita[i].finita) continue;
-                Entita e = entita[i];
-                entita.RemoveAt(i);
-                Finita?.Invoke(e);
-            }
         }
     }
 }

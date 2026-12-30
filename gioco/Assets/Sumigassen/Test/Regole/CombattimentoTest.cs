@@ -380,7 +380,7 @@ namespace Sumi.Regole.Test
             con.Lancia(211);
             con.Aspetta(1f);
             Assert.That(con.dannoAB, Is.EqualTo(90f).Within(0.01f));
-            Assert.That(con.arena.Entita.Any(e => e.ghiaccio), Is.False);
+            Assert.That(con.arena.Entita.Any(e => e.Ghiaccio), Is.False);
         }
 
         [Test] public void LaLanciaFaPiuMaleAChiERallentato()

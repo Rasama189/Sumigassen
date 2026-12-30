@@ -7,6 +7,7 @@ namespace Sumi.Regole.Test
     {
         public bool Libero(Vector3 da, Vector3 a) => true;
         public Vector3 Suolo(Vector3 punto) => new Vector3(punto.x, 0f, punto.z);
+        public bool Urta(Vector3 da, Vector3 a, out Vector3 punto, out Vector3 normale) { punto = a; normale = default; return false; }
     }
 
     /// <summary>Due combattenti fermi uno di fronte all'altro, con i comandi decisi dalla prova.</summary>

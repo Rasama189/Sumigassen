@@ -39,7 +39,7 @@ namespace Sumi.Regole
             {
                 nome = "Era glaciale", descrizione = "Un'onda di gelo congela chi colpisce, poi il ghiaccio esplode",
                 genere = Genere.Ultimate, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f, raggioMinaccia = 9,
-                effetto = l => l.Area(l.Autore.posizione, 9, new Effetti { danno = 60, controllo = Controllo.Congela, controlloPer = 1.4f }, ghiaccio: true,
+                effetto = l => l.Area(l.Autore.posizione, 9, new Effetti { danno = 60, controllo = Controllo.Congela, controlloPer = 1.4f },
                     poi: v => l.Dopo(1.4f, () => l.Colpisci(v, new Effetti { danno = 140, reazione = Reazione.Pesante }, lampo: 3)))
             },
             new Spell

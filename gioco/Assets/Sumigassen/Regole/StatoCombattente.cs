@@ -4,9 +4,20 @@ using UnityEngine;
 namespace Sumi.Regole
 {
     public enum Elemento { Fuoco, Acqua, Aria, Terra, Oscurita, Luce }
-    public enum Sottoclasse { Lava, Ghiaccio }
-    public enum Risorsa { Mana, Energia }
-    public enum Controllo { Nessuno, Radica, Congela, Stordisce, LanciaInAria }
+    public enum Sottoclasse
+    {
+        Lava, Ghiaccio, Plasma, Cenere, ProfonditaMarine, BestieMarine, Fulmine, LamaDelVento, Vuoto,
+        Fango, Modellatore, Ossidiana, Warlock, Maledizioni, Ombra, Sacerdote, Prisma, PaladinoDelSole
+    }
+    /// <summary>Potere oscuro e di luce sono la stessa barra: si riempie in un modo diverso per ogni sottoclasse e sblocca l'ultimate.</summary>
+    public enum Risorsa { Mana, Energia, Potere }
+    public enum Controllo
+    {
+        Nessuno, Radica, Congela, Stordisce, LanciaInAria,
+        /// <summary>Tenuto a mezz'aria, senza poter agire.</summary>
+        Sospende,
+        Silenzia, Acceca, Terrorizza, Inverte, Distorce, Appesantisce, Incatena, Burattino
+    }
     public enum Reazione { Nessuna, Testa, Pancia, Pesante, Parata, Schivata }
 
     /// <summary>Ciò che gli altri fanno a un combattente. Lo scrive solo il server.</summary>
@@ -39,6 +50,26 @@ namespace Sumi.Regole
         public uint cuoreGelidoFino;
         public uint bozzoloFino;
 
+        /// <summary>Tutto il resto: silenzio, fumo, invisibilità, contromosse.</summary>
+        public Stati stati;
+        /// <summary>Fango addosso, da 0 a 3: ogni strato rallenta.</summary>
+        public int fango;
+        public uint fangoFino;
+        /// <summary>Schegge di ossidiana conficcate.</summary>
+        public int schegge;
+        /// <summary>Colpi che mancano perché la carica statica scoppi.</summary>
+        public int cariche;
+        /// <summary>Stelle accese sul campo dal Paladino del sole.</summary>
+        public int stelle;
+        /// <summary>Verso dove si è costretti a muoversi, da terrorizzati o da burattini.</summary>
+        public Vector3 trascinato;
+        /// <summary>Una corrente che porta via piano: vortici, risucchi.</summary>
+        public Vector3 corrente;
+        public uint correnteFino;
+        /// <summary>Il punto da cui non ci si può allontanare quando si è incatenati.</summary>
+        public Vector3 catena;
+        public float catenaLunga;
+
         // Quante spell di fila l'avversario ha messo a segno su questo combattente.
         public int stagger;
         public uint staggerProntoFino;
@@ -59,9 +90,14 @@ namespace Sumi.Regole
         public int colpitoReazione;
         public Vector3 colpitoDa;
 
-        public bool Bloccato(uint ora) => ora < congelatoFino || ora < storditoFino || ora < inAriaFino || ora < bozzoloFino;
-        public bool PuoAgire(uint ora) => !Bloccato(ora) && ora >= scopertoFino && vita > 0f;
-        public bool Rallentato(uint ora) => ora < rallentatoFino || ora < congelatoFino;
+        public readonly bool Ha(Stato s, uint ora) => ora < stati[s];
+        public readonly bool Bloccato(uint ora) => ora < congelatoFino || ora < storditoFino || ora < inAriaFino || ora < bozzoloFino || Ha(Stato.Sospeso, ora);
+        public readonly bool PuoAgire(uint ora) => !Bloccato(ora) && ora >= scopertoFino && vita > 0f && !Ha(Stato.Terrorizzato, ora) && !Ha(Stato.Burattino, ora);
+        /// <summary>Non può lanciare spell. Con le forze esaurite non può nemmeno attaccare.</summary>
+        public readonly bool SenzaSpell(uint ora) => Ha(Stato.Silenziato, ora) || Ha(Stato.Esausto, ora);
+        /// <summary>I colpi non lo interrompono e i controlli non lo prendono.</summary>
+        public readonly bool Inarrestabile(uint ora) => ora < basaltoFino || Ha(Stato.Inarrestabile, ora);
+        public readonly bool Rallentato(uint ora) => ora < rallentatoFino || ora < congelatoFino;
     }
 
     public enum Difesa { Nessuna, Persa, Schivata, Parata, Perfetta }
@@ -83,6 +119,13 @@ namespace Sumi.Regole
         public Vector3 mira;
         public float angolo;
         public int posto;
+
+        /// <summary>La spell lanciata è uscita nella sua seconda forma (1) o in entrambe (2).</summary>
+        public int forma;
+        /// <summary>La prossima spell cambia forma.</summary>
+        public bool mutata;
+        /// <summary>Quante delle prossime spell partono senza carica.</summary>
+        public int sovraccarichi;
 
         public int passo;
         public uint catenaFino;
