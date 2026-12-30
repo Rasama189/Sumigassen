@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compila le regole del gioco fuori da Unity: i controlli durano secondi e i duelli simulati usano tutti i processori. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Sumi.Simulatore</RootNamespace>
+    <NoWarn>CS0649;CS0169;CS0414</NoWarn>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../../gioco/Assets/Sumigassen/Regole/**/*.cs" LinkBase="Regole" />
+    <Compile Include="../../gioco/Assets/Sumigassen/Test/Regole/**/*.cs" LinkBase="Test" />
+  </ItemGroup>
+</Project>

@@ -31,3 +31,7 @@ crashlytics-build.properties
 .env
 .DS_Store
 Thumbs.db
+
+# Strumenti .NET
+/strumenti/**/bin/
+/strumenti/**/obj/

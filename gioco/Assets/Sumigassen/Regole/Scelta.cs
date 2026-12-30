@@ -105,7 +105,11 @@ namespace Sumi.Regole
         public static Scelta ACaso(Random caso)
         {
             Array tutte = Enum.GetValues(typeof(Sottoclasse));
-            var chi = (Sottoclasse)tutte.GetValue(caso.Next(tutte.Length));
+            return ACaso(caso, (Sottoclasse)tutte.GetValue(caso.Next(tutte.Length)));
+        }
+
+        public static Scelta ACaso(Random caso, Sottoclasse chi)
+        {
             var mazzo = new List<Spell>(Schede.Di(chi));
             var s = new Scelta(chi, default);
             while (!s.Completa)
