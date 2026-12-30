@@ -22,6 +22,7 @@ namespace Sumi.Aspetto
         public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0)
         {
             Stile stile = Stili.Di(chi, aspetto);
+            inchiostroSuo = inchiostro;
             Material pelle = Nuovo(inchiostro, new Color(0.976f, 0.862f, 0.752f), new Color(0.93f, 0.76f, 0.7f));
             Material abito = Nuovo(inchiostro, stile.abito, stile.abitoOmbra);
             Material scuro = Nuovo(inchiostro, new Color(0.19f, 0.2f, 0.25f), new Color(0.6f, 0.58f, 0.7f));
@@ -293,6 +294,17 @@ namespace Sumi.Aspetto
             radice.localScale = Vector3.one * scala;
         }
 
+        Scheletro scheletro;
+        Shader inchiostroSuo;
+
+        /// <summary>Per un attimo il corpo diventa una sagoma e si vedono le ossa.</summary>
+        public void Radiografa(bool si, bool rovescio)
+        {
+            if (!si && scheletro == null) return;
+            scheletro ??= new Scheletro(this, inchiostroSuo, pezzi);
+            scheletro.Mostra(si, rovescio);
+        }
+
         bool mostrata = true;
         public void Mostra(bool visibile) 
         {
@@ -330,6 +342,7 @@ namespace Sumi.Aspetto
 
         public void Distruggi()
         {
+            scheletro?.Distruggi();
             foreach (Material m in materiali) Object.Destroy(m);
             if (radice != null) Object.Destroy(radice.gameObject);
         }

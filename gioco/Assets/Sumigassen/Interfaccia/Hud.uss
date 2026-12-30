@@ -47,6 +47,11 @@
 
 .grido { position: absolute; left: 0; right: 0; top: 320px; -unity-text-align: middle-center; font-size: 48px; -unity-font-style: bold; color: #15161C; text-shadow: 0 0 6px #FBFAF5; -unity-text-outline-width: 0.6px; -unity-text-outline-color: #FBFAF5; }
 .annuncio { position: absolute; left: 0; right: 0; top: 380px; -unity-text-align: middle-center; font-size: 140px; -unity-font-style: bold; color: #D3222F; text-shadow: 0 0 10px #FBFAF5; -unity-text-outline-width: 1.5px; -unity-text-outline-color: #FBFAF5; }
+.numero.critico { rotate: -7deg; -unity-text-align: middle-center; -unity-text-outline-width: 2px; -unity-text-outline-color: #15161C; text-shadow: 3px 3px 0 #15161C; }
+.scossa { height: 18px; margin-top: 3px; }
+.scossa .barra-testo { font-size: 14px; margin: 0 7px; color: #15161C; }
+.scossa.mia { width: 380px; height: 24px; margin: 4px 0 0 0; border-width: 2px; border-color: #15161C; }
+.scossa.mia .barra-testo { font-size: 17px; }
 .numero { position: absolute; font-size: 36px; -unity-font-style: bold; text-shadow: 0 0 5px #FBFAF5; -unity-text-outline-width: 0.5px; -unity-text-outline-color: #FBFAF5; margin: 0; padding: 0; }
 .mirino { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; border-width: 2px; border-color: #15161C; background-color: #FBFAF5; }
 .aiuto { position: absolute; left: 60px; bottom: 190px; font-size: 17px; white-space: normal; padding: 14px 20px; }

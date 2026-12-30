@@ -39,6 +39,9 @@ namespace Sumi.Aspetto
         Lanciata lanciata;
         uint controlloPrima, difesaPrima, fendentePrima;
         float vitaPrima = -1f, curaDa;
+        // Fino a quando si vedono le ossa, e quando esce la prossima scarica dal corpo.
+        float ossaDa = -9f, ossaFino = -9f, prossimaScarica;
+        uint storditoPrima;
 
         Transform scudo, gelo, bozzolo, presa, aura;
         Material materialeScudo, materialeGelo, materialePresa, materialeAura;
@@ -87,6 +90,7 @@ namespace Sumi.Aspetto
             MostraStati(s, ora, siVede);
             Contorna(a, s, ora);
             Ingrandisci(s, ora);
+            Elettricita(s, ora, siVede);
 
             // Il fermo immagine: per un attimo chi colpisce e chi è colpito restano congelati, e il colpo pesa.
             if (Time.unscaledTime < fermoFino) return;
@@ -102,6 +106,44 @@ namespace Sumi.Aspetto
             raccolta?.Aggiorna(figura, a, s, ora, scala, siVede, io == PersonaggioInRete.Locale);
             lanciata?.Aggiorna(a, s, ora, raccolta.Mano, siVede);
             Accadimenti(s, a, ora, siVede);
+        }
+
+        // ---------- elettricità ----------
+
+        // Il Fulmine lo si riconosce anche su chi lo subisce: scariche addosso, e le ossa in vista a ogni colpo critico e a ogni scossa.
+        void Elettricita(in StatoCombattente s, uint ora, bool siVede)
+        {
+            bool fulminato = s.Ha(Stato.Fulminato, ora);
+            if (fulminato && s.storditoFino > storditoPrima && s.storditoFino > ora)
+            {
+                MostraLeOssa(0.4f);
+                if (siVede) { for (int i = 0; i < 5; i++) Folgori.Addosso(inchiostro, transform.position, 1.15f, 0.07f); Suoni.Fai("impatto.lampo", transform.position, 0.7f, 1.25f); }
+            }
+            storditoPrima = s.storditoFino;
+
+            float t = Time.unscaledTime;
+            bool ossa = t < ossaFino;
+            // Bianco su nero e nero su bianco, a scatti. Con i lampi ridotti resta ferma sul primo.
+            figura.Radiografa(ossa, ossa && !OpzioniGioco.RiduciLampi && (int)((t - ossaDa) / 0.075f) % 2 == 1);
+
+            bool scariche = fulminato || s.caricaFulmine > 0 && ora < s.caricaFulmineFino || s.Ha(Stato.CampoElettrico, ora) || s.Ha(Stato.ScudoVoltaico, ora) || s.Ha(Stato.CorpoDiFulmine, ora) || s.Ha(Stato.CaricaStatica, ora);
+            if (!scariche || !siVede || Time.time < prossimaScarica) return;
+            prossimaScarica = Time.time + (fulminato || s.Ha(Stato.CorpoDiFulmine, ora) ? 0.07f : Mathf.Lerp(0.4f, 0.12f, s.caricaFulmine / (float)Numeri.CaricaFulmine));
+            Folgori.Addosso(inchiostro, transform.position + Vector3.up * alzata, scala);
+        }
+
+        void MostraLeOssa(float quanto)
+        {
+            if (Time.unscaledTime >= ossaFino) ossaDa = Time.unscaledTime;
+            ossaFino = Mathf.Max(ossaFino, Time.unscaledTime + quanto);
+        }
+
+        // Il colpo è del Fulmine se lo è la spell, o se da vicino c'è un Fulmine che lo ha dato a mani nude.
+        bool DalFulmine(int spell)
+        {
+            if (spell > 0) return Schede.Trova(spell)?.sottoclasse == Sottoclasse.Fulmine;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p) && p.Sottoclasse == Sottoclasse.Fulmine && Vector3.Distance(p.transform.position, transform.position) < 4f) return true;
+            return false;
         }
 
         // ---------- ciò che accade addosso ----------
@@ -174,16 +216,20 @@ namespace Sumi.Aspetto
 
             float peso = Mathf.InverseLerp(5f, 120f, s.colpitoDanno);
             float fermo = Mathf.Lerp(0.035f, 0.11f, peso);
+            bool critico = s.colpitoCritico == 1 && reazione != Reazione.Parata;
+            if (critico) fermo = Mathf.Max(0.09f, fermo * 1.6f);
+            if (critico && DalFulmine(s.colpitoSpell)) { MostraLeOssa(0.6f); for (int i = 0; i < 4; i++) Folgori.Addosso(inchiostro, transform.position, 1.1f, 0.07f); }
             fermoFino = Time.unscaledTime + fermo;
             foreach (PersonaggioInRete altro in PersonaggioInRete.Tutti)
                 if (io.Contro(altro) && Vector3.Distance(altro.transform.position, transform.position) < 3.5f && Di(altro) is { } a) a.fermoFino = fermoFino;
 
             bool miRiguarda = io == PersonaggioInRete.Locale || PersonaggioInRete.Locale != null && Vector3.Distance(PersonaggioInRete.Locale.transform.position, transform.position) < 12f;
-            if (miRiguarda) Scossa.Dai(Mathf.Lerp(0.05f, 0.32f, peso) * (io == PersonaggioInRete.Locale ? 1f : 0.55f));
+            if (miRiguarda) Scossa.Dai(Mathf.Lerp(0.05f, 0.32f, peso) * (critico ? 1.5f : 1f) * (io == PersonaggioInRete.Locale ? 1f : 0.55f));
 
             Vector3 punto = transform.position + Vector3.up * (reazione == Reazione.Testa ? 1.65f : 1.15f) - s.colpitoDa * 0.3f;
             Scintille.Urto(punto, s.colpitoDa, reazione == Reazione.Parata ? Tavolozza.Difesa : Tavolozza.Carta, peso);
-            Schizza(s, punto, peso);
+            Schizza(s, punto, critico ? Mathf.Max(0.45f, peso * 1.4f) : peso);
+            if (critico) { Scintille.Scoppio(punto - Vector3.up * 0.3f, 1.1f, Tavolozza.Oro, Tavolozza.China, 26); Suoni.Fai("colpo.forte", punto, 0.9f, 0.8f); }
         }
 
         // Ogni materia lascia il suo segno: la lava schizza e cola, il ghiaccio vola in schegge.

@@ -240,6 +240,8 @@ namespace Sumi.Aspetto
                 float g = Mathf.Max(0.05f, grande) * Mathf.Lerp(0.35f, 1f, arriva) * (0.75f + 0.5f * Caso(i));
                 s.localScale = arriva <= 0f ? Vector3.zero : modo == Modo.Luminosa ? new Vector3(g * 0.22f, g * 1.1f, g * 0.22f) : stile.materia == Materia.Cristallo ? new Vector3(g * 0.5f, g * 1.15f, g * 0.5f) : Vector3.one * g * 0.62f;
             }
+            // Più si carica, più scariche scappano dalla mano.
+            if (stile.materia == Materia.Lampo && Random.value < Time.deltaTime * Mathf.Lerp(6f, 26f, k)) Folgori.Fai(inchiostro, dove, dove + Random.onUnitSphere * Mathf.Lerp(0.35f, 1.1f, k), 0.05f + 0.03f * k, 0.12f, 1);
             if (modo == Modo.Luminosa) nucleo.GetChild(Pezzi).localScale = Vector3.one * grande * (1.5f + 0.15f * Mathf.Sin(t * 30f));
         }
 

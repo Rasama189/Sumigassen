@@ -422,6 +422,11 @@ namespace Sumi.Aspetto
             else
                 corpo.localScale = new Vector3(nasce * cresciuta, Mathf.Max(0.01f, nasce * (1f - svanisce)), nasce * cresciuta);
 
+            if (stile.materia == Materia.Lampo && genere == GenereEntita.Zona && Random.value < Time.deltaTime * 9f)
+            {
+                Vector3 Bordo() => transform.position + Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward * d.raggio * Random.Range(0.6f, 1f) + Vector3.up * Random.Range(0.06f, 0.3f);
+                Folgori.Fai(inchiostro, Bordo(), Bordo(), 0.05f, 0.16f, 1);
+            }
             if (Time.time < prossimaGoccia) return;
             prossimaGoccia = Time.time + (d.raggio > 8f ? 0.03f : 0.09f);
             Vector3 punto = genere switch
@@ -463,8 +468,24 @@ namespace Sumi.Aspetto
             corpo.GetChild(2).localPosition = sotto ? Vector3.up * Mathf.Lerp(-3f, 0.3f, Mathf.InverseLerp(0.55f, 1f, t)) : Vector3.up * Mathf.Lerp(11f, 0.8f, Mathf.InverseLerp(0.55f, 1f, t));
         }
 
+        // Il Fulmine non usa colonne né cupole: cade una saetta vera, e le scariche corrono a terra.
+        void LampoDelFulmine()
+        {
+            principale = Velato(colore, 0.35f, onda: 0.4f);
+            Forme.Pezzo(corpo, "Onda", Forme.Anello, principale, Vector3.up * 0.06f, new Vector3(dati.raggio * 1.15f, 1f, dati.raggio * 1.15f));
+            Vector3 qui = transform.position;
+            // Il segno piccolo è quello di chi è stato colpito dalla mano: la saetta c'è già, qui si vedono solo le scariche.
+            if (dati.raggio < 1.25f) { for (int i = 0; i < 3; i++) Folgori.Addosso(inchiostro, qui, 1.1f, 0.06f); }
+            else Folgori.DalCielo(inchiostro, qui, dati.raggio, dati.raggio > 3f ? 1.5f : 1f);
+            if (dati.raggio > 3f)
+                for (int i = 0; i < 9; i++) Folgori.Fai(inchiostro, qui + Vector3.up * 1.2f, qui + Quaternion.Euler(0f, i * 40f + Random.Range(-12f, 12f), 0f) * Vector3.forward * dati.raggio + Vector3.up * 0.1f, 0.13f, 0.4f, 3);
+            Scintille.Scoppio(qui, dati.raggio, colore, chiaro, Mathf.RoundToInt(Mathf.Lerp(14, 70, dati.raggio / 6f)));
+            if (dati.raggio >= 1.25f) Scossa.Dai(spell?.Ultimate == true ? 0.33f : 0.18f);
+        }
+
         void Lampo()
         {
+            if (stile.materia == Materia.Lampo) { LampoDelFulmine(); return; }
             bool colonna = dati.spell == Eruzione && dati.raggio > 2f || stile.materia is Materia.Lampo && dati.raggio < 3f || spell?.nome == "Miracolo" && dati.raggio > 2f;
             // Gli scoppi grandi restano bassi e leggeri, per non coprire la vista di chi ci sta dentro.
             bool grande = dati.raggio > 6f;
@@ -495,6 +516,15 @@ namespace Sumi.Aspetto
 
         void Linea()
         {
+            if (stile.materia == Materia.Lampo)
+            {
+                principale = Velato(colore, 0.3f, onda: 0.5f);
+                Vector3 da = transform.position + Vector3.up * 1.1f, a = da + transform.forward * dati.lunghezza;
+                Folgori.Fai(inchiostro, da, a, 0.42f, 0.5f, 9);
+                for (int i = 0; i < 3; i++) Folgori.Fai(inchiostro, da, a + Random.insideUnitSphere * dati.larghezza, 0.12f, 0.4f, 4);
+                Scossa.Dai(0.25f);
+                return;
+            }
             principale = Velato(colore, 0.75f, onda: 0.5f);
             float alta = dati.larghezza < 0.45f ? 0.9f : 1f;
             Forme.Pezzo(corpo, "Taglio", Forme.Cristallo, principale, new Vector3(0, alta, dati.lunghezza / 2f), new Vector3(dati.larghezza, dati.lunghezza / 2f, dati.larghezza), new Vector3(90, 0, 0));

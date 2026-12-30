@@ -10,7 +10,7 @@ namespace Sumi.Interfaccia
         public const float Larga = 232f;
 
         public readonly Label nome = new();
-        public readonly Barra vita = new("vita"), risorsa = new("risorsa");
+        public readonly Barra vita = new("vita"), risorsa = new("risorsa"), scossa = new("scossa");
         public readonly Bollo bollo = new();
         public readonly VisualElement effetti = new(), tacche = new();
         public readonly BarraLancio lancio = new("sopra");
@@ -32,6 +32,7 @@ namespace Sumi.Interfaccia
             barre.Add(risorsa);
             barre.Add(bollo);
             Add(barre);
+            Add(scossa);
             Add(tacche);
             for (int i = 0; i < Numeri.StaggerSquadra; i++) { var t = new VisualElement(); t.AddToClassList("stagger"); tacche.Add(t); }
             foreach (VisualElement e in Children()) e.pickingMode = PickingMode.Ignore;

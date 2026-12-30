@@ -23,6 +23,7 @@ namespace Sumi.Interfaccia
 
         VisualElement radice, hud, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
         Bollo bolloNemico, bolloMio;
+        Barra scossaNemico, scossaMia;
         Label rete, tempo, nomeNemico, nomeStagger, grido, annuncio;
         Barra vita, risorsa, vitaNemico, risorsaNemico;
         VisualElement tacche;
@@ -116,6 +117,7 @@ namespace Sumi.Interfaccia
             bolloNemico = Dentro(sue, new Bollo(), "bollo");
             vitaNemico = Dentro(sue, new Barra("vita"), "vita");
             risorsaNemico = Dentro(sue, new Barra("risorsa"), "risorsa");
+            scossaNemico = Dentro(nemico, new Barra("scossa"), "scossa");
             rigaStagger = Dentro(nemico, new VisualElement(), "stagger-riga");
             nomeStagger = Dentro(rigaStagger, new Label(), "stagger-nome");
             tacche = Dentro(rigaStagger, new VisualElement(), "riga");
@@ -128,6 +130,8 @@ namespace Sumi.Interfaccia
         {
             basso = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "basso");
             lancioMio = Dentro(basso, new BarraLancio("mio"), "lancio");
+            scossaMia = Dentro(basso, new Barra("scossa"), "scossa");
+            scossaMia.AddToClassList("mia");
             effettiMiei = Dentro(basso, new VisualElement(), "effetti");
             var mie = Dentro(basso, new Foglietto(11), "mie");
             mie.AddToClassList("con-bollo");
@@ -243,6 +247,7 @@ namespace Sumi.Interfaccia
             string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(io):0}";
             vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, testoVita, Intero(quota * 100f) + "%");
             bolloMio.Imposta(io.Sottoclasse);
+            scossaMia.Elettrica(s, ora);
             risorsa.Imposta(a.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(io.Sottoclasse), NomeRisorsa(io.Sottoclasse), Mathf.FloorToInt(a.risorsa).ToString());
             ScriviEffetti(effettiMiei, s, a, ora);
 
@@ -287,6 +292,7 @@ namespace Sumi.Interfaccia
             float quota = s.vita / VitaMassima(n);
             Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
             bolloNemico.Imposta(n.Sottoclasse);
+            scossaNemico.Elettrica(s, ora);
             vitaNemico.Imposta(quota, Tavolozza.Di(n.Sottoclasse), s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(n):0}", Intero(quota * 100f) + "%");
             Mostra(risorsaNemico, OpzioniGioco.RisorsaAvversario);
             risorsaNemico.Imposta(n.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(n.Sottoclasse), NomeRisorsa(n.Sottoclasse));
@@ -343,6 +349,7 @@ namespace Sumi.Interfaccia
                 t.nome.Scrivi(p.Nome);
                 Mostra(t.vita, OpzioniGioco.VitaAvversario);
                 t.bollo.Imposta(p.Sottoclasse);
+                t.scossa.Elettrica(s, ora);
                 t.vita.Imposta(quota, Tavolozza.Di(p.Sottoclasse), s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : Intero(s.vita));
                 Mostra(t.risorsa, OpzioniGioco.RisorsaAvversario);
                 t.risorsa.Imposta(p.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(p.Sottoclasse));
@@ -601,12 +608,15 @@ namespace Sumi.Interfaccia
 
         // Una scritta che sale dalla testa di un personaggio e svanisce.
         // Un effetto parte più in alto del danno, così i due non si coprono.
-        void Scrivi(PersonaggioInRete p, string testo, Color colore, float grande, float su = 0f)
+        void Scrivi(PersonaggioInRete p, string testo, Color colore, float grande, float su = 0f, bool critico = false)
         {
             var l = Dentro(numeri, new Label(testo) { pickingMode = PickingMode.Ignore }, "numero");
             l.style.color = colore;
             l.style.fontSize = grande;
-            volanti.Add((l, p.transform.position + Vector3.up * (1.9f + su) + Random.insideUnitSphere * 0.3f, Time.time));
+            l.EnableInClassList("critico", critico);
+            // Il critico va di lato: davanti al corpo coprirebbe lo scheletro.
+            Vector3 fianco = critico && Camera.main != null ? Camera.main.transform.right * 0.9f : default;
+            volanti.Add((l, p.transform.position + fianco + Vector3.up * (1.9f + su) + Random.insideUnitSphere * 0.3f, Time.time));
         }
 
         void AggiornaNumeri()
@@ -624,6 +634,12 @@ namespace Sumi.Interfaccia
 
                 var reazione = (Reazione)s.colpitoReazione;
                 string testo = reazione == Reazione.Schivata ? "Schivato" : reazione == Reazione.Parata ? "Parato " + Intero(s.colpitoDanno) : Intero(s.colpitoDanno);
+                if (s.colpitoCritico == 1 && reazione is not (Reazione.Schivata or Reazione.Parata))
+                {
+                    // Il critico si riconosce prima di leggere il numero: più grande, storto e con la sua parola.
+                    Scrivi(p, $"<size=60%>CRITICO</size>\n{testo}!", p == PersonaggioInRete.Locale ? Tavolozza.Sigillo : Tavolozza.Saetta, Mathf.Lerp(52f, 84f, Mathf.InverseLerp(10f, 150f, s.colpitoDanno)), 0.35f, critico: true);
+                    continue;
+                }
                 Scrivi(p, testo, reazione is Reazione.Schivata or Reazione.Parata ? Tavolozza.Difesa : p == PersonaggioInRete.Locale ? Tavolozza.Sigillo : Tavolozza.China, Mathf.Lerp(28f, 62f, Mathf.InverseLerp(5f, 150f, s.colpitoDanno)));
             }
 

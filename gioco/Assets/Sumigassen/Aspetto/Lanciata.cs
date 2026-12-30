@@ -28,6 +28,7 @@ namespace Sumi.Aspetto
         Transform massa;
         Transform[] pezzi;
         LineRenderer[] fili;
+        bool scoccata;
 
         bool attiva, arrivata;
         Spell spell;
@@ -169,7 +170,9 @@ namespace Sumi.Aspetto
                 massa.gameObject.SetActive(true);
                 return;
             }
-            if (stile.materia is Materia.Lampo or Materia.Luce) PreparaFili(); else PreparaPezzi();
+            scoccata = false;
+            if (stile.materia == Materia.Lampo) return;
+            if (stile.materia == Materia.Luce) PreparaFili(); else PreparaPezzi();
         }
 
         void PreparaPezzi()
@@ -299,21 +302,12 @@ namespace Sumi.Aspetto
 
         void Saetta(in Getto g, float t)
         {
-            const int Punti = 13;
-            // Un fulmine non viaggia: c'è o non c'è, e cambia forma a ogni sguardo.
-            float vivo = t < g.Volo - 0.05f ? 0f : Mathf.Clamp01(1f - (t - g.Volo - 0.1f) / 0.12f);
-            for (int f = 0; f < fili.Length; f++)
-            {
-                LineRenderer l = fili[f];
-                l.enabled = vivo > 0f;
-                l.positionCount = Punti;
-                l.widthMultiplier = (f == 0 ? 0.13f : 0.06f) * vivo * (spell.Ultimate ? 1.8f : 1f);
-                for (int i = 0; i < Punti; i++)
-                {
-                    float u = i / (Punti - 1f), storto = Mathf.Sin(u * Mathf.PI) * (f == 0 ? 0.35f : 0.6f);
-                    l.SetPosition(i, Vector3.Lerp(g.da, g.a, u) + (lato * (Random.value - 0.5f) + Vector3.up * (Random.value - 0.5f)) * storto * 2f);
-                }
-            }
+            // Un fulmine non viaggia: c'è o non c'è. Parte dalla mano un attimo prima di arrivare.
+            if (scoccata || t < g.Volo - 0.05f) return;
+            scoccata = true;
+            float grossa = Mathf.Lerp(0.18f, 0.27f, Mathf.InverseLerp(30f, 90f, spell.costo + spell.cast * 30f));
+            Folgori.Fai(inchiostro, g.da, g.a, grossa, 0.28f, 5);
+            Folgori.Fai(inchiostro, g.da + Random.insideUnitSphere * 0.15f, g.a + Random.insideUnitSphere * 0.4f, grossa * 0.45f, 0.26f, 2);
         }
 
         void Raggio(in Getto g, float t)

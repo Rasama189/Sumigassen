@@ -25,6 +25,15 @@ namespace Sumi.Interfaccia
             pickingMode = PickingMode.Ignore;
         }
 
+        /// <summary>La barra dei colpi del Fulmine: si riempie, e da piena conta quanto resta da fulminati. Si vede solo quando serve.</summary>
+        public void Elettrica(in Sumi.Regole.StatoCombattente s, uint ora)
+        {
+            bool fulminato = s.Ha(Sumi.Regole.Stato.Fulminato, ora), carica = s.caricaFulmine > 0 && ora < s.caricaFulmineFino;
+            this.Mostra(fulminato || carica);
+            if (fulminato) Imposta(Sumi.Regole.Tempo.Mancano(s.stati[Sumi.Regole.Stato.Fulminato], ora) / Sumi.Regole.Numeri.FulminatoDura, Tavolozza.Saetta, "Fulminato!");
+            else if (carica) Imposta(s.caricaFulmine / (float)Sumi.Regole.Numeri.CaricaFulmine, Tavolozza.Saetta, "Scossa");
+        }
+
         public void Imposta(float quanto, Color c, string a = null, string b = null)
         {
             quanto = Mathf.Clamp01(quanto);

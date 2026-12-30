@@ -105,3 +105,12 @@ Da soli si entra nell'arena ad allenarsi e con C si torna a scegliere. A duello 
 - Una corsa in avanti si ferma prima del margine. Dopo una spinta resta al massimo la velocità di una corsa.
 - I raggi del Prisma rimbalzano anche sui margini del foglio.
 - Ridisegna cancella ciò che le spell hanno lasciato a terra, non gli ostacoli fissi dell'arena.
+
+## Colpi critici e Fulminato
+
+- **Critici:** ogni colpo diretto andato a segno ha il 30% di fare una volta e mezza il danno, per tutte le sottoclassi. Non valgono per i danni nel tempo, le combo e i colpi parati. Li decide il server (`Combattimento.Infliggi`).
+- **Fulminato:** i colpi del Fulmine riempiono una barra gialla da sei tacche; una spell ne vale due, un colpo base o un fulmine in più una. Se passano 4 secondi senza colpi si svuota. Piena, dà lo stato Fulminato per 6 secondi: ogni secondo c'è il 30% di restare immobili per 0,6 secondi, e il lancio in corso si interrompe. Una purificazione lo toglie. Finito lo stato, per altri 6 secondi la barra non si riempie.
+- **Scheletro:** un critico del Fulmine, o una scossa, mostra le ossa in bianco e nero (`Aspetto/Scheletro.cs`). Con "riduci i lampi" non si alterna.
+- **Saette:** `Aspetto/Folgori.cs` le disegna tutte in una forma sola.
+
+I numeri stanno in `Regole/Numeri.cs`. I critici alzano il danno medio del 15%, quindi le tarature in `Schede.cs` sono state rifatte per tenere i duelli a 90 secondi.
