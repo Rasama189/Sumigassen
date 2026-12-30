@@ -22,6 +22,7 @@ namespace Sumi.Simulatore
             "squadre" => Squadre.Gioca(a),
             "tara" => Equilibrio.Tara(a),
             "tornei" => Tornei.Gioca(a),
+            "guadagno" => Guadagno.Misura(a),
             _ => Errore()
         };
 

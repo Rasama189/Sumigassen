@@ -37,8 +37,8 @@ Numeri, tutti proposte mie:
 | 25 | Profondità marine, Warlock | 450 |
 | 30 | Un pezzo d'oro per il guardaroba e il titolo da mostrare | gratis |
 
-  Tutte insieme costano 4500 gocce. Il guadagno vero va misurato con il simulatore prima di fissare i prezzi: l'obiettivo è spenderci circa metà di ciò che si guadagna in 30 ore.
-- **Esperienza:** 40 per una partita persa, 60 vinta; a squadre 50 e 75; un torneo da 120 a 350 secondo il turno. Dal livello L al successivo servono 100 + 65 × (L − 1) punti, cioè circa 29.300 in tutto e circa 1000 punti all'ora.
+  Tutte insieme costano 4500 gocce. In 30 ore di classificate se ne guadagnano circa 26.000: il resto serve al guardaroba. Tra amici il tetto è 200 al giorno, quindi i prezzi restano bassi.
+- **Esperienza:** 40 per una partita persa, 60 vinta; a squadre 50 e 75; un torneo da 120 a 350 secondo il turno. Dal livello L al successivo servono 100 + 85 × (L − 1) punti, cioè circa 37.400 in tutto. Misurati nel simulatore: 1260 punti e 870 gocce all’ora nelle partite classificate.
 - **Amichevoli:** esperienza piena se c'è almeno un'altra persona, metà contro soli computer. Chi abbandona non ne riceve. Resta il tetto giornaliero delle gocce.
 - **Senza account:** allenamento con tutte; online solo Lava e Ghiaccio; niente progressi.
 - **Controllo:** le sottoclassi possedute le conosce il servizio degli account e le dice al server della partita insieme al biglietto. Una scelta non posseduta viene rifiutata, anche se il gioco è stato modificato.

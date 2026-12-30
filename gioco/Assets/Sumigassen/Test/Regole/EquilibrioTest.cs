@@ -10,7 +10,7 @@ namespace Sumi.Regole.Test
     {
         public struct Esito { public int vincitore; public float durata; public bool caduta; public int castate, istantanee, fermate, saldature, rotte; public float inAlto; }
 
-        public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default)
+        public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default, System.Action<Fatti, Fatti> racconta = null)
         {
             var arena = new Combattimento(new MondoPiatto());
             var c = new[] { new Combattente(1, sa, seta) { posizione = Vector3.back * 8f, bersaglio = 2 }, new Combattente(2, sb, setb) { posizione = Vector3.forward * 8f, bersaglio = 1 } };
@@ -26,11 +26,21 @@ namespace Sumi.Regole.Test
             int castate = 0, istantanee = 0, fermate = 0, saldature = 0, rotte = 0, inAlto = 0;
             var saldato = new uint[2];
             arena.Finita += e => { if (e.pezzo != null && e.pezzo.vita <= 0f) rotte++; };
-            Esito Fine(int vincitore, bool caduta) => new()
+            Cronaca cronaca = racconta != null ? new Cronaca(arena, 1, Elemento.Luce) : null;
+            cronaca?.Comincia(inizio);
+            Esito Fine(int vincitore, bool caduta)
             {
+                if (cronaca != null)
+                {
+                    var f = cronaca.Chiudi(x => x.id == vincitore, vincitore == 0, caduta ? Motivo.Caduta : Motivo.Vita, _ => false);
+                    racconta(f[c[0]], f[c[1]]);
+                }
+                return new()
+                {
                 vincitore = vincitore, durata = Mathf.Min(Numeri.DurataMatch, Tempo.Secondi(ora - inizio)), caduta = caduta, castate = castate, istantanee = istantanee, fermate = fermate,
                 saldature = saldature, rotte = rotte, inAlto = 50f * inAlto / Mathf.Max(1, (int)(ora - inizio))
-            };
+                };
+            }
             while (Tempo.Secondi(ora - inizio) < Numeri.DurataMatch)
             {
                 ora++;
@@ -53,6 +63,7 @@ namespace Sumi.Regole.Test
                 d.y = 0f;
                 if (Mathf.Abs(c[1].posizione.y - c[0].posizione.y) < 1.5f && d.magnitude < 0.8f && d.sqrMagnitude > 0.0001f) { Vector3 fuori = d.normalized * (0.8f - d.magnitude) / 2f; c[0].posizione -= fuori; c[1].posizione += fuori; }
                 arena.Avanza(ora);
+                cronaca?.Istante(ora);
                 for (int i = 0; i < 2; i++)
                 {
                     if (c[i].a.azione > 0 && c[i].a.inizio != visto[i]) { visto[i] = c[i].a.inizio; if (Schede.Trova(c[i].a.azione).Castata) castate++; else istantanee++; }
