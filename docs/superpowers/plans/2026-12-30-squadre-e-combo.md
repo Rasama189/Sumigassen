@@ -4,6 +4,8 @@
 
 **Fuori da questa fase:** il torneo a squadre da sedici (sarebbero fino a 48 personaggi su un server) e le combo a tre.
 
+**Fatto il 30 dicembre 2026.** Provato nel simulatore, nell'editor premendo il tasto del segnale, e in due finestre di rete con due giocatori nella stessa squadra. Manca la prova che conta: due persone che non si parlano.
+
 ## Regole
 
 - `Combattente.squadra`: zero vuol dire ognuno per sé. `Nemico` e `Alleato` sono gli unici due posti che lo guardano.

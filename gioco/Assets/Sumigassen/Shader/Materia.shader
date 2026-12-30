@@ -31,11 +31,12 @@ Shader "Sumi/Materia"
         // Chi si sta guardando: ciò che gli sta davanti si apre a puntini, così un muro di lava non copre mai lo schermo.
         float4 _Fulcro;
 
-        void Apri(float3 mondo, float2 pixel)
+        // Il contorno si toglie un po' oltre: dove la pelle è aperta si vedrebbe l'inchiostro del lato interno.
+        void Apri(float3 mondo, float2 pixel, float fin_dove)
         {
             float3 v = mondo - _WorldSpaceCameraPos, p = _Fulcro.xyz - _WorldSpaceCameraPos;
             float t = dot(v, p) / max(0.01, dot(p, p));
-            if (_Fulcro.w < 0.5 || t > 0.93) return;
+            if (_Fulcro.w < 0.5 || t > fin_dove) return;
             float lontano = length(v - p * t) / (0.35 + 1.5 * saturate(t));
             // Vicinissimo alla telecamera sparisce comunque.
             float quanto = min(smoothstep(0.75, 1.5, lontano), smoothstep(0.5, 1.6, length(v)));
@@ -109,7 +110,7 @@ Shader "Sumi/Materia"
 
             half4 Frag(Varianti i) : SV_Target
             {
-                Apri(i.mondo, i.clip.xy);
+                Apri(i.mondo, i.clip.xy, 0.93);
                 float freddo = FreddoQui(i.mondo);
                 float3 liscia = normalize(i.normale);
                 float2 placca = Placche(i.mondo * 2.1);
@@ -168,7 +169,7 @@ Shader "Sumi/Materia"
                 o.clip = TransformWorldToHClip(o.mondo + normale * _Spessore * clamp(distanza * 0.16, 0.7, 2.6));
                 return o;
             }
-            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy); return _Contorno; }
+            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy, 1.6); return _Contorno; }
             ENDHLSL
         }
 
@@ -204,7 +205,7 @@ Shader "Sumi/Materia"
             #pragma fragment Frag
             struct Varianti { float4 clip : SV_POSITION; float3 mondo : TEXCOORD0; };
             Varianti Vert(float4 posizione : POSITION) { Varianti o; o.mondo = TransformObjectToWorld(posizione.xyz); o.clip = TransformWorldToHClip(o.mondo); return o; }
-            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy); return 0; }
+            half4 Frag(Varianti i) : SV_Target { Apri(i.mondo, i.clip.xy, 0.93); return 0; }
             ENDHLSL
         }
     }
