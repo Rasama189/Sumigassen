@@ -37,6 +37,10 @@ namespace Sumi.Rete
             b.center = Vector3.up * d.altezza / 2f;
         }
         public override void OnGhostDespawn() => tutte.Remove(this);
-        void OnDestroy() => tutte.Remove(this);
+        public override void OnDestroy()
+        {
+            tutte.Remove(this);
+            base.OnDestroy();
+        }
     }
 }

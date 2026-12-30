@@ -17,10 +17,11 @@ namespace Sumi.Simulatore
         {
             "controlli" => Controlli(a.Length > 1 ? a[1] : ""),
             "equilibrio" => Equilibrio.Tutte(a),
+            "tara" => Equilibrio.Tara(a),
             _ => Errore()
         };
 
-        static int Errore() { Console.WriteLine("Comandi: controlli [filtro], equilibrio [duelli per coppia]"); return 2; }
+        static int Errore() { Console.WriteLine("Comandi: controlli [filtro], equilibrio [duelli per coppia], tara [giri] [duelli per coppia]"); return 2; }
 
         static int Controlli(string filtro)
         {

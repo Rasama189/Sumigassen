@@ -112,7 +112,11 @@ namespace Sumi.Rete
         void Update() => Monta();
 
         public override void OnGhostDespawn() => Smonta();
-        void OnDestroy() => Smonta();
+        public override void OnDestroy()
+        {
+            Smonta();
+            base.OnDestroy();
+        }
 
         void Smonta()
         {

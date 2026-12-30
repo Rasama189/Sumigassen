@@ -31,6 +31,7 @@ namespace Sumi.Interfaccia
         readonly Slot[] spell = new Slot[SetSpell.Posti];
         Slot schivata, scatto, salto;
         SegnaleDifesa segnale;
+        Veli veli;
         Mappa mappa;
         InputAction[] premute;
 
@@ -46,6 +47,7 @@ namespace Sumi.Interfaccia
             radice.pickingMode = PickingMode.Ignore;
             hud = Dentro(radice, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
 
+            veli = Dentro(hud, new Veli(), "hud");
             numeri = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
             mirino = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "mirino");
             CostruisciAlto(hud);
@@ -127,6 +129,7 @@ namespace Sumi.Interfaccia
 
             uint ora = AnimaFigura.OraDi(io);
             basso.style.scale = new Scale(Vector3.one * OpzioniGioco.Grandezza);
+            veli.Aggiorna(io.Combattente, ora);
             AggiornaMie(io, ora);
             AggiornaNemico(io);
             AggiornaDifesa(io, ora);
@@ -159,20 +162,21 @@ namespace Sumi.Interfaccia
             gridoFino = Time.unscaledTime + secondi;
         }
 
+        static float VitaMassima(PersonaggioInRete p) => Numeri.Vita * (1f + p.Doti.vita);
         static string Intero(float x) => Mathf.CeilToInt(x).ToString();
-        static Color ColoreRisorsa(Sottoclasse s) => Schede.RisorsaDi(s) == Risorsa.Mana ? Tavolozza.Acqua : Tavolozza.Energia;
-        static string NomeRisorsa(Sottoclasse s) => Schede.RisorsaDi(s) == Risorsa.Mana ? "Mana" : "Energia";
+        static Color ColoreRisorsa(Sottoclasse s) => Tavolozza.RisorsaDi(s);
+        static string NomeRisorsa(Sottoclasse s) => Schede.RisorsaDaMostrare(s);
 
         void AggiornaMie(PersonaggioInRete io, uint ora)
         {
             StatoCombattente s = io.Combattente;
             StatoAzione a = io.Azione;
             StatoMovimento m = io.Corsa;
-            float quota = s.vita / Numeri.Vita;
-            string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {Numeri.Vita:0}";
+            float quota = s.vita / VitaMassima(io);
+            string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(io):0}";
             vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, testoVita, Intero(quota * 100f) + "%");
             risorsa.Imposta(a.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(io.Sottoclasse), NomeRisorsa(io.Sottoclasse), Mathf.FloorToInt(a.risorsa).ToString());
-            ScriviEffetti(effettiMiei, s, ora);
+            ScriviEffetti(effettiMiei, s, a, ora);
 
             Color colore = Tavolozza.Di(Schede.ElementoDi(io.Sottoclasse));
             for (int i = 0; i < SetSpell.Posti; i++)
@@ -180,7 +184,7 @@ namespace Sumi.Interfaccia
                 Spell x = Schede.Trova(io.Set[i + 1]);
                 if (x == null) continue;
                 float mancano = Tempo.Mancano(a.Pronta(i + 1), ora);
-                spell[i].Imposta(Icone.Di(x), colore, mancano / x.ricarica, mancano, Intero(x.costo), a.risorsa < x.costo || io.FuoriPortata(i + 1), a.azione == x.id);
+                spell[i].Imposta(Icone.Di(x), colore, mancano / x.ricarica, mancano, x.costo > 0f ? Intero(Azioni.CostoOra(x, a)) : "", a.risorsa < Azioni.CostoOra(x, a) || s.SenzaSpell(ora) && !x.sempre || io.FuoriPortata(i + 1), a.azione == x.id);
             }
 
             ParametriMovimento p = ParametriMovimento.Base;
@@ -203,13 +207,13 @@ namespace Sumi.Interfaccia
             uint ora = AnimaFigura.OraDi(n);
             StatoCombattente s = n.Combattente;
             nomeNemico.text = n.Nome + " · " + Schede.NomeDi(n.Sottoclasse);
-            float quota = s.vita / Numeri.Vita;
+            float quota = s.vita / VitaMassima(n);
             Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
-            vitaNemico.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {Numeri.Vita:0}", Intero(quota * 100f) + "%");
+            vitaNemico.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(n):0}", Intero(quota * 100f) + "%");
             Mostra(risorsaNemico, OpzioniGioco.RisorsaAvversario);
             risorsaNemico.Imposta(n.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(n.Sottoclasse), NomeRisorsa(n.Sottoclasse));
             Mostra(effettiNemico, OpzioniGioco.EffettiAvversario);
-            ScriviEffetti(effettiNemico, s, ora);
+            ScriviEffetti(effettiNemico, s, n.Azione, ora);
 
             // La barra dello stagger compare solo quando si sta riempiendo.
             Mostra(rigaStagger, OpzioniGioco.Stagger);
@@ -224,7 +228,7 @@ namespace Sumi.Interfaccia
 
         static readonly List<(string, bool)> vociEffetti = new();
 
-        static void ScriviEffetti(VisualElement dove, in StatoCombattente s, uint ora)
+        static void ScriviEffetti(VisualElement dove, in StatoCombattente s, in StatoAzione a, uint ora)
         {
             vociEffetti.Clear();
             void Voce(string nome, uint fino, bool male) { if (ora < fino) vociEffetti.Add(($"{nome} {Mathf.CeilToInt(Tempo.Mancano(fino, ora))}", male)); }
@@ -234,11 +238,18 @@ namespace Sumi.Interfaccia
             Voce("Cuore di magma", s.cuoreDiMagmaFino, false);
             Voce("Cuore gelido", s.cuoreGelidoFino, false);
             if (ora < s.veloceFino) vociEffetti.Add(("Veloce", false));
+            for (int i = (int)Stati.UltimoSubito + 1; i <= Stati.Quanti; i++) Voce(Stati.Nome((Stato)i), s.stati[(Stato)i], false);
+            if (a.mutata) vociEffetti.Add(("Prossima forma", false));
+            if (a.sovraccarichi > 0) vociEffetti.Add(($"Sovraccarico x{a.sovraccarichi}", false));
+            if (s.stelle > 0) vociEffetti.Add(($"Stelle {s.stelle}", false));
             Voce("Stordito", s.storditoFino, true);
             Voce("Congelato", s.congelatoFino, true);
             Voce("In aria", s.inAriaFino, true);
             Voce("Bloccato", s.radicatoFino, true);
             Voce("Brucia", s.bruciaFino, true);
+            for (int i = 1; i <= (int)Stati.UltimoSubito; i++) Voce(Stati.Nome((Stato)i), s.stati[(Stato)i], true);
+            if (ora < s.fangoFino && s.fango > 0) vociEffetti.Add(($"Fango x{s.fango}", true));
+            if (s.schegge > 0) vociEffetti.Add(($"Schegge x{s.schegge}", true));
             if (ora < s.scivolaFino) vociEffetti.Add(("Scivola", true));
             if (ora < s.rallentatoFino) vociEffetti.Add(($"Lento {Mathf.RoundToInt(s.rallentamento * 100f)}%", true));
 

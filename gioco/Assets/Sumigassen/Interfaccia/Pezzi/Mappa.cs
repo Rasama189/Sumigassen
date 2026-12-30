@@ -51,8 +51,11 @@ namespace Sumi.Interfaccia
             {
                 if (e == null || e.Incontro != incontro.Stato.numero) continue;
                 DatiEntita d = e.Dati;
-                Color colore = (Schede.Trova(d.spell)?.sottoclasse == Sottoclasse.Lava ? Tavolozza.Fuoco : new Color(0.4f, 0.72f, 0.95f)).ConAlfa(0.55f);
-                if (d.genere == (int)GenereEntita.Zona || d.genere == (int)GenereEntita.Segno) Tondo(p, Punto(e.transform.position), Mathf.Min(d.raggio, MezzaArena) * Scala, colore, false);
+                Color colore = Stili.DiSpell(d.spell).effetto.ConAlfa(0.55f);
+                if (d.genere is (int)GenereEntita.Zona or (int)GenereEntita.Segno) Tondo(p, Punto(e.transform.position), Mathf.Min(d.raggio, MezzaArena) * Scala, colore, false);
+                else if (d.genere == (int)GenereEntita.Stella) Tondo(p, Punto(e.transform.position), 4f, Tavolozza.Oro, true);
+                // Le copie sulla mappa sono uguali a chi le ha fatte, le creature sono più piccole.
+                else if (d.genere == (int)GenereEntita.Creatura && MiaONemica(e, out bool nemica)) Tondo(p, Punto(e.transform.position), Copia(d) ? 8f : 5f, nemica ? Tavolozza.Sigillo : Tavolozza.China, true);
                 else if (d.genere is (int)GenereEntita.Striscia or (int)GenereEntita.Muro)
                 {
                     bool muro = d.genere == (int)GenereEntita.Muro;
@@ -67,7 +70,7 @@ namespace Sumi.Interfaccia
             }
 
             foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
-                if (x != PersonaggioInRete.Locale && x.Incontro == incontro.Stato.numero && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
+                if (x != PersonaggioInRete.Locale && Vista.SiVede(x) && x.Incontro == incontro.Stato.numero && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
 
             PersonaggioInRete io = PersonaggioInRete.Locale;
             if (io == null || io.Incontro != incontro.Stato.numero) return;
@@ -102,6 +105,15 @@ namespace Sumi.Interfaccia
             p.ClosePath();
             p.fillColor = o.forma == FormaPezzo.Rampa ? new Color(0.72f, 0.72f, 0.74f) : grigio;
             p.Fill();
+        }
+
+        static bool Copia(DatiEntita d) => (AspettoCreatura)d.aspetto is AspettoCreatura.CopiaDiLuce or AspettoCreatura.OmbraGemella or AspettoCreatura.SosiaDiFumo;
+
+        static bool MiaONemica(EntitaInRete e, out bool nemica)
+        {
+            PersonaggioInRete io = PersonaggioInRete.Locale;
+            nemica = io == null || e.Dati.autore != io.Numero;
+            return (AspettoCreatura)e.Dati.aspetto is not (AspettoCreatura.Specchi or AspettoCreatura.Cristallo or AspettoCreatura.Portale or AspettoCreatura.Sole);
         }
 
         static void Quadro(Painter2D p, Vector2 a, Vector2 b, Color c, bool bordo)

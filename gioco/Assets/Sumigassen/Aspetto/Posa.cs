@@ -137,9 +137,16 @@ namespace Sumi.Aspetto
 
         // ---------- attacchi: prima il caricamento, poi il colpo ----------
 
-        public static (Posa carica, Posa colpo) AttaccoBase(int passo, bool lancia)
+        public static (Posa carica, Posa colpo) AttaccoBase(int passo, Mosse mosse)
         {
-            if (lancia)
+            if (mosse == Mosse.Lama)
+            {
+                // Tagli che si alternano da destra a sinistra; il terzo dall'alto, l'ultimo il più ampio.
+                (Posa destra, Posa sinistra) = AttaccoBase(2, Mosse.Asta);
+                (Posa su, Posa giu) = AttaccoBase(4, Mosse.Asta);
+                return passo switch { 1 => (sinistra, destra), 2 => (su, giu), 3 => AttaccoBase(0, Mosse.Asta), 4 => (su, giu), _ => (destra, sinistra) };
+            }
+            if (mosse == Mosse.Asta)
                 return passo switch
                 {
                     1 => (Affondo(-34, 40, 0.0f), Affondo(26, -96, 0.22f, alto: -14)),
@@ -195,7 +202,7 @@ namespace Sumi.Aspetto
                              new Posa { punta = new Vector2(-85, 0), quota = 0.03f, petto = V(-16), testa = V(-18), spallaS = V(-14, 0, -66), gomitoS = V(-34), spallaD = V(-14, 0, 66), gomitoD = V(-34), ancaS = V(-8, 0, -12), ginocchioS = V(10), ancaD = V(-8, 0, 12), ginocchioD = V(10) }),
             Gesto.Evoca => (new Posa { quota = -0.12f, petto = V(16), testa = V(8), spallaS = V(-20, 0, -30), gomitoS = V(-70), spallaD = V(-20, 0, 30), gomitoD = V(-70), ancaS = V(-30), ginocchioS = V(44), ancaD = V(-10), ginocchioD = V(40) },
                             new Posa { punta = new Vector2(-80, 0), quota = 0.04f, petto = V(-14), testa = V(-14), spallaS = V(-150, 0, -26), gomitoS = V(-16), spallaD = V(-150, 0, 26), gomitoD = V(-16), ancaS = V(-14), ginocchioS = V(14), ancaD = V(4), ginocchioD = V(8) }),
-            _ => AttaccoBase(4, false)
+            _ => AttaccoBase(4, Mosse.Pugni)
         };
     }
 }

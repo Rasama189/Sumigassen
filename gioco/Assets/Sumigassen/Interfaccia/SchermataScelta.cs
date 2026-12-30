@@ -128,20 +128,21 @@ namespace Sumi.Interfaccia
             var colonna = Dentro(corpo, new VisualElement { pickingMode = PickingMode.Ignore }, "scelta-sinistra");
             Dentro(colonna, new Label("Scegli chi disegnare"), "scelta-titolo");
             scelteASinistra = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "scelte");
-            foreach (Sottoclasse s in System.Enum.GetValues(typeof(Sottoclasse)))
+            // Una riga per elemento: il colore e l'icona dicono a chi appartengono le tre sottoclassi.
+            foreach (Elemento e in System.Enum.GetValues(typeof(Elemento)))
             {
-                Sottoclasse chi = s;
-                Button b = Dentro(scelteASinistra, Bottone("", () => Cambia(OpzioniGioco.SceltaDi(chi))), "carta");
-                b.AddToClassList("personaggio");
-                var icona = Dentro(b, new VisualElement { pickingMode = PickingMode.Ignore }, "personaggio-icona");
-                Elemento e = Schede.ElementoDi(chi);
-                icona.generateVisualContent += c => Icone.Disegna(c.painter2D, Icone.Di(e), new Rect(0, 0, icona.layout.width, icona.layout.height), chi == scelta.sottoclasse ? Color.white : Tavolozza.Di(e));
-                var testi = Dentro(b, new VisualElement { pickingMode = PickingMode.Ignore }, "carta-testi");
-                Dentro(testi, new Label(chi.ToString()) { pickingMode = PickingMode.Ignore }, "personaggio-nome");
-                Dentro(testi, new Label($"{e} · {Schede.RisorsaDi(chi)}") { pickingMode = PickingMode.Ignore }, "carta-sotto");
-                personaggi.Add((chi, b));
+                var riga6 = Dentro(scelteASinistra, new VisualElement { pickingMode = PickingMode.Ignore }, "elemento");
+                var icona = Dentro(riga6, new VisualElement { pickingMode = PickingMode.Ignore }, "elemento-icona");
+                icona.generateVisualContent += c => Icone.Disegna(c.painter2D, Icone.Di(e), new Rect(0, 0, icona.layout.width, icona.layout.height), Tavolozza.Di(e));
+                foreach (Sottoclasse s in System.Enum.GetValues(typeof(Sottoclasse)))
+                {
+                    if (Schede.ElementoDi(s) != e) continue;
+                    Sottoclasse chi = s;
+                    Button b = Dentro(riga6, Bottone(Schede.NomeDi(chi), () => Cambia(OpzioniGioco.SceltaDi(chi))), "carta");
+                    b.AddToClassList("personaggio");
+                    personaggi.Add((chi, b));
+                }
             }
-            Dentro(scelteASinistra, new Label("Le altre 16 sottoclassi arriveranno a coppie."), "scelta-nota");
 
             Dentro(scelteASinistra, new Label("Parti da un gruppo pronto"), "scelta-sezione");
             var riga = Dentro(scelteASinistra, new VisualElement { pickingMode = PickingMode.Ignore }, "riga");
@@ -311,7 +312,8 @@ namespace Sumi.Interfaccia
         // Ciò che cambia solo quando cambia la scelta.
         void Aggiorna()
         {
-            nome.text = scelta.sottoclasse.ToString();
+            nome.text = Schede.NomeDi(scelta.sottoclasse);
+            nome.EnableInClassList("lungo", nome.text.Length > 11);
             ruolo.text = Schede.RuoloDi(scelta.sottoclasse);
             conto.text = $"{scelta.QuanteNormali} di {Scelta.Normali} spell" + (scelta.set.s7 != 0 ? " + ultimate" : ", manca l'ultimate");
             foreach (CartaSpell c in carte)
@@ -322,7 +324,6 @@ namespace Sumi.Interfaccia
             foreach (var (chi, b) in personaggi)
             {
                 b.EnableInClassList("presa", chi == scelta.sottoclasse);
-                b.Q(className: "personaggio-icona").MarkDirtyRepaint();
             }
             Color colore = Tavolozza.Di(Schede.ElementoDi(scelta.sottoclasse));
             for (int i = 0; i < posti.Length; i++)
@@ -380,8 +381,12 @@ namespace Sumi.Interfaccia
                 return;
             }
             Scrivi(titoloDettagli, s.nome);
-            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\nCosta {s.costo:0} di {Schede.RisorsaDi(s.sottoclasse).ToString().ToLowerInvariant()} e si ricarica in {s.ricarica:0} secondi.");
+            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\n{Costo(s)} e si ricarica in {s.ricarica:0} secondi.");
         }
+
+        static string Costo(Spell s) => Schede.RisorsaDi(s.sottoclasse) == Risorsa.Potere
+            ? s.Ultimate ? "Serve la barra di potere piena: se non colpisce resti senza forze per 3 secondi" : "Non costa nulla"
+            : $"Costa {s.costo:0} di {Schede.RisorsaDi(s.sottoclasse).ToString().ToLowerInvariant()}";
 
         static string ComeSiMira(Spell s) => s.mira switch
         {

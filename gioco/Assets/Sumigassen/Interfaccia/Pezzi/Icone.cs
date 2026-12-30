@@ -13,6 +13,10 @@ namespace Sumi.Interfaccia
     {
         public const string Fuoco = "M12 2C13 7 18 8 18 14C18 18 15 21 12 21C9 21 6 18 6 14C6 11 8 10 8 7C10 8 11 9 11 11C12 9 13 6 12 2Z";
         public const string Acqua = "M12 2C16 8 19 11 19 15C19 19 16 22 12 22C8 22 5 19 5 15C5 11 8 8 12 2Z";
+        public const string Aria = "|M2 9H14C18 9 18 3 14.5 3.5M2 13H20C24 13 23 20 18.5 18.5M2 17H11C14 17 14 21.5 11 21";
+        public const string Terra = "M2 20L8 8L12 14L16 5L22 20Z|M5 20L9 14M14 20L17 11";
+        public const string Oscurita = "M15 2C8 3 5 8 5 12C5 17 9 22 16 22C12 19 10 16 10 12C10 8 12 4 15 2Z|M19 7L20 9L22 10L20 11L19 13L18 11L16 10L18 9Z";
+        public const string Luce = "M12 7C15 7 17 9 17 12C17 15 15 17 12 17C9 17 7 15 7 12C7 9 9 7 12 7Z|M12 1V4M12 20V23M1 12H4M20 12H23M4.2 4.2L6.3 6.3M17.7 17.7L19.8 19.8M19.8 4.2L17.7 6.3M6.3 17.7L4.2 19.8";
         public const string Danno = "M3 21C8 12 13 7 21 3C18 11 13 16 3 21Z|M4 12L7 9M13 20L16 17";
         public const string Controllo = "M12 8L15 10L15 14L12 16L9 14L9 10Z|M12 3V21M4 7.5L20 16.5M20 7.5L4 16.5";
         public const string Terreno = "M2 21H22L20 14L18 21H16L13 5L10 21L7 12L4 21Z";
@@ -33,7 +37,10 @@ namespace Sumi.Interfaccia
             Genere.Potenziamento => Potenziamento, _ => Ultimate
         };
 
-        public static string Di(Elemento e) => e == Elemento.Fuoco ? Fuoco : Acqua;
+        public static string Di(Elemento e) => e switch
+        {
+            Elemento.Fuoco => Fuoco, Elemento.Acqua => Acqua, Elemento.Aria => Aria, Elemento.Terra => Terra, Elemento.Oscurita => Oscurita, _ => Luce
+        };
 
         /// <summary>Disegna un'icona in un riquadro. Prima della barra verticale c'è la parte piena, dopo quella a tratto.</summary>
         public static void Disegna(Painter2D p, string icona, Rect dove, Color colore, float tratto = 2f)

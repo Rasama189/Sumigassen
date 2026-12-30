@@ -113,7 +113,11 @@ namespace Sumi.Rete
                 Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Tempo.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
         }
 
-        void OnDestroy() => tutti.Remove(this);
+        public override void OnDestroy()
+        {
+            tutti.Remove(this);
+            base.OnDestroy();
+        }
 
         public override void OnGhostDespawn()
         {

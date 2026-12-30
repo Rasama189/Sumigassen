@@ -25,7 +25,7 @@ namespace Sumi.Portineria
     {
         const int Ascolto = 7970, PrimaPorta = 7980;
         const int DomandeAlMinuto = 20, StanzePerIndirizzo = 3, ParoleMassime = 64;
-        static readonly TimeSpan Pazienza = TimeSpan.FromSeconds(5), Accensione = TimeSpan.FromSeconds(15);
+        static readonly TimeSpan Pazienza = TimeSpan.FromSeconds(5), Accensione = TimeSpan.FromSeconds(40);
 
         sealed class Stanza
         {

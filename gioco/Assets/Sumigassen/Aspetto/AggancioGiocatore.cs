@@ -39,7 +39,7 @@ namespace Sumi.Aspetto
             if (io == null || io.ComandiSospesi) return;
 
             if (aggancia.WasPressedThisFrame()) Scegli(io);
-            else if (bersaglio != null && !Aggancio.Resta(io.transform.position, bersaglio.transform.position)) bersaglio = null;
+            else if (bersaglio != null && (!Vista.SiVede(bersaglio) || !io.Contro(bersaglio) || !Aggancio.Resta(io.transform.position, bersaglio.transform.position))) bersaglio = null;
 
             // Se l'avversario è uscito dalla partita, bersaglio risulta null e l'aggancio si scioglie da solo.
             io.BersaglioScelto = bersaglio != null ? Numero(bersaglio) : Aggancio.Nessuno;
@@ -64,7 +64,7 @@ namespace Sumi.Aspetto
             candidati.Clear();
             foreach (PersonaggioInRete altro in tutti)
                 if (io.Contro(altro) && altro.Combattente.vita > 0f)
-                    candidati.Add(new Candidato { id = Numero(altro), posizione = altro.transform.position, visibile = SiVede(io, altro) });
+                    candidati.Add(new Candidato { id = Numero(altro), posizione = altro.transform.position, visibile = Vista.SiVede(altro) && SiVede(io, altro) });
 
             int attuale = bersaglio != null ? Numero(bersaglio) : Aggancio.Nessuno;
             int scelto = Aggancio.Premi(candidati, io.transform.position, transform.forward, attuale);

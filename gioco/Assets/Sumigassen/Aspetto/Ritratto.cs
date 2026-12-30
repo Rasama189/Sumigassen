@@ -62,7 +62,7 @@ namespace Sumi.Aspetto
 
         void LateUpdate()
         {
-            if (figura != null && camera_.enabled) Posa.Guardia(Time.unscaledTime, vestito == Sottoclasse.Ghiaccio).Applica(figura);
+            if (figura != null && camera_.enabled) Posa.Guardia(Time.unscaledTime, Stili.Di(vestito).mosse != Mosse.Pugni).Applica(figura);
         }
     }
 }

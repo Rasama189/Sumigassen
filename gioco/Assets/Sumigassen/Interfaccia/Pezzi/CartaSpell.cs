@@ -28,7 +28,7 @@ namespace Sumi.Interfaccia
             var nome = new Label(spell.nome) { pickingMode = PickingMode.Ignore };
             nome.AddToClassList("carta-nome");
             testi.Add(nome);
-            var sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())} · costo {spell.costo:0} · {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
+            var sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
             sotto.AddToClassList("carta-sotto");
             testi.Add(sotto);
             Add(testi);

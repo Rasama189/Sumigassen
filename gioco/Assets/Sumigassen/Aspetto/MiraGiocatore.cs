@@ -68,7 +68,7 @@ namespace Sumi.Aspetto
         {
             PersonaggioInRete migliore = null;
             foreach (PersonaggioInRete altro in PersonaggioInRete.Tutti)
-                if (io.Contro(altro) && altro.Combattente.vita > 0f && (migliore == null || Vector3.Distance(altro.transform.position, io.transform.position) < Vector3.Distance(migliore.transform.position, io.transform.position))) migliore = altro;
+                if (io.Contro(altro) && Vista.SiVede(altro) && altro.Combattente.vita > 0f && (migliore == null || Vector3.Distance(altro.transform.position, io.transform.position) < Vector3.Distance(migliore.transform.position, io.transform.position))) migliore = altro;
             return migliore;
         }
 
@@ -79,7 +79,7 @@ namespace Sumi.Aspetto
             Vector3 sguardo = Quaternion.Euler(0f, io.AngoloVista, 0f) * Vector3.forward;
             foreach (PersonaggioInRete altro in PersonaggioInRete.Tutti)
             {
-                if (!io.Contro(altro) || altro.Combattente.vita <= 0f) continue;
+                if (!io.Contro(altro) || altro.Combattente.vita <= 0f || !Vista.SiVede(altro)) continue;
                 Vector3 d = altro.transform.position - io.transform.position;
                 d.y = 0f;
                 if (d.magnitude >= minima || Vector3.Angle(sguardo, d) > 80f) continue;

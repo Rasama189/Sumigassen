@@ -21,6 +21,9 @@ namespace Sumi.Aspetto
         PersonaggioInRete io;
         Figura figura;
         Sottoclasse vestito;
+        Stile stile;
+        Bolla bolla;
+        float alzata, scala = 1f;
         Posa attuale;
         float passo, fermoFino, reazioneInizio = -9f;
         uint ultimoColpo;
@@ -47,6 +50,7 @@ namespace Sumi.Aspetto
         void OnDestroy()
         {
             figura?.Distruggi();
+            bolla?.Distruggi();
             foreach (Material m in new[] { materialeScudo, materialeGelo, materialePresa, materialeAura }) if (m != null) Destroy(m);
         }
 
@@ -60,8 +64,13 @@ namespace Sumi.Aspetto
             StatoAzione a = io.Azione;
 
             SeguiIColpi(s);
-            MostraStati(s, ora);
+            bool siVede = Vista.SiVede(io);
+            figura.Mostra(siVede);
+            bolla ??= new Bolla(transform, inchiostro, velo);
+            bolla.Aggiorna(s, ora, stile, siVede);
+            MostraStati(s, ora, siVede);
             Contorna(a, s, ora);
+            Ingrandisci(s, ora);
 
             // Il fermo immagine: per un attimo chi colpisce e chi è colpito restano congelati, e il colpo pesa.
             if (Time.unscaledTime < fermoFino) return;
@@ -80,7 +89,8 @@ namespace Sumi.Aspetto
             figura?.Distruggi();
             vestito = io.Sottoclasse;
             figura = new Figura(transform, inchiostro, vestito);
-            attuale = Posa.Guardia(0f, vestito == Sottoclasse.Ghiaccio);
+            stile = Stili.Di(vestito);
+            attuale = Posa.Guardia(0f, stile.mosse != Mosse.Pugni);
             precedente = transform.position;
             ultimoColpo = io.Combattente.colpitoIstante;
         }
@@ -118,8 +128,9 @@ namespace Sumi.Aspetto
 
         (Posa, float) Scegli(in StatoCombattente s, in StatoAzione a, uint ora)
         {
-            bool lancia = vestito == Sottoclasse.Ghiaccio;
+            bool lancia = stile.mosse != Mosse.Pugni;
             if (s.vita <= 0f) return (Posa.ATerra, 9f);
+            if (s.Ha(Stato.Sospeso, ora)) return (Posa.InAria(-1f), 6f);
             if (ora < s.congelatoFino) return (attuale, 0f);
             if (ora < s.storditoFino || ora < s.scopertoFino && IncontroInRete.Attuale != null && IncontroInRete.Attuale.Fase == Fase.InCorso) return (Posa.Stordito(Time.time), 12f);
             if (ora < s.bozzoloFino) return (Posa.DiSpell(Posa.Gesto.SuDiSe).carica, 14f);
@@ -139,7 +150,7 @@ namespace Sumi.Aspetto
 
             if (a.difesa is (int)Difesa.Parata or (int)Difesa.Perfetta && a.difesaIstanza != 0 && a.difesaIstanza == s.minacciaIstanza) return (Posa.Parata, 34f);
 
-            if (a.azione != 0) return InAzione(a, ora, lancia);
+            if (a.azione != 0) return InAzione(a, ora, stile.mosse);
 
             StatoMovimento m = io.Corsa;
             if (m.inArrampicata) return (Posa.Parete(Time.time), 22f);
@@ -151,9 +162,9 @@ namespace Sumi.Aspetto
             return (Posa.Corsa(passo, Mathf.Clamp01(orizzontale / 5f), lancia), 20f);
         }
 
-        static (Posa, float) InAzione(in StatoAzione a, uint ora, bool lancia)
+        static (Posa, float) InAzione(in StatoAzione a, uint ora, Mosse mosse)
         {
-            (Posa carica, Posa colpo) = a.azione == Azioni.AttaccoBase ? Posa.AttaccoBase(a.passo, lancia) : Posa.DiSpell(GestoDi(Schede.Trova(a.azione)));
+            (Posa carica, Posa colpo) = a.azione == Azioni.AttaccoBase ? Posa.AttaccoBase(a.passo, mosse) : Posa.DiSpell(GestoDi(Schede.Trova(a.azione)));
             if (a.impatto == 0) return (carica, 14f);
             // Il colpo comincia un attimo prima dell'impatto, così arriva teso quando il danno conta.
             return ora + 5 < a.impatto ? (carica, 16f) : (colpo, 46f);
@@ -184,12 +195,41 @@ namespace Sumi.Aspetto
             if (minaccia) figura.Contorna(Tavolozza.Difesa, ContornoNormale * 2.4f);
             else if (ora < s.cuoreGelidoFino) figura.Contorna(Tavolozza.Acqua, ContornoNormale * 1.8f);
             else if (ora < s.cuoreDiMagmaFino) figura.Contorna(Tavolozza.Fuoco, ContornoNormale * 1.8f);
+            else if (s.Ha(Stato.Potenziato, ora) || s.Ha(Stato.CorpoDiFulmine, ora)) figura.Contorna(Tavolozza.Oro, ContornoNormale * 1.8f);
+            else if (s.Ha(Stato.Inarrestabile, ora) || s.Ha(Stato.DoppiaForma, ora)) figura.Contorna(stile.effetto, ContornoNormale * 1.8f);
             else figura.Contorna(Tavolozza.China, ContornoNormale);
         }
 
         // ---------- stati ----------
 
-        void MostraStati(in StatoCombattente s, uint ora)
+        // I giganti sono grandi, chi vola è in alto: solo per l'occhio, gli urti restano gli stessi.
+        void Ingrandisci(in StatoCombattente s, uint ora)
+        {
+            float voluta = s.Ha(Stato.Colosso, ora) ? 1.55f : s.Ha(Stato.Avatar, ora) ? 1.2f : 1f;
+            float alta = s.Ha(Stato.InVolo, ora) ? 1.9f : s.Ha(Stato.Sospeso, ora) ? 0.7f : 0f;
+            float t = 1f - Mathf.Exp(-9f * Time.deltaTime);
+            scala = Mathf.Lerp(scala, voluta, t);
+            alzata = Mathf.Lerp(alzata, alta, t);
+            figura.Solleva(alzata, scala);
+        }
+
+        void Colora(in StatoCombattente s, uint ora, bool dentroGhiaccio)
+        {
+            (Color colore, float quanto) = (Tavolozza.Gelo, 0f);
+            if (ora < s.basaltoFino) (colore, quanto) = (Tavolozza.Basalto, 0.75f);
+            else if (s.Ha(Stato.Colosso, ora)) (colore, quanto) = (new Color(0.45f, 0.31f, 0.17f), 0.85f);
+            else if (s.Ha(Stato.Avatar, ora)) (colore, quanto) = (new Color(0.1f, 0.08f, 0.13f), 0.85f);
+            else if (s.Ha(Stato.QuartoStato, ora)) (colore, quanto) = (stile.effetto, 0.85f);
+            else if (s.Ha(Stato.Invisibile, ora)) (colore, quanto) = (Color.white, 0.8f);
+            else if (dentroGhiaccio) quanto = 0.6f;
+            else if (s.Ha(Stato.Terrorizzato, ora) || s.Ha(Stato.Burattino, ora)) (colore, quanto) = (new Color(0.48f, 0.23f, 0.69f), 0.45f);
+            else if (ora < s.fangoFino && s.fango > 0) (colore, quanto) = (new Color(0.48f, 0.33f, 0.19f), 0.2f * s.fango);
+            else if (s.Ha(Stato.Indurito, ora)) (colore, quanto) = (new Color(0.45f, 0.43f, 0.5f), 0.4f);
+            else if (ora < s.rallentatoFino) quanto = 0.25f;
+            figura.Tingi(colore, quanto);
+        }
+
+        void MostraStati(in StatoCombattente s, uint ora, bool siVede)
         {
             bool inGelo = ora < s.congelatoFino, inBozzolo = ora < s.bozzoloFino, dentroGhiaccio = inGelo || inBozzolo;
             if (dentroGhiaccio && gelo == null)
@@ -203,7 +243,7 @@ namespace Sumi.Aspetto
                 Forme.Pezzo(gelo, "scheggia", Forme.Cristallo, materialeGelo, new Vector3(0.36f, 0.4f, 0.1f), new Vector3(0.55f, 0.6f, 0.55f), new Vector3(0, 0, -24));
                 Forme.Pezzo(gelo, "scheggia", Forme.Cristallo, materialeGelo, new Vector3(-0.34f, 0.36f, -0.12f), new Vector3(0.55f, 0.55f, 0.55f), new Vector3(10, 0, 26));
             }
-            if (gelo != null) gelo.gameObject.SetActive(dentroGhiaccio);
+            if (gelo != null) gelo.gameObject.SetActive(dentroGhiaccio && siVede);
 
             if (s.scudo > 0f && scudo == null)
             {
@@ -213,8 +253,9 @@ namespace Sumi.Aspetto
             }
             if (scudo != null)
             {
-                scudo.gameObject.SetActive(s.scudo > 0f);
-                Color c = vestito == Sottoclasse.Lava ? Tavolozza.Brace : Tavolozza.Gelo;
+                scudo.gameObject.SetActive(s.scudo > 0f && siVede);
+                scudo.localPosition = new Vector3(0, 0.95f * scala + alzata, 0);
+                Color c = stile.chiaro;
                 materialeScudo.SetColor("_BaseColor", c.ConAlfa(Mathf.Lerp(0.08f, 0.3f, s.scudo / 150f)));
             }
 
@@ -228,17 +269,16 @@ namespace Sumi.Aspetto
                 for (int i = 0; i < 6; i++)
                     Forme.Pezzo(presa, "sasso", Forme.Roccia, materialePresa, Quaternion.Euler(0, i * 60, 0) * Vector3.forward * 0.28f + Vector3.up * 0.12f, new Vector3(0.17f, 0.24f, 0.17f), new Vector3(12, i * 47, 0));
             }
-            if (presa != null) presa.gameObject.SetActive(preso);
+            if (presa != null) presa.gameObject.SetActive(preso && siVede);
 
-            bool basalto = ora < s.basaltoFino;
-            figura.Tingi(basalto ? Tavolozza.Basalto : Tavolozza.Gelo, basalto ? 0.75f : dentroGhiaccio ? 0.6f : ora < s.rallentatoFino ? 0.25f : 0f);
+            Colora(s, ora, dentroGhiaccio);
 
             bool brucia = ora < s.bruciaFino;
             if (brucia && fiamme == null) fiamme = Scintille.Fiamme(transform);
             if (fiamme != null)
             {
                 var emissione = fiamme.emission;
-                emissione.enabled = brucia;
+                emissione.enabled = brucia && siVede;
             }
         }
     }
