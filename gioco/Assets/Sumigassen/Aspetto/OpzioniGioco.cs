@@ -16,6 +16,8 @@ namespace Sumi.Aspetto
         public static bool NumeriDanno { get => Leggi("numeri", true); set => Scrivi("numeri", value); }
         public static bool NomiSpell { get => Leggi("nomi", true); set => Scrivi("nomi", value); }
         public static bool RiduciLampi { get => Leggi("lampi", false); set => Scrivi("lampi", value); }
+        /// <summary>Moltiplica la velocità con cui il mouse gira la telecamera.</summary>
+        public static float Mouse { get => PlayerPrefs.GetFloat("sumi.mouse", 1f); set => PlayerPrefs.SetFloat("sumi.mouse", Mathf.Clamp(value, 0.3f, 2.5f)); }
         public static float Grandezza { get => PlayerPrefs.GetFloat("sumi.grandezza", 1f); set => PlayerPrefs.SetFloat("sumi.grandezza", Mathf.Clamp(value, 0.8f, 1.2f)); }
 
         /// <summary>L'ultima scelta fatta con una sottoclasse, anche a metà. La prima volta è il set iniziale.</summary>

@@ -42,6 +42,8 @@ namespace Sumi.Regole
         public IReadOnlyList<Combattente> Combattenti => combattenti;
         public IReadOnlyList<Entita> Entita => entita;
         public uint Ora { get; private set; }
+        /// <summary>Il centro dell'arena nel mondo.</summary>
+        public Vector3 centro;
 
         public event Action<Entita> Nata;
         public event Action<Entita> Finita;
@@ -50,7 +52,11 @@ namespace Sumi.Regole
 
         public Combattimento(IMondo mondo) => this.mondo = mondo;
 
-        public void Aggiungi(Combattente c) => combattenti.Add(c);
+        public void Aggiungi(Combattente c)
+        {
+            c.centro = centro;
+            combattenti.Add(c);
+        }
 
         public void Togli(Combattente c)
         {
@@ -59,13 +65,19 @@ namespace Sumi.Regole
             foreach (Entita e in entita) if (e.autore == c) e.finita = true;
         }
 
-        /// <summary>Toglie ogni effetto dall'arena e rimette tutti in piedi.</summary>
-        public void Ricomincia()
+        /// <summary>Toglie dall'arena ciò che le spell ci hanno lasciato.</summary>
+        public void Sgombra()
         {
             sospesi.Clear();
             programma.Clear();
             foreach (Entita e in entita) e.finita = true;
             TogliFinite();
+        }
+
+        /// <summary>Toglie ogni effetto dall'arena e rimette tutti in piedi.</summary>
+        public void Ricomincia()
+        {
+            Sgombra();
             foreach (Combattente c in combattenti) c.Ricomincia();
         }
 
@@ -134,6 +146,7 @@ namespace Sumi.Regole
             }
 
             Spell spell = Schede.Trova(c.a.azione);
+            if (spell.Offensiva) c.r.spellLanciate++;
             var lancio = new Lancio(this, c, spell);
             spell.effetto(lancio);
             if (spell.raggioMinaccia > 0f && !lancio.haColpito) AzzeraSerie(c);
@@ -208,6 +221,7 @@ namespace Sumi.Regole
 
             if (difesa == Difesa.Schivata)
             {
+                v.r.schivate++;
                 Reagisci(v, 0f, Reazione.Schivata, verso);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore); else AzzeraSerie(autore);
                 return;
@@ -215,6 +229,8 @@ namespace Sumi.Regole
 
             if (difesa is Difesa.Parata or Difesa.Perfetta)
             {
+                v.r.parate++;
+                if (difesa == Difesa.Perfetta) v.r.perfette++;
                 float quota = spell?.Ultimate == true ? Numeri.DannoParatoUltimate : Numeri.DannoParato;
                 Infliggi(autore, v, c.effetti.danno * quota, true, c.azione);
                 Reagisci(v, c.effetti.danno * quota, Reazione.Parata, verso);
@@ -288,6 +304,7 @@ namespace Sumi.Regole
             }
 
             v.s.vita = Mathf.Max(0f, v.s.vita - (danno - suScudo));
+            autore.r.danni += danno;
             Danneggiato?.Invoke(autore, v, danno, azione);
         }
 
@@ -295,7 +312,10 @@ namespace Sumi.Regole
 
         internal void Cura(Combattente c, float quanto)
         {
-            if (c.Vivo) c.s.vita = Mathf.Min(Numeri.Vita, c.s.vita + quanto);
+            if (!c.Vivo) return;
+            float prima = c.s.vita;
+            c.s.vita = Mathf.Min(c.VitaMassima, prima + quanto);
+            c.r.cure += c.s.vita - prima;
         }
 
         void RompiScudo(Combattente c, bool restituisci)
@@ -376,6 +396,7 @@ namespace Sumi.Regole
         {
             if (autore.ultimaSpellASegno == istanza) return;
             autore.ultimaSpellASegno = istanza;
+            autore.r.spellASegno++;
 
             if (v.s.stagger >= Numeri.StaggerPieno && Ora <= v.s.staggerProntoFino)
             {

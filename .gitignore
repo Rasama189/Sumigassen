@@ -35,3 +35,6 @@ Thumbs.db
 # Strumenti .NET
 /strumenti/**/bin/
 /strumenti/**/obj/
+/server/**/bin/
+/server/**/obj/
+/pubblica/

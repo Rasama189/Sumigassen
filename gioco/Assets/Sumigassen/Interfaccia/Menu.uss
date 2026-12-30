@@ -1,0 +1,55 @@
+.menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: #15161C; font-size: 22px; }
+.menu Label { margin: 0; padding: 0; }
+.menu-carta { background-color: #FBFAF5; }
+.menu-velo { background-color: rgba(21, 22, 28, 0.55); align-items: center; justify-content: center; }
+.menu-foglio { position: absolute; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
+.menu-macchia { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.menu-colonna { position: absolute; left: 150px; top: 150px; width: 620px; }
+.menu .menu-titolo { font-size: 118px; -unity-font-style: bold; margin-left: -6px; }
+.menu .menu-sotto { font-size: 24px; margin: 0 0 40px 4px; }
+.menu .menu-etichetta { font-size: 20px; -unity-font-style: bold; margin: 0 0 6px 4px; }
+.menu-riga { flex-direction: row; align-items: center; }
+.menu-campo { height: 56px; margin: 0 0 22px 0; flex-grow: 1; font-size: 26px; }
+.menu-campo > .unity-base-text-field__input { background-color: white; border-width: 3px; border-color: #15161C; border-radius: 6px 14px 7px 12px; padding: 4px 16px; color: #15161C; -unity-text-align: middle-left; }
+.menu-campo:focus > .unity-base-text-field__input { border-color: #FF2B8A; }
+.menu-bottone { background-color: #15161C; color: white; border-width: 3px; border-color: #15161C; border-radius: 6px 16px 8px 14px; font-size: 28px; -unity-font-style: bold; height: 72px; padding: 0 28px; margin: 0 0 14px 0; -unity-text-align: middle-left; transition-property: background-color, translate; transition-duration: 0.12s; }
+.menu-bottone:hover { background-color: #D3222F; border-color: #D3222F; translate: 8px 0; }
+.menu-bottone:focus { border-color: #FF2B8A; }
+.menu-bottone:disabled { opacity: 0.35; }
+.menu-bottone.chiaro { background-color: #FBFAF5; color: #15161C; }
+.menu-bottone.chiaro:hover { background-color: #15161C; color: white; border-color: #15161C; }
+.menu-bottone.stretto { -unity-text-align: middle-center; margin: 0 0 22px 14px; height: 56px; font-size: 24px; }
+.menu-bottone.meta { flex-grow: 1; flex-basis: 0; }
+.menu .menu-avviso { font-size: 22px; color: #D3222F; -unity-font-style: bold; white-space: normal; margin-top: 8px; }
+.menu .menu-nota { font-size: 19px; color: #4B4C55; white-space: normal; }
+
+.menu-finestra { width: 860px; padding: 34px 44px 38px 44px; }
+.menu .finestra-titolo { font-size: 46px; -unity-font-style: bold; margin-bottom: 18px; }
+.opzioni-colonne { flex-direction: row; justify-content: space-between; }
+.opzioni-colonna { width: 360px; }
+.opzione { flex-direction: row; justify-content: space-between; align-items: center; height: 48px; font-size: 22px; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0 4px; margin: 0; color: #15161C; border-radius: 6px; -unity-text-align: middle-left; }
+.opzione:hover { background-color: #ECEBE6; }
+.opzione:focus { background-color: #ECEBE6; }
+.opzione-segno { width: 62px; height: 30px; border-radius: 15px; border-width: 3px; border-color: #15161C; background-color: white; justify-content: center; }
+.opzione-pallino { width: 18px; height: 18px; border-radius: 9px; background-color: #15161C; margin-left: 4px; }
+.opzione.accesa .opzione-segno { background-color: #15161C; }
+.opzione.accesa .opzione-pallino { background-color: white; margin-left: 35px; }
+.opzioni-cursore { height: 44px; margin: 0; }
+.menu .opzioni-sezione { font-size: 22px; -unity-font-style: bold; margin: 14px 0 4px 4px; }
+.finestra-piede { flex-direction: row; justify-content: flex-end; margin-top: 22px; }
+.finestra-piede .menu-bottone { margin: 0 0 0 14px; height: 60px; font-size: 24px; -unity-text-align: middle-center; }
+
+.fine-finestra { width: 1080px; padding: 34px 50px 40px 50px; }
+.menu .fine-esito { font-size: 108px; -unity-font-style: bold; color: #D3222F; -unity-text-align: middle-center; }
+.menu .fine-motivo { font-size: 27px; -unity-text-align: middle-center; margin-bottom: 22px; }
+.fine-tabella { margin: 0 40px; }
+.fine-riga { flex-direction: row; justify-content: space-between; align-items: center; height: 42px; border-bottom-width: 2px; border-color: #D9D7CE; }
+.fine-riga.testa { height: 60px; border-bottom-width: 4px; border-color: #15161C; }
+.menu .fine-mio { width: 260px; font-size: 25px; -unity-font-style: bold; -unity-text-align: middle-left; }
+.menu .fine-suo { width: 260px; font-size: 25px; -unity-font-style: bold; -unity-text-align: middle-right; }
+.menu .fine-voce { flex-grow: 1; -unity-text-align: middle-center; font-size: 21px; color: #4B4C55; }
+.menu .fine-chi { font-size: 25px; -unity-font-style: bold; white-space: normal; }
+
+.stanza-codice { position: absolute; left: 60px; top: 50px; padding: 12px 22px; align-items: flex-start; }
+.menu .codice-grande { font-size: 40px; -unity-font-style: bold; letter-spacing: 4px; }
+.rientro { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(21, 22, 28, 0.6); }

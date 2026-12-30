@@ -81,7 +81,7 @@ namespace Sumi.Regole
             {
                 nome = "Inverno eterno", descrizione = "Per 8 secondi l'arena gela e gli avversari scivolano e rallentano",
                 genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.8f,
-                effetto = l => l.Zona(UnityEngine.Vector3.zero, 24, 8, ghiaccio: true, dannoAlSecondo: 20, rallenta: 0.3f, scivola: true, ovunque: true)
+                effetto = l => l.Zona(l.Centro, 24, 8, ghiaccio: true, dannoAlSecondo: 20, rallenta: 0.3f, scivola: true, ovunque: true)
             },
         };
     }

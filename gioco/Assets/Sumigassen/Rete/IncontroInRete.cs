@@ -13,64 +13,112 @@ namespace Sumi.Rete
     [Serializable]
     public struct StatoIncontro
     {
+        /// <summary>Gli incontri si contano da 1. Il numero dice anche dove sta la sua arena.</summary>
+        public int numero;
+        public int arena;
         public int fase;
         /// <summary>L'istante in cui la fase finisce. Zero se non ha scadenza.</summary>
         public uint fine;
         /// <summary>Numero di rete di chi ha vinto, zero in caso di parità.</summary>
         public int vincitore;
+        /// <summary>Come è finito, nella forma di <see cref="Regole.Motivo"/>.</summary>
+        public int motivo;
+        public int durata;
         public int ripresa;
         /// <summary>Cambia ogni volta che si torna a scegliere: chi era pronto prima non lo è più. Parte da 1.</summary>
         public int scelta;
     }
 
     /// <summary>
-    /// L'arbitro. Sul server fa girare il combattimento, crea ciò che le spell lasciano nell'arena e decide chi vince.
-    /// Sui client si limita a raccontare a che punto è l'incontro.
+    /// L'arbitro di un incontro. Sul server fa girare il combattimento, crea ciò che le spell lasciano nell'arena e decide chi vince.
+    /// Sui client si limita a raccontare a che punto è. Possono essercene più di uno insieme, ognuno sul suo foglio.
     /// </summary>
     [AutoStaticsCleanup]
     [DefaultExecutionOrder(100)]
     public partial class IncontroInRete : GhostBehaviour
     {
-        const float QuotaEliminazione = -4f;
         const float SecondiContoAllaRovescia = 3f;
-        const float SecondiDopoLaFine = 4f;
+        /// <summary>Quanto resta la schermata finale se nessuno preme Continua.</summary>
+        public const float SecondiDopoLaFine = 20f;
 
         [SerializeField] GameObject prefabEntita;
 
         GhostField<StatoIncontro> stato;
 
         Combattimento arena;
+        ArenaInScena foglio;
+        bool daSolo = true;
         readonly Dictionary<PersonaggioInRete, Combattente> combattenti = new();
         readonly Dictionary<Entita, EntitaInRete> inScena = new();
         readonly List<Entita> daMostrare = new();
         readonly List<EntitaInRete> daTogliere = new();
-        readonly Dictionary<Combattente, float> dannoInflitto = new();
         readonly System.Random caso = new();
 
-        public static IncontroInRete Attuale { get; private set; }
+        static readonly List<IncontroInRete> tutti = new();
+        public static IReadOnlyList<IncontroInRete> Tutti => tutti;
+        /// <summary>L'incontro che si sta guardando da spettatori. Zero se si guarda il proprio.</summary>
+        public static int Osservato { get; set; }
+        /// <summary>L'incontro che questo PC mostra: quello osservato, altrimenti quello del proprio personaggio.</summary>
+        public static IncontroInRete Attuale => Trova(Osservato != 0 ? Osservato : PersonaggioInRete.Locale != null ? PersonaggioInRete.Locale.Incontro : 0);
+
+        public static IncontroInRete Trova(int numero)
+        {
+            foreach (IncontroInRete i in tutti) if (i.Stato.numero == numero) return i;
+            return null;
+        }
+
         public StatoIncontro Stato => stato.Value;
         public Fase Fase => (Fase)stato.Value.fase;
+        public Motivo Motivo => (Motivo)stato.Value.motivo;
+        public Arena Foglio => Arene.Trova(stato.Value.arena);
+        public Vector3 Centro => Arena.Centro(stato.Value.numero);
 
         /// <summary>Solo sul server: per le prove e per misurare i duelli.</summary>
-        public Combattimento Arena => arena;
+        public Combattimento Giudice => arena;
+
+        /// <summary>
+        /// Solo sul server, appena creato. Con daSolo l'incontro passa da sé dalla scelta al duello e viceversa;
+        /// altrimenti lo comanda il torneo.
+        /// </summary>
+        public void Prepara(int numero, int qualeArena, bool daSolo)
+        {
+            this.daSolo = daSolo;
+            stato.Value = new StatoIncontro { numero = numero, arena = qualeArena, scelta = 1 };
+        }
+
+        public Vector3 Partenza(int posto) => Centro + Foglio.partenze[posto % Foglio.partenze.Length];
 
         public override void OnGhostSpawn()
         {
-            Attuale = this;
+            tutti.Add(this);
             if (!IsServer) return;
-            stato.Value = new StatoIncontro { scelta = 1 };
             arena = new Combattimento(new MondoUnity());
             arena.Nata += e => daMostrare.Add(e);
             arena.Finita += e =>
             {
                 if (!daMostrare.Remove(e) && inScena.Remove(e, out EntitaInRete vista)) daTogliere.Add(vista);
             };
-            arena.Danneggiato += (chi, _, danno, _) => dannoInflitto[chi] = dannoInflitto.GetValueOrDefault(chi) + danno;
         }
 
-        public override void OnGhostDespawn()
+        // Il numero arriva un attimo dopo la nascita, sia sul server sia dalla rete.
+        void Monta()
         {
-            if (Attuale == this) Attuale = null;
+            if (foglio != null || stato.Value.numero == 0) return;
+            foglio = ArenaInScena.Monta(stato.Value.arena, stato.Value.numero);
+            if (arena != null) arena.centro = Centro;
+        }
+
+        void Update() => Monta();
+
+        public override void OnGhostDespawn() => Smonta();
+        void OnDestroy() => Smonta();
+
+        void Smonta()
+        {
+            if (!tutti.Remove(this)) return;
+            if (foglio != null) Destroy(foglio.gameObject);
+            foreach (EntitaInRete vista in inScena.Values) if (vista != null) Destroy(vista.gameObject);
+            inScena.Clear();
         }
 
         /// <summary>Quanto ritardo di rete va compensato per ogni personaggio, in istanti.</summary>
@@ -90,6 +138,7 @@ namespace Sumi.Rete
         public override void PredictionUpdate(PredictionUpdateContext context)
         {
             if (!IsServer || arena == null) return;
+            Monta();
             int istanti = Mathf.Max(1, Mathf.RoundToInt(context.TickedDeltaTime * Tempo.IstantiAlSecondo));
             uint ultimo = Netcode.Tick.TickIndexForValidTick;
             for (int i = istanti - 1; i >= 0; i--) Istante(ultimo - (uint)i);
@@ -113,30 +162,31 @@ namespace Sumi.Rete
             foreach (var (p, c) in combattenti) p.Scrivi(c);
         }
 
-        // Tiene l'elenco dei combattenti uguale a quello dei personaggi in gioco.
+        // Tiene l'elenco dei combattenti uguale a quello dei personaggi di questo incontro.
         void Allinea()
         {
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
-                if (combattenti.ContainsKey(p)) continue;
+                if (p.Incontro != stato.Value.numero || combattenti.ContainsKey(p)) continue;
                 var c = new Combattente(p.Numero, p.Sottoclasse, p.Set);
                 combattenti[p] = c;
                 arena.Aggiungi(c);
                 p.Scrivi(c);
-                CambiaFase(Fase.Attesa, 0);
+                if (daSolo) CambiaFase(Fase.Attesa, 0);
             }
 
             PersonaggioInRete uscito = null;
-            foreach (PersonaggioInRete p in combattenti.Keys) if (p == null || !Contiene(PersonaggioInRete.Tutti, p)) uscito = p;
+            foreach (PersonaggioInRete p in combattenti.Keys) if (p == null || p.Incontro != stato.Value.numero || !Contiene(PersonaggioInRete.Tutti, p)) uscito = p;
             if (uscito is null) return;
             arena.Togli(combattenti[uscito]);
             combattenti.Remove(uscito);
-            CambiaFase(Fase.Attesa, 0);
+            if (daSolo) CambiaFase(Fase.Attesa, 0);
         }
 
         // Vale solo la conferma data per questa scelta, e solo con un set completo.
         void LeggiChiEPronto()
         {
+            if (!daSolo) return;
             foreach (PersonaggioInRete p in combattenti.Keys)
                 p.ImpostaPronto(p.Bot != null || p.ProntoChiesto == stato.Value.scelta && p.SceltaChiesta.Completa);
         }
@@ -150,7 +200,7 @@ namespace Sumi.Rete
         // L'avversario scopre personaggio e spell solo da qui in poi: prima li conosce soltanto il server.
         void Vesti(PersonaggioInRete p, Combattente c)
         {
-            Scelta scelta = p.Proprietario == GeneratoreGiocatori.Computer ? Scelta.ACaso(caso) : p.SceltaChiesta.Riempita();
+            Scelta scelta = p.Bot != null ? Scelta.ACaso(caso) : p.SceltaChiesta.Riempita();
             p.Configura(scelta);
             c.sottoclasse = scelta.sottoclasse;
             c.set = scelta.set;
@@ -177,13 +227,13 @@ namespace Sumi.Rete
 
         // ---------- andamento dell'incontro ----------
 
-        void CambiaFase(Fase fase, uint fine, int vincitore = 0)
+        void CambiaFase(Fase fase, uint fine)
         {
             StatoIncontro i = stato.Value;
             if (fase == Fase.ContoAllaRovescia) i.ripresa++;
             i.fase = (int)fase;
             i.fine = fine;
-            i.vincitore = vincitore;
+            if (fase != Fase.Finito) { i.vincitore = 0; i.motivo = 0; }
             stato.Value = i;
         }
 
@@ -192,18 +242,14 @@ namespace Sumi.Rete
             switch (Fase)
             {
                 case Fase.Attesa:
-                    if (combattenti.Count < 2) Allenamento();
+                    if (!daSolo) TieniFermi(ora);
+                    else if (combattenti.Count < 2) Allenamento();
                     else if (TuttiPronti()) Comincia(ora);
                     else CambiaFase(Fase.Scelta, ora + Tempo.Istanti(Numeri.TempoDiScelta));
                     break;
 
                 case Fase.Scelta:
-                    // Nessuno può colpire chi sta ancora scegliendo.
-                    foreach (var (p, c) in combattenti)
-                    {
-                        c.s.scopertoFino = ora + 2;
-                        if (!InPiedi(c)) { c.Ricomincia(); p.TornaAllaPartenza(); }
-                    }
+                    TieniFermi(ora);
                     if (TuttiPronti() || ora >= stato.Value.fine) Comincia(ora);
                     break;
 
@@ -213,23 +259,58 @@ namespace Sumi.Rete
                     break;
 
                 case Fase.InCorso:
-                    bool qualcunoFuori = false;
-                    foreach (Combattente c in combattenti.Values)
-                    {
-                        if (InPiedi(c)) continue;
-                        c.s.vita = 0f;
-                        qualcunoFuori = true;
-                    }
-                    if (qualcunoFuori || ora >= stato.Value.fine) CambiaFase(Fase.Finito, ora + Tempo.Istanti(SecondiDopoLaFine), Vincitore());
+                    Giudica(ora);
                     break;
 
                 case Fase.Finito:
-                    if (ora >= stato.Value.fine) TornaAScegliere(ora);
+                    // Chi ha vinto resta in piedi ma nessuno può più colpire.
+                    foreach (Combattente c in combattenti.Values) c.s.scopertoFino = ora + 2;
+                    if (daSolo && (ora >= stato.Value.fine || TuttiAvanti())) TornaAScegliere(ora);
                     break;
             }
         }
 
-        static bool InPiedi(Combattente c) => c.Vivo && c.posizione.y > QuotaEliminazione;
+        // Nessuno può colpire chi sta ancora scegliendo.
+        void TieniFermi(uint ora)
+        {
+            foreach (var (p, c) in combattenti)
+            {
+                c.s.scopertoFino = ora + 2;
+                if (!InPiedi(c)) { c.Ricomincia(); p.TornaAllaPartenza(); }
+            }
+        }
+
+        bool TuttiAvanti()
+        {
+            foreach (PersonaggioInRete p in combattenti.Keys) if (p.Bot == null && p.Assente == 0 && p.ContinuaChiesto != stato.Value.ripresa) return false;
+            return true;
+        }
+
+        readonly List<FineMatch.Posizione> posizioni = new();
+
+        void Giudica(uint ora)
+        {
+            posizioni.Clear();
+            foreach (var (p, c) in combattenti)
+                posizioni.Add(new FineMatch.Posizione
+                {
+                    id = c.id, vita = c.s.vita / c.VitaMassima, danni = c.r.danni, caduto = c.posizione.y <= Arena.QuotaEliminazione,
+                    assente = p.Assente != 0 && ora >= p.Assente
+                });
+            if (!FineMatch.Decidi(posizioni, ora >= stato.Value.fine, out FineMatch.Esito esito)) return;
+
+            for (int i = 0; i < posizioni.Count; i++)
+                if (posizioni[i].Eliminato) foreach (Combattente c in combattenti.Values) if (c.id == posizioni[i].id) c.s.vita = 0f;
+            StatoIncontro s = stato.Value;
+            s.vincitore = esito.vincitore;
+            s.motivo = (int)esito.motivo;
+            s.durata = Mathf.RoundToInt(Numeri.DurataMatch - Tempo.Mancano(s.fine, ora));
+            stato.Value = s;
+            arena.Sgombra();
+            CambiaFase(Fase.Finito, ora + Tempo.Istanti(SecondiDopoLaFine));
+        }
+
+        static bool InPiedi(Combattente c) => c.Vivo && c.posizione.y > Arena.QuotaEliminazione;
 
         void TornaAScegliere(uint ora)
         {
@@ -242,33 +323,20 @@ namespace Sumi.Rete
         void Comincia(uint ora)
         {
             foreach (var (p, c) in combattenti) Vesti(p, c);
-            Prepara(ora);
+            Via(ora);
         }
 
         /// <summary>Rimette tutti al posto di partenza e fa partire il conto alla rovescia.</summary>
-        void Prepara(uint ora)
+        public void Via(uint ora)
         {
+            Allinea();
             arena.Ricomincia();
-            dannoInflitto.Clear();
-            foreach (PersonaggioInRete p in combattenti.Keys) p.TornaAllaPartenza();
+            foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); }
             CambiaFase(Fase.ContoAllaRovescia, ora + Tempo.Istanti(SecondiContoAllaRovescia));
         }
 
-        // Vince chi ha più vita. A parità, chi ha inflitto più danni.
-        int Vincitore()
-        {
-            Combattente primo = null;
-            bool pari = false;
-            foreach (Combattente c in combattenti.Values)
-            {
-                if (primo == null) { primo = c; continue; }
-                float confronto = c.s.vita - primo.s.vita;
-                if (Mathf.Approximately(confronto, 0f)) confronto = dannoInflitto.GetValueOrDefault(c) - dannoInflitto.GetValueOrDefault(primo);
-                if (confronto > 0f) { primo = c; pari = false; }
-                else if (Mathf.Approximately(confronto, 0f)) pari = true;
-            }
-            return pari || primo == null ? 0 : primo.id;
-        }
+        /// <summary>Solo sul server: il combattente di un personaggio, se è in questo incontro.</summary>
+        public Combattente Di(PersonaggioInRete p) => combattenti.GetValueOrDefault(p);
 
         // ---------- cose da vedere ----------
 
@@ -280,7 +348,7 @@ namespace Sumi.Rete
             {
                 GameObject g = Instantiate(prefabEntita, e.posizione, Quaternion.LookRotation(e.verso));
                 EntitaInRete vista = g.GetComponent<EntitaInRete>();
-                vista.Imposta(e.dati);
+                vista.Imposta(e.dati, stato.Value.numero);
                 inScena[e] = vista;
             }
             daMostrare.Clear();
@@ -289,7 +357,7 @@ namespace Sumi.Rete
             daTogliere.Clear();
 
             foreach (var (e, vista) in inScena)
-                if (e.dati.genere == (int)GenereEntita.Proiettile && vista != null) vista.transform.position = e.posizione;
+                if (e.SiMuove && vista != null) vista.transform.SetPositionAndRotation(e.posizione, Quaternion.LookRotation(e.verso));
         }
 
         // ---------- avversario di prova ----------

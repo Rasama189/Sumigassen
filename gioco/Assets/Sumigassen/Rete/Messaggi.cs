@@ -1,0 +1,30 @@
+using Unity.Collections;
+using Unity.Netcode;
+
+namespace Sumi.Rete
+{
+    /// <summary>La prima cosa che un giocatore dice al server: chi è e con quale versione gioca.</summary>
+    public struct Presentazione : ICustomMessage
+    {
+        public FixedString32Bytes nome;
+        /// <summary>Un numero segreto di questo PC. Serve a ritrovare il proprio personaggio dopo una disconnessione.</summary>
+        public ulong identita;
+        public int versione;
+    }
+
+    public enum Rifiuto { Nessuno, StanzaPiena, VersioneDiversa, TorneoCominciato, GiaDentro }
+
+    /// <summary>Il server spiega perché non fa entrare qualcuno.</summary>
+    public struct Diniego : ICustomMessage
+    {
+        public int motivo;
+    }
+
+    public enum Ordine { Nessuno, Computer, CominciaTorneo }
+
+    /// <summary>Un comando per la stanza. Vale solo se arriva da chi è entrato per primo.</summary>
+    public struct OrdineStanza : ICustomMessage
+    {
+        public int cosa;
+    }
+}

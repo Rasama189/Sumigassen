@@ -106,7 +106,7 @@ namespace Sumi.Aspetto
             float fermo = Mathf.Lerp(0.035f, 0.11f, peso);
             fermoFino = Time.unscaledTime + fermo;
             foreach (PersonaggioInRete altro in PersonaggioInRete.Tutti)
-                if (altro != io && Vector3.Distance(altro.transform.position, transform.position) < 3.5f && Di(altro) is { } a) a.fermoFino = fermoFino;
+                if (io.Contro(altro) && Vector3.Distance(altro.transform.position, transform.position) < 3.5f && Di(altro) is { } a) a.fermoFino = fermoFino;
 
             bool miRiguarda = io == PersonaggioInRete.Locale || PersonaggioInRete.Locale != null && Vector3.Distance(PersonaggioInRete.Locale.transform.position, transform.position) < 12f;
             if (miRiguarda) Scossa.Dai(Mathf.Lerp(0.05f, 0.32f, peso) * (io == PersonaggioInRete.Locale ? 1f : 0.55f));

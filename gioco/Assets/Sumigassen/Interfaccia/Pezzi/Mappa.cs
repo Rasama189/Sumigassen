@@ -11,7 +11,7 @@ namespace Sumi.Interfaccia
     public class Mappa : VisualElement
     {
         const float MezzaArena = 15f;
-        readonly List<Rect> ostacoli = new();
+        Vector3 centro;
         readonly List<EntitaInRete> entita = new();
         float prossimaLettura;
 
@@ -27,39 +27,29 @@ namespace Sumi.Interfaccia
             if (Time.unscaledTime >= prossimaLettura)
             {
                 prossimaLettura = Time.unscaledTime + 0.2f;
-                if (ostacoli.Count == 0) LeggiArena();
                 entita.Clear();
-                entita.AddRange(Object.FindObjectsByType<EntitaInRete>());
+                entita.AddRange(EntitaInRete.Tutte);
             }
             MarkDirtyRepaint();
         }
 
-        void LeggiArena()
-        {
-            GameObject arena = GameObject.Find("Arena");
-            if (arena == null) return;
-            foreach (Collider c in arena.GetComponentsInChildren<Collider>())
-            {
-                Bounds b = c.bounds;
-                if (b.size.x > 25f || b.max.y < 0.5f) continue;
-                ostacoli.Add(Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z));
-            }
-        }
-
-        Vector2 Punto(Vector3 m) => new Vector2((m.x / MezzaArena * 0.46f + 0.5f) * layout.width, (0.5f - m.z / MezzaArena * 0.46f) * layout.height);
+        Vector2 Punto(Vector3 m) => new Vector2(((m.x - centro.x) / MezzaArena * 0.46f + 0.5f) * layout.width, (0.5f - (m.z - centro.z) / MezzaArena * 0.46f) * layout.height);
         float Scala => layout.width * 0.46f / MezzaArena;
 
         void Disegna(MeshGenerationContext c)
         {
             if (layout.width < 10) return;
             Painter2D p = c.painter2D;
-            Quadro(p, Punto(new Vector3(-MezzaArena, 0, MezzaArena)), Punto(new Vector3(MezzaArena, 0, -MezzaArena)), new Color(0.89f, 0.88f, 0.84f), true);
-            foreach (Rect o in ostacoli) Quadro(p, Punto(new Vector3(o.xMin, 0, o.yMax)), Punto(new Vector3(o.xMax, 0, o.yMin)), new Color(0.55f, 0.55f, 0.58f), false);
+            IncontroInRete incontro = IncontroInRete.Attuale;
+            if (incontro == null) return;
+            centro = incontro.Centro;
+            Quadro(p, Punto(centro + new Vector3(-MezzaArena, 0, MezzaArena)), Punto(centro + new Vector3(MezzaArena, 0, -MezzaArena)), new Color(0.89f, 0.88f, 0.84f), true);
+            foreach (PezzoArena o in incontro.Foglio.pezzi) Ostacolo(p, o);
 
             uint ora = PersonaggioInRete.Locale != null ? AnimaFigura.OraDi(PersonaggioInRete.Locale) : 0;
             foreach (EntitaInRete e in entita)
             {
-                if (e == null) continue;
+                if (e == null || e.Incontro != incontro.Stato.numero) continue;
                 DatiEntita d = e.Dati;
                 Color colore = (Schede.Trova(d.spell)?.sottoclasse == Sottoclasse.Lava ? Tavolozza.Fuoco : new Color(0.4f, 0.72f, 0.95f)).ConAlfa(0.55f);
                 if (d.genere == (int)GenereEntita.Zona || d.genere == (int)GenereEntita.Segno) Tondo(p, Punto(e.transform.position), Mathf.Min(d.raggio, MezzaArena) * Scala, colore, false);
@@ -77,10 +67,10 @@ namespace Sumi.Interfaccia
             }
 
             foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
-                if (x != PersonaggioInRete.Locale && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
+                if (x != PersonaggioInRete.Locale && x.Incontro == incontro.Stato.numero && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
 
             PersonaggioInRete io = PersonaggioInRete.Locale;
-            if (io == null) return;
+            if (io == null || io.Incontro != incontro.Stato.numero) return;
             Vector2 qui = Punto(io.transform.position);
             float r = io.AngoloVista * Mathf.Deg2Rad;
             Vector2 v = new Vector2(Mathf.Sin(r), -Mathf.Cos(r)), w = new Vector2(-v.y, v.x);
@@ -95,6 +85,23 @@ namespace Sumi.Interfaccia
             p.strokeColor = Color.white;
             p.lineWidth = 2f;
             p.Stroke();
+        }
+
+        void Ostacolo(Painter2D p, PezzoArena o)
+        {
+            Vector3 dove = centro + o.centro;
+            var grigio = new Color(0.55f, 0.55f, 0.58f);
+            if (o.forma == FormaPezzo.Colonna) { Tondo(p, Punto(dove), o.misura.x / 2f * Scala, grigio, false); return; }
+            Quaternion g = Quaternion.Euler(0f, o.giro, 0f);
+            Vector3 x = g * Vector3.right * o.misura.x / 2f, z = g * Vector3.forward * o.misura.z / 2f;
+            p.BeginPath();
+            p.MoveTo(Punto(dove - x - z));
+            p.LineTo(Punto(dove + x - z));
+            p.LineTo(Punto(dove + x + z));
+            p.LineTo(Punto(dove - x + z));
+            p.ClosePath();
+            p.fillColor = o.forma == FormaPezzo.Rampa ? new Color(0.72f, 0.72f, 0.74f) : grigio;
+            p.Fill();
         }
 
         static void Quadro(Painter2D p, Vector2 a, Vector2 b, Color c, bool bordo)

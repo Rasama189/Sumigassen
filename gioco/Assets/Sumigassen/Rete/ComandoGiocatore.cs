@@ -37,6 +37,8 @@ namespace Sumi.Rete
         public int sceltaSottoclasse, sceltaSpell;
         /// <summary>Il numero della scelta che si è confermata con Pronto. Zero se si sta ancora scegliendo.</summary>
         public int prontoPer;
+        /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>
+        public int continuaPer;
 
         public int SpellPremuta()
         {

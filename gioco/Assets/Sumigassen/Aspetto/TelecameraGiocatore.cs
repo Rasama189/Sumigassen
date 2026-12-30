@@ -57,7 +57,7 @@ namespace Sumi.Aspetto
             if (voluto != cursore) Cursor.lockState = cursore = voluto;
             if (!gioca) return;
 
-            Vector2 mouse = guarda.ReadValue<Vector2>() * sensibilita;
+            Vector2 mouse = guarda.ReadValue<Vector2>() * (sensibilita * OpzioniGioco.Mouse);
             seguito.AngoloVista = Mathf.Repeat(seguito.AngoloVista + mouse.x, 360f);
             verticale = Mathf.Clamp(verticale - mouse.y, angoloMinimo, angoloMassimo);
 

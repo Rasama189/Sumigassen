@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Sumi.Aspetto;
 using Sumi.Regole;
 using Sumi.Rete;
+using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24,7 +25,7 @@ namespace Sumi.Interfaccia
         [SerializeField] AggancioGiocatore aggancio;
 
         VisualElement radice, hud, nemico, basso, effettiMiei, effettiNemico, rigaStagger, foglioMappa, numeri, mirino, aiuto;
-        Label tempo, nomeNemico, nomeStagger, grido, annuncio;
+        Label rete, tempo, nomeNemico, nomeStagger, grido, annuncio;
         Barra vita, risorsa, vitaNemico, risorsaNemico;
         VisualElement tacche;
         readonly Slot[] spell = new Slot[SetSpell.Posti];
@@ -55,6 +56,7 @@ namespace Sumi.Interfaccia
             segnale = Dentro(hud, new SegnaleDifesa(), "segnale");
             grido = Dentro(hud, new Label(), "grido");
             annuncio = Dentro(hud, new Label(), "annuncio");
+            rete = Dentro(hud, new Label(), "rete");
             CostruisciAiuto(hud);
         }
 
@@ -105,7 +107,7 @@ namespace Sumi.Interfaccia
         void CostruisciAiuto(VisualElement hud)
         {
             aiuto = Dentro(hud, new Foglietto(13), "aiuto");
-            foreach (string r in new[] { "C  cambia personaggio e spell", "B  avversario comandato dal computer", "H  nascondi questo foglietto" })
+            foreach (string r in new[] { "C  cambia personaggio e spell", "B  avversario comandato dal computer", "Esc  opzioni e uscita", "H  nascondi questo foglietto" })
                 aiuto.Add(new Label(r));
         }
 
@@ -129,6 +131,7 @@ namespace Sumi.Interfaccia
             AggiornaNemico(io);
             AggiornaDifesa(io, ora);
             AggiornaIncontro(io, ora);
+            AggiornaRete(io, ora);
             AggiornaNumeri();
             AvvisaSeImpedito(io, ora);
 
@@ -142,7 +145,9 @@ namespace Sumi.Interfaccia
             Keyboard k = Keyboard.current;
             if (k == null) return;
             if (k.hKey.wasPressedThisFrame) aiuto.style.display = aiuto.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
-            if (PersonaggioInRete.Locale == null || IncontroInRete.Attuale == null || !k.cKey.wasPressedThisFrame) return;
+            if (PersonaggioInRete.Locale == null || IncontroInRete.Attuale == null) return;
+            if (k.bKey.wasPressedThisFrame && IncontroInRete.Attuale.Fase == Fase.Attesa) AvvioSessione.Attuale.Ordina(Ordine.Computer);
+            if (!k.cKey.wasPressedThisFrame) return;
             // Togliere la conferma riapre la schermata di scelta.
             if (IncontroInRete.Attuale.Fase == Fase.Attesa) PersonaggioInRete.Locale.ProntoPer = 0;
             else Grida("Si cambia tra un duello e l'altro", 1.4f);
@@ -191,13 +196,13 @@ namespace Sumi.Interfaccia
             PersonaggioInRete n = aggancio.Bersaglio;
             if (n == null)
                 foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
-                    if (x != io && (n == null || Vector3.Distance(x.transform.position, io.transform.position) < Vector3.Distance(n.transform.position, io.transform.position))) n = x;
+                    if (io.Contro(x) && (n == null || Vector3.Distance(x.transform.position, io.transform.position) < Vector3.Distance(n.transform.position, io.transform.position))) n = x;
             nemico.style.display = n != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (n == null) return;
 
             uint ora = AnimaFigura.OraDi(n);
             StatoCombattente s = n.Combattente;
-            nomeNemico.text = (n.Bot != null ? "Computer" : "Giocatore " + n.Proprietario) + " · " + n.Sottoclasse;
+            nomeNemico.text = n.Nome + " · " + Schede.NomeDi(n.Sottoclasse);
             float quota = s.vita / Numeri.Vita;
             Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
             vitaNemico.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {Numeri.Vita:0}", Intero(quota * 100f) + "%");
@@ -276,12 +281,23 @@ namespace Sumi.Interfaccia
             string a = i.Fase switch
             {
                 Fase.ContoAllaRovescia => Mathf.CeilToInt(mancano).ToString(),
-                Fase.Finito => i.Stato.vincitore == 0 ? "Pari" : i.Stato.vincitore == io.Numero ? "Vittoria" : "Sconfitta",
                 Fase.InCorso when mancano > Numeri.DurataMatch - 0.8f => "Via!",
                 _ => ""
             };
             if (annuncio.text != a) annuncio.text = a;
             Mostra(annuncio, a.Length > 0);
+        }
+
+        // Chi gioca deve sapere se il problema è la rete: sua o dell'altro.
+        void AggiornaRete(PersonaggioInRete io, uint ora)
+        {
+            string t = "";
+            PersonaggioInRete assente = null;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p) && p.Assente != 0) assente = p;
+            if (assente != null) t = $"{assente.Nome} ha perso la connessione: può rientrare entro {Mathf.CeilToInt(Tempo.Mancano(assente.Assente, ora))} s";
+            else if (Netcode.IsClientRole && !Netcode.IsServerRole && Netcode.LocalConnection.RTT > 150f) t = $"Connessione lenta: {Netcode.LocalConnection.RTT:0} millisecondi";
+            rete.Scrivi(t);
+            rete.Mostra(t.Length > 0);
         }
 
         // ---------- messaggi e numeri ----------
@@ -302,6 +318,7 @@ namespace Sumi.Interfaccia
         {
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
+                if (p.Incontro != IncontroInRete.Attuale?.Stato.numero) continue;
                 StatoCombattente s = p.Combattente;
                 if (!ultimiColpi.TryGetValue(p, out uint ultimo)) { ultimiColpi[p] = s.colpitoIstante; continue; }
                 if (ultimo == s.colpitoIstante) continue;

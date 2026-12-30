@@ -1,0 +1,15 @@
+SUMIGASSEN, versione di prova
+
+1. Apri Sumigassen.exe. Se Windows avvisa che non conosce il programma: Ulteriori informazioni, poi Esegui comunque.
+2. Se compare il firewall, consenti l'accesso alle reti private.
+3. Scrivi il tuo nome, poi:
+   - "Apri una stanza" e detta il codice al tuo amico, oppure
+   - scrivi il codice che ti ha dato lui e premi Entra, oppure
+   - "Allenati o sfida il computer".
+
+Comandi: WASD muovi, Spazio salta, Maiusc scatta, Tab aggancia, clic sinistro attacca,
+clic destro para, Ctrl schiva, 1 2 3 4 Q E le spell, R l'ultimate, Esc le opzioni.
+
+Quando compare il segnale magenta sta arrivando un colpo: para o schiva proprio allora.
+
+Dimmi com'è andata: ti è venuta voglia di rigiocare? Cosa ti ha dato fastidio?

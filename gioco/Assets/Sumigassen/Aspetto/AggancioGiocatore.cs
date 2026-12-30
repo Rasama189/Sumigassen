@@ -63,7 +63,7 @@ namespace Sumi.Aspetto
             System.Collections.Generic.IReadOnlyList<PersonaggioInRete> tutti = PersonaggioInRete.Tutti;
             candidati.Clear();
             foreach (PersonaggioInRete altro in tutti)
-                if (altro != io && altro.Combattente.vita > 0f)
+                if (io.Contro(altro) && altro.Combattente.vita > 0f)
                     candidati.Add(new Candidato { id = Numero(altro), posizione = altro.transform.position, visibile = SiVede(io, altro) });
 
             int attuale = bersaglio != null ? Numero(bersaglio) : Aggancio.Nessuno;

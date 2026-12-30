@@ -71,7 +71,7 @@ MonoBehaviour:
     m_TempStreamSize: 8192
     m_UseCustomSerializer: 0
   ConnectTimeoutMS: 1000
-  MaxConnectAttempts: 60
+  MaxConnectAttempts: 6
   DisconnectTimeoutMS: 30000
   HeartbeatTimeoutMS: 500
   ReconnectionTimeoutMS: 2000

@@ -33,6 +33,9 @@ namespace Sumi.Regole
         public static IReadOnlyList<Spell> Di(Sottoclasse sottoclasse) => perSottoclasse[sottoclasse];
         public static IEnumerable<Spell> TutteLeSpell => perNumero.Values;
 
+        /// <summary>Il nome da mostrare: quello nel codice non può avere spazi.</summary>
+        public static string NomeDi(Sottoclasse s) => s.ToString();
+
         /// <summary>Una riga che dice come si gioca.</summary>
         public static string RuoloDi(Sottoclasse sottoclasse) => sottoclasse == Sottoclasse.Lava ? "Resiste in mischia: muri, pozze e armature di roccia fusa" : "Congela e rallenta da lontano";
 

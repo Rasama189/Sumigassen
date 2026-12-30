@@ -42,6 +42,8 @@ namespace Sumi.Regole
         public bool minacciaSulGhiaccio;
         public Action<Lancio> effetto;
 
+        /// <summary>Lanciata per colpire: conta nella precisione.</summary>
+        public bool Offensiva => genere is Genere.Danno or Genere.Controllo or Genere.Ultimate;
         public bool Ultimate => genere == Genere.Ultimate;
         public float Finestra => Ultimate ? Numeri.FinestraUltimate : Numeri.FinestraNormale;
     }

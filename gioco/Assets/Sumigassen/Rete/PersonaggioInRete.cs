@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sumi.Regole;
+using Unity.Collections;
 using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -35,6 +36,10 @@ namespace Sumi.Rete
         GhostField<int> bersaglio;
         GhostField<Vector3> partenza;
         GhostField<bool> pronto;
+        GhostField<int> incontro;
+        GhostField<FixedString32Bytes> nome;
+        GhostField<uint> assenza;
+        GhostField<Riepilogo> riepilogo;
 
         CharacterController controller;
         GhostObject fantasma;
@@ -58,6 +63,8 @@ namespace Sumi.Rete
         public Scelta Scelta { get; set; }
         /// <summary>Il numero della scelta confermata con Pronto, zero se si sta ancora scegliendo.</summary>
         public int ProntoPer { get; set; }
+        /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>
+        public int ContinuaPer { get; set; }
         /// <summary>Vero mentre è aperta una schermata: il personaggio non riceve comandi e il mouse è libero.</summary>
         public bool ComandiSospesi { get; set; }
         /// <summary>Un bit per ogni posto la cui spell non arriva al bersaglio: premerla non fa nulla e non spreca risorsa.</summary>
@@ -77,6 +84,14 @@ namespace Sumi.Rete
         public bool Pronto => pronto.Value;
         /// <summary>L'avversario agganciato secondo il server: è quello che conta per colpi e spell.</summary>
         public int Bersaglio => bersaglio.Value;
+        /// <summary>Vero se è un altro personaggio dello stesso incontro.</summary>
+        public bool Contro(PersonaggioInRete altro) => altro != null && altro != this && altro.Incontro == Incontro;
+        /// <summary>L'incontro a cui partecipa, zero se sta solo guardando.</summary>
+        public int Incontro => incontro.Value;
+        public string Nome => nome.Value.ToString();
+        /// <summary>Se ha perso la connessione, l'istante entro cui deve rientrare. Altrimenti zero.</summary>
+        public uint Assente => assenza.Value;
+        public Riepilogo Riepilogo => riepilogo.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
 
         /// <summary>Se è impostato, sul server il personaggio obbedisce al computer invece che al giocatore.</summary>
@@ -85,6 +100,7 @@ namespace Sumi.Rete
         /// <summary>Solo sul server: ciò che il giocatore ha chiesto. Può essere incompleto o sbagliato: va sempre passato da Riempita.</summary>
         public Scelta SceltaChiesta { get; private set; }
         public int ProntoChiesto { get; private set; }
+        public int ContinuaChiesto { get; private set; }
 
         public override void OnGhostSpawn()
         {
@@ -93,6 +109,8 @@ namespace Sumi.Rete
             if (istanti != Tempo.IstantiAlSecondo)
                 Debug.LogError($"La rete gira a {istanti} istanti al secondo, le regole a {Tempo.IstantiAlSecondo}: le ricariche sarebbero sbagliate.");
         }
+
+        void OnDestroy() => tutti.Remove(this);
 
         public override void OnGhostDespawn()
         {
@@ -111,13 +129,21 @@ namespace Sumi.Rete
 
         public void ImpostaPronto(bool si) => pronto.Value = si;
 
-        public void ImpostaPartenza(Vector3 posizione) => partenza.Value = posizione;
+        public void ImpostaNome(string n) => nome.Value = new FixedString32Bytes(n);
+        public void ImpostaAssenza(uint fino) => assenza.Value = fino;
+
+        /// <summary>Assegna il personaggio a un incontro. Zero lo toglie di scena.</summary>
+        public void ImpostaIncontro(int numero, Vector3 posizione)
+        {
+            incontro.Value = numero;
+            partenza.Value = posizione;
+        }
 
         /// <summary>Riporta il personaggio al punto di partenza, come nuovo.</summary>
         public void TornaAllaPartenza()
         {
             transform.position = partenza.Value;
-            Vector3 centro = -partenza.Value;
+            Vector3 centro = Arena.Centro(incontro.Value) - partenza.Value;
             centro.y = 0f;
             if (centro.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(centro);
             corsa.Value = default;
@@ -138,6 +164,7 @@ namespace Sumi.Rete
         {
             azione.Value = c.a;
             combattente.Value = c.s;
+            riepilogo.Value = c.r;
         }
 
         // ---------- comandi: gira solo sul PC di chi comanda questo personaggio ----------
@@ -150,6 +177,7 @@ namespace Sumi.Rete
             nuovo.sceltaSottoclasse = (int)Scelta.sottoclasse;
             nuovo.sceltaSpell = Scelta.Codice;
             nuovo.prontoPer = ProntoPer;
+            nuovo.continuaPer = ContinuaPer;
             nuovo.vista = AngoloVista;
             nuovo.angolo = AngoloAttacco;
             if (!ComandiSospesi) RaccogliMosse(ref nuovo);
@@ -239,8 +267,11 @@ namespace Sumi.Rete
             {
                 SceltaChiesta = Scelta.Da(c.sceltaSottoclasse, c.sceltaSpell);
                 ProntoChiesto = c.prontoPer;
+                ContinuaChiesto = c.continuaPer;
             }
-            if (Bot != null) IncontroInRete.Attuale?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);
+            // Chi ha perso la connessione resta fermo: i suoi ultimi comandi non valgono più.
+            if (assenza.Value != 0) { richiesta = default; ordine = default; }
+            if (Bot != null) IncontroInRete.Trova(Incontro)?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);
 
             EseguiAzioni(ref a, s, ordine, ora);
 

@@ -45,7 +45,7 @@ namespace Sumi.Regole
 
             direzione = Muoviti(io, verso, distanza, ora);
             // Fuori dal foglio o quasi: scatta verso il centro, se ci arriva in tempo.
-            scatta = Mathf.Max(Mathf.Abs(io.posizione.x), Mathf.Abs(io.posizione.z)) > 14.8f;
+            scatta = Mathf.Max(Mathf.Abs(io.posizione.x - io.centro.x), Mathf.Abs(io.posizione.z - io.centro.z)) > 14.8f;
             c.direzione = direzione;
             Difenditi(ref c, io, ora);
             if (c.para || c.schiva || !altro.Vivo || ora < prossimaScelta || io.a.azione != 0) return c;
@@ -57,7 +57,7 @@ namespace Sumi.Regole
         Vector3 Muoviti(Combattente io, Vector3 verso, float distanza, uint ora)
         {
             // Vicino al bordo si torna verso il centro.
-            if (Mathf.Max(Mathf.Abs(io.posizione.x), Mathf.Abs(io.posizione.z)) > 10.5f) return -new Vector3(io.posizione.x, 0f, io.posizione.z).normalized;
+            if (Mathf.Max(Mathf.Abs(io.posizione.x - io.centro.x), Mathf.Abs(io.posizione.z - io.centro.z)) > 10.5f) return new Vector3(io.centro.x - io.posizione.x, 0f, io.centro.z - io.posizione.z).normalized;
             if (ora >= cambiaGiro) { giro = Capita(0.5f) ? 1f : -1f; cambiaGiro = ora + Tempo.Istanti(Tra(0.8f, 2.2f)); }
             Vector3 lato = Vector3.Cross(Vector3.up, verso) * giro;
             // Dopo uno scambio ci si stacca un momento, come farebbe una persona.

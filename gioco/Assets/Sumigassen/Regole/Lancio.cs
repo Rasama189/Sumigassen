@@ -18,6 +18,8 @@ namespace Sumi.Regole
         public Spell Spell { get; }
         /// <summary>Dove si è mirato, entro la portata e a terra.</summary>
         public Vector3 Punto { get; }
+        /// <summary>Il centro dell'arena.</summary>
+        public Vector3 Centro => c.centro;
         /// <summary>Verso dove si è mirato, in orizzontale.</summary>
         public Vector3 Verso { get; }
 

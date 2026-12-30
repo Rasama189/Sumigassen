@@ -52,3 +52,4 @@
 .aiuto { position: absolute; left: 60px; bottom: 40px; font-size: 17px; white-space: normal; padding: 14px 20px; }
 .aiuto Label { margin: 0; padding: 1px 0; }
 .barra-testo.scuro { color: #15161C; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.rete { position: absolute; left: 25%; right: 25%; top: 250px; -unity-text-align: middle-center; font-size: 24px; -unity-font-style: bold; color: #D3222F; background-color: #FBFAF5; padding: 6px 14px; border-radius: 6px; margin: 0; }

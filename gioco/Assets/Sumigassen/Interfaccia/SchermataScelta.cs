@@ -25,7 +25,6 @@ namespace Sumi.Interfaccia
         [SerializeField] StyleSheet stileComune;
         [SerializeField] StyleSheet stile;
         [SerializeField] Ritratto ritratto;
-        [SerializeField] AvvioSessione sessione;
 
         const float Larghezza = 1920f, Altezza = 1080f;
 
@@ -153,7 +152,7 @@ namespace Sumi.Interfaccia
             Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "spinge");
             Dentro(colonna, new Label("Avversario"), "scelta-sezione");
             avversario = Dentro(colonna, new Label(), "scelta-avversario");
-            computer = Dentro(colonna, Bottone("", () => sessione.CambiaComputer()), "piccolo-bottone");
+            computer = Dentro(colonna, Bottone("", () => AvvioSessione.Attuale.Ordina(Ordine.Computer)), "piccolo-bottone");
         }
 
         void CostruisciTitolo()
@@ -285,12 +284,12 @@ namespace Sumi.Interfaccia
             bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;
             bool apri = io != null && io.Bot == null && incontro != null && incontro.Stato.scelta > 0
                 && (incontro.Fase == Fase.Scelta || incontro.Fase == Fase.Attesa && !confermato);
-            if (io != null) io.ComandiSospesi = apri;
+            if (io != null) io.ComandiSospesi = apri || Menu.Aperto;
             if (apri != aperta) ApriOChiudi(apri);
             if (!aperta) return;
 
             aspetta = confermato && incontro.Fase == Fase.Scelta;
-            if (!aspetta) Tastiera();
+            if (!aspetta && !Menu.Aperto) Tastiera();
             scelteASinistra.SetEnabled(!aspetta);
             griglia.SetEnabled(!aspetta);
             ultimate.SetEnabled(!aspetta);
@@ -336,11 +335,11 @@ namespace Sumi.Interfaccia
         void AggiornaIncontro(IncontroInRete incontro)
         {
             PersonaggioInRete altro = null;
-            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (p != io) altro = p;
-            bool colComputer = altro != null && altro.Proprietario == GeneratoreGiocatori.Computer;
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p)) altro = p;
+            bool colComputer = altro != null && altro.Proprietario == Stanza.Computer;
 
-            Scrivi(avversario, altro == null ? "Nessuno. Puoi allenarti da solo finché non arriva." : colComputer ? "Il computer è pronto." : altro.Pronto ? $"Giocatore {altro.Proprietario} è pronto." : $"Giocatore {altro.Proprietario} sta scegliendo.");
-            Mostra(computer, Netcode.IsHostRole && (altro == null || colComputer));
+            Scrivi(avversario, altro == null ? (AvvioSessione.Attuale.Codice.Length > 0 ? "Codice da dare a un amico: " + CodiceStanza.Mostra(AvvioSessione.Attuale.Codice) + "\nIntanto puoi allenarti da solo." : "Nessuno. Puoi allenarti da solo finché non arriva.") : colComputer ? "Il computer è pronto." : altro.Pronto ? altro.Nome + " è pronto." : altro.Nome + " sta scegliendo.");
+            Mostra(computer, (altro == null || colComputer));
             Scrivi(computer, colComputer ? "Manda via il computer" : "Sfida il computer");
 
             bool conTempo = incontro.Fase == Fase.Scelta;

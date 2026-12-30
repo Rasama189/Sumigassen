@@ -32,6 +32,8 @@ namespace Sumi.Regole
         public Vector3 posizione;
         public Vector3 verso = Vector3.forward;
         public bool finita;
+        /// <summary>La rete deve seguirne la posizione.</summary>
+        public bool SiMuove => dati.genere == (int)GenereEntita.Proiettile;
 
         public bool lava, ghiaccio, ovunque;
         public float dannoAlSecondo, rallenta;
