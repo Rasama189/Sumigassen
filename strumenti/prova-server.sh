@@ -13,6 +13,6 @@ for i in $(seq 20); do $G dici 'return Sumi.Rete.AvvioSessione.Attuale.Stato;' 2
 $G dici "Sumi.Rete.AvvioSessione.Server=\"127.0.0.1\"; Sumi.Rete.AvvioSessione.Nome=\"Mia\"; Sumi.Rete.AvvioSessione.Attuale.EntraConCodice(\"$C\"); return 1;" 2 >/dev/null
 sleep 4; $G stato; $G stato 2
 R='var i=Sumi.Rete.IncontroInRete.Attuale; if(i!=null) Sumi.Rete.PersonaggioInRete.Locale.ProntoPer=i.Stato.scelta; return 1;'
-$G dici "$R" >/dev/null; $G dici "$R" 2 >/dev/null; sleep 6; echo "-- in gioco"; $G stato; $G stato 2
+$G dici "$R" >/dev/null; $G dici "$R" 2 >/dev/null; sleep 13; echo "-- in gioco"; $G stato; $G stato 2
 $G dici 'return "fa da server: "+Unity.Netcode.Netcode.IsServerRole+", ritardo "+Unity.Netcode.Netcode.LocalConnection.RTT;'
 $G dici 'Sumi.Rete.AvvioSessione.Server=""; return 1;' >/dev/null

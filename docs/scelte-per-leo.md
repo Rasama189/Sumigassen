@@ -56,3 +56,4 @@ Raccolte mentre lavoravo da solo, dal 30 dicembre 2026. Dove c'era da decidere h
 | 28 | **Regolamento per i dati** (informativa, età minima) non scritto. Teniamo solo nome di gioco e impronta della parola d'ordine | Farlo scrivere a chi se ne intende | Serve prima di aprire al pubblico |
 | 29 | **Il disegnatore** ha un solo aspetto, con vestito, mano e matita che si cambiano. Niente capelli o corporatura | Più scelte per il corpo | Dopo i modelli anime |
 | 30 | **N** fa l'inchino. Serve anche a una medaglia segreta | Un altro tasto, si cambia nelle opzioni | Tenerlo |
+| 31 | **Una vittoria regalata** (l'altro si butta giù da solo e quasi non si è combattuto) dà le gocce della partita ma nessuna medaglia. Senza, due amici d'accordo prendevano 130 gocce in tre secondi | Lasciarla libera | Tenerla |

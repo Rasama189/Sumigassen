@@ -43,7 +43,7 @@ Chi lascia una classificata a metà aspetta prima di tornare in coda: 10 minuti,
 
 ## Medaglie
 
-Sono 56. Quattro non si possono ancora prendere perché manca ciò che chiedono: Padrone di casa (spell dell'arena), Cacciatore di schizzi (tracce del ragazzino), Regista (tornei a squadre), Il ragazzino nel foglio (boss).
+Sono 56. Chi vince perché l'avversario se ne va, o si butta giù quasi senza combattere, non ne riceve. Quattro non si possono ancora prendere perché manca ciò che chiedono: Padrone di casa (spell dell'arena), Cacciatore di schizzi (tracce del ragazzino), Regista (tornei a squadre), Il ragazzino nel foglio (boss).
 
 ## Ingresso nel foglio
 
