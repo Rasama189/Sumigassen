@@ -78,6 +78,11 @@ namespace Sumi.Regole
         public Vector3 centro;
         /// <summary>Applica la taratura delle sottoclassi. I controlli sui numeri del documento la spengono.</summary>
         public bool tarato = true;
+        /// <summary>I colpi possono essere critici. Anche questo si spegne per controllare i numeri del documento.</summary>
+        public bool critici = true;
+        readonly System.Random sorte;
+        /// <summary>Vero se l'ultimo danno inflitto è stato critico.</summary>
+        bool ultimoCritico;
 
         public event Action<Entita> Nata;
         public event Action<Entita> Finita;
@@ -108,7 +113,12 @@ namespace Sumi.Regole
 
         Elenco Tutte => new(entita);
 
-        public Combattimento(IMondo mondo) => this.mondo = mondo;
+        /// <param name="seme">Da qui nascono i critici e le scosse: con lo stesso seme il duello si ripete uguale.</param>
+        public Combattimento(IMondo mondo, int seme = 0)
+        {
+            this.mondo = mondo;
+            sorte = new System.Random(seme);
+        }
 
         public void Aggiungi(Combattente c)
         {
@@ -527,8 +537,10 @@ namespace Sumi.Regole
             if (danno > 0f && v.s.Ha(Stato.Terrorizzato, Ora)) v.s.stati[Stato.Terrorizzato] = 0;
 
             // Da qui in poi conta il danno vero, con vantaggi e riduzioni: è quello che si vede a schermo.
-            danno = Infliggi(autore, v, danno, true, azione, e);
+            danno = Infliggi(autore, v, danno, true, azione, e, puoCriticare: true);
+            bool critico = ultimoCritico;
             Reagisci(v, danno, e.reazione, verso, azione);
+            v.s.colpitoCritico = critico ? 1 : 0;
             if (!v.Vivo) return;
 
             if (inMischia)
@@ -547,6 +559,7 @@ namespace Sumi.Regole
             if (Ora < autore.s.cuoreGelidoFino) ColpoGelido(autore, v);
             if (autore.s.Ha(Stato.CorpoDiFulmine, Ora)) Fulmina(autore, v);
             Statica(autore, v);
+            if (danno > 0f) Elettrizza(autore, v, azione == Azioni.AttaccoBase ? 1 : 2);
 
             if (e.spinta != 0f) Spingi(v, e.spinta > 0f ? verso : -verso, Mathf.Abs(e.spinta), autore, e.spinta < 0f);
             if (e.controllo != Controllo.Nessuno) Controlla(autore, v, e.controllo, e.controlloPer);
@@ -560,8 +573,9 @@ namespace Sumi.Regole
         // ---------- danno ----------
 
         /// <summary>Toglie vita, o scudo, e restituisce il danno vero dopo vantaggi e riduzioni.</summary>
-        internal float Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione, Effetti e = null)
+        internal float Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione, Effetti e = null, bool puoCriticare = false)
         {
+            ultimoCritico = false;
             if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return 0f;
 
             // L'attacco base è uguale per tutti: la taratura tocca solo le spell.
@@ -570,6 +584,8 @@ namespace Sumi.Regole
             if (Schede.Batte(autore.Elemento, v.Elemento) && !v.doti.senzaDebolezza) danno *= 1f + Numeri.VantaggioElementale;
             // L'acqua batte il fuoco, ma il ghiaccio davanti alla lava si scioglie.
             if (azione != Azioni.AttaccoBase && autore.sottoclasse == Sottoclasse.Lava && v.sottoclasse == Sottoclasse.Ghiaccio) danno *= 1f + Numeri.LavaSulGhiaccio;
+            bool critico = puoCriticare && critici && sorte.NextDouble() < Numeri.CriticoProbabilita;
+            if (critico) danno *= Numeri.CriticoDanno;
             if (autore.s.Ha(Stato.Potenziato, Ora)) danno *= 1.25f;
             if (autore.s.Ha(Stato.Debole, Ora)) danno *= 0.65f;
             danno *= 1f - v.doti.difesa;
@@ -619,6 +635,8 @@ namespace Sumi.Regole
             v.r.subiti += danno;
             Danneggiato?.Invoke(autore, v, danno, azione);
             if (v.s.vita <= 0f) { autore.r.eliminazioni++; Eliminato?.Invoke(v, autore, azione); }
+            // Alla fine: le risposte della vittima possono aver inflitto altro danno nel frattempo.
+            ultimoCritico = critico;
             return danno;
         }
 
@@ -673,6 +691,7 @@ namespace Sumi.Regole
             v.s.colpitoIstante = Ora;
             v.s.colpitoDanno = danno;
             v.s.colpitoReazione = (int)reazione;
+            v.s.colpitoCritico = 0;
             v.s.colpitoDa = verso;
         }
 

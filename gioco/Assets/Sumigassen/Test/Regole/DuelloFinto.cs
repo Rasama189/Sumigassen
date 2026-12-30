@@ -13,7 +13,7 @@ namespace Sumi.Regole.Test
     /// <summary>Due combattenti fermi uno di fronte all'altro, con i comandi decisi dalla prova.</summary>
     public sealed class DuelloFinto
     {
-        public readonly Combattimento arena = new(new MondoPiatto()) { tarato = false };
+        public readonly Combattimento arena = new(new MondoPiatto()) { tarato = false, critici = false };
         public readonly Combattente a, b;
         public uint ora = 1000;
         public float dannoAB, dannoBA;

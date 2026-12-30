@@ -61,6 +61,9 @@ namespace Sumi.Regole
         public int schegge;
         /// <summary>Colpi che mancano perché la carica statica scoppi.</summary>
         public int cariche;
+        /// <summary>Quanto è piena la barra dei colpi del Fulmine: quando è piena si resta fulminati.</summary>
+        public int caricaFulmine;
+        public uint caricaFulmineFino;
         /// <summary>Stelle accese sul campo dal Paladino del sole.</summary>
         public int stelle;
         /// <summary>Verso dove si è costretti a muoversi, da terrorizzati o da burattini.</summary>
@@ -108,6 +111,8 @@ namespace Sumi.Regole
         public uint colpitoIstante;
         public float colpitoDanno;
         public int colpitoReazione;
+        /// <summary>Uno se il colpo è stato critico, altrimenti zero.</summary>
+        public int colpitoCritico;
         /// <summary>Il numero della spell che ha colpito, zero per gli effetti che durano, -1 per l'attacco base.</summary>
         public int colpitoSpell;
         public Vector3 colpitoDa;

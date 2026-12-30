@@ -40,6 +40,8 @@ namespace Sumi.Regole
         internal float scudoAssorbito, scudoQuotaRestituita, scudoRallentaInMischia;
         internal Action<Combattente> scudoRotto;
         internal int colpiGelidi;
+        /// <summary>Quando si tira di nuovo la sorte della scossa, e da quando la barra può tornare a riempirsi.</summary>
+        internal uint fulminatoProssima, fulminabileDa;
         internal readonly Dictionary<int, uint> toccataDa = new();
         internal readonly List<Malanno> malanni = new();
         /// <summary>Quanto danno ha fatto con l'ultimo colpo, per l'Eco della colpa.</summary>
@@ -85,7 +87,7 @@ namespace Sumi.Regole
             s = new StatoCombattente { vita = VitaMassima };
             a = Azioni.Iniziale(sottoclasse);
             r = default;
-            azioneRisolta = ultimaSpellASegno = staggerImmuneFino = ultimoControllo = ultimoColpoSubito = colpoDaMovimento = 0;
+            azioneRisolta = ultimaSpellASegno = staggerImmuneFino = ultimoControllo = ultimoColpoSubito = colpoDaMovimento = fulminatoProssima = fulminabileDa = 0;
             nellaLavaDa = nellaLavaUltimo = saldabileDa = staggerUltimo = rispostaA = 0;
             rispostaSu = null;
             purificati = 0;

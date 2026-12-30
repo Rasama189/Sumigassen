@@ -133,7 +133,7 @@ namespace Sumi.Rete
         {
             tutti.Add(this);
             if (!IsServer) return;
-            arena = new Combattimento(new MondoUnity());
+            arena = new Combattimento(new MondoUnity(), System.Environment.TickCount);
             arena.Nata += e => daMostrare.Add(e);
             arena.Cambiata += e => { if (inScena.TryGetValue(e, out EntitaInRete vista) && vista != null) vista.Imposta(e.dati, stato.Value.numero); };
             arena.Finita += e =>

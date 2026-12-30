@@ -23,6 +23,18 @@ namespace Sumi.Regole
         public const float AngoloBase = 130f;         // (p)
         public const float SpintaQuintoColpo = 3f;    // (p)
 
+        // Colpi critici, uguali per tutti: scelta di Leo. Valgono per i colpi diretti andati a segno, non per i danni nel tempo né per i colpi parati.
+        public const float CriticoProbabilita = 0.3f;
+        public const float CriticoDanno = 1.5f;
+
+        // Fulminato: i colpi del Fulmine riempiono una barra; piena, per 6 secondi ogni secondo c'è il 30% di restare immobili.
+        public const int CaricaFulmine = 6;           // (p) una spell vale due, un colpo base uno
+        public const float CaricaFulmineDura = 4f;    // (p) senza altri colpi la barra si svuota
+        public const float FulminatoDura = 6f;        // scelta di Leo
+        public const float FulminatoProbabilita = 0.3f; // scelta di Leo, ogni secondo
+        public const float FulminatoBlocca = 0.6f;    // (p) quanto dura ogni scossa
+        public const float FulminatoImmune = 6f;      // (p) dopo, per un po' la barra non si riempie
+
         // Difesa
         public const float FinestraNormale = 0.4f;
         public const float FinestraUltimate = 0.3f;

@@ -13,7 +13,7 @@ namespace Sumi.Regole.Test
         public static Esito Gioca(Sottoclasse[] chi, SetSpell[] set, int seme, float bravura = 0.6f)
         {
             int perSquadra = chi.Length / 2;
-            var arena = new Combattimento(new MondoPiatto());
+            var arena = new Combattimento(new MondoPiatto(), seme);
             var c = new Combattente[chi.Length];
             var bot = new Bot[chi.Length];
             var corsa = new StatoMovimento[chi.Length];

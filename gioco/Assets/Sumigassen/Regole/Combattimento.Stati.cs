@@ -87,7 +87,8 @@ namespace Sumi.Regole
             if (v.s.cariche > 0) return;
             v.s.stati[Stato.CaricaStatica] = 0;
             Lampo(autore, v.posizione, 1.8f, 0);
-            Infliggi(autore, v, 60f, false, 0);
+            Infliggi(autore, v, 60f, false, 0, puoCriticare: true);
+            if (ultimoCritico) v.s.colpitoCritico = 1;
         }
 
         // Ogni colpo del corpo di fulmine fa cadere un fulmine sullo stesso bersaglio, non più di uno ogni terzo di secondo.
@@ -96,7 +97,38 @@ namespace Sumi.Regole
             if (Ora < autore.colpoDaMovimento) return;
             autore.colpoDaMovimento = Ora + 20;
             Lampo(autore, v.posizione, 1.3f, 0);
-            Infliggi(autore, v, 26f, false, 0);
+            Infliggi(autore, v, 26f, false, 0, puoCriticare: true);
+            if (ultimoCritico) v.s.colpitoCritico = 1;
+            Elettrizza(autore, v, 1);
+        }
+
+        // ---------- fulminato ----------
+
+        /// <summary>I colpi del Fulmine caricano la barra. Piena, per sei secondi ogni secondo si rischia una scossa che immobilizza.</summary>
+        internal void Elettrizza(Combattente autore, Combattente v, int quanto)
+        {
+            if (autore.sottoclasse != Sottoclasse.Fulmine || !v.Vivo || Ora < v.fulminabileDa || v.s.Ha(Stato.Fulminato, Ora)) return;
+            v.s.caricaFulmine = (Ora < v.s.caricaFulmineFino ? v.s.caricaFulmine : 0) + quanto;
+            v.s.caricaFulmineFino = Ora + Tempo.Istanti(Numeri.CaricaFulmineDura);
+            if (v.s.caricaFulmine < Numeri.CaricaFulmine) return;
+            v.s.caricaFulmine = 0;
+            v.s.caricaFulmineFino = 0;
+            v.s.stati[Stato.Fulminato] = Ora + Tempo.Istanti(Numeri.FulminatoDura);
+            v.fulminatoProssima = Ora + Tempo.IstantiAlSecondo;
+            v.fulminabileDa = Ora + Tempo.Istanti(Numeri.FulminatoDura + Numeri.FulminatoImmune);
+        }
+
+        void AvanzaFulminato(Combattente c)
+        {
+            if (Ora >= c.s.caricaFulmineFino) c.s.caricaFulmine = 0;
+            // L'ultima scossa può arrivare nell'istante in cui lo stato finisce: sei secondi, sei tiri.
+            if (c.fulminatoProssima == 0 || Ora < c.fulminatoProssima) return;
+            if (Ora > c.s.stati[Stato.Fulminato]) { c.fulminatoProssima = 0; return; }
+            c.fulminatoProssima += Tempo.IstantiAlSecondo;
+            if (sorte.NextDouble() >= Numeri.FulminatoProbabilita || c.s.Inarrestabile(Ora) || Ora < c.s.bozzoloFino) return;
+            // La sorte decide già da sé: non conta tra i controlli ripetuti, che si dimezzano.
+            c.s.storditoFino = Max(c.s.storditoFino, Ora + Tempo.Istanti(Numeri.FulminatoBlocca * (1f - c.doti.controllo)));
+            Interrompi(c);
         }
 
         internal void Spingi(Combattente v, Vector3 verso, float metri, Combattente autore, bool tira)
@@ -145,6 +177,7 @@ namespace Sumi.Regole
         {
             if (c.s.Bloccato(Ora) && Ora >= c.s.bozzoloFino) { c.s.congelatoFino = c.s.storditoFino = c.s.inAriaFino = 0; c.s.stati[Stato.Sospeso] = 0; return true; }
             if (c.s.Inchiodato(Ora)) { c.s.radicatoFino = c.s.saldatoFino = 0; return true; }
+            if (c.s.Ha(Stato.Fulminato, Ora)) { c.s.stati[Stato.Fulminato] = 0; c.fulminatoProssima = 0; return true; }
             Malanno peggiore = null;
             foreach (Malanno m in c.malanni) if (peggiore == null || m.maledizione && !peggiore.maledizione || m.alSecondo > peggiore.alSecondo) peggiore = m;
             if (peggiore != null)
@@ -196,6 +229,7 @@ namespace Sumi.Regole
             if (Ora >= c.s.cuoreGelidoFino) c.colpiGelidi = 0;
             if (Ora >= c.s.fangoFino) c.s.fango = 0;
             if (!c.s.Ha(Stato.CaricaStatica, Ora)) c.s.cariche = 0;
+            AvanzaFulminato(c);
 
             // Lo scudo voltaico restituisce in una volta tutto quello che ha preso.
             if (c.voltaico > 0f && !c.s.Ha(Stato.ScudoVoltaico, Ora))

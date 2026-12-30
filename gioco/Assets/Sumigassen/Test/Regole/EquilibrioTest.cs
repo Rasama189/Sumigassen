@@ -12,7 +12,7 @@ namespace Sumi.Regole.Test
 
         public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default, System.Action<Fatti, Fatti> racconta = null)
         {
-            var arena = new Combattimento(new MondoPiatto());
+            var arena = new Combattimento(new MondoPiatto(), seme);
             var c = new[] { new Combattente(1, sa, seta) { posizione = Vector3.back * 8f, bersaglio = 2 }, new Combattente(2, sb, setb) { posizione = Vector3.forward * 8f, bersaglio = 1 } };
             var bot = new[] { new Bot(bravura, seme), new Bot(bravura, seme + 7919) };
             var corsa = new StatoMovimento[2];

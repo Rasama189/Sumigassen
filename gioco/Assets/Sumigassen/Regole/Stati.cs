@@ -9,7 +9,7 @@ namespace Sumi.Regole
     public enum Stato
     {
         Nessuno,
-        Silenziato, Esausto, Accecato, NelFumo, Terrorizzato, Invertito, Distorto, NelBuio, Debole, Appesantito, PesoOceano, NienteCure, Burattino, Sospeso, Incatenato, CaricaStatica, Sanguina, Condannato, Maledetto,
+        Silenziato, Esausto, Accecato, NelFumo, Terrorizzato, Invertito, Distorto, NelBuio, Debole, Appesantito, PesoOceano, NienteCure, Burattino, Sospeso, Incatenato, CaricaStatica, Sanguina, Condannato, Maledetto, Fulminato,
         Invisibile, Indurito, Specchio, ParataDelVento, Deviazione, CampoElettrico, SangueDiVetro, ScudoVoltaico, EgidaSolare, Potenziato, Inarrestabile, CorpoDiFulmine, DoppiaForma, QuartoStato, TempestaDiSpade, Colosso, Avatar, Frenesia, Abisso, InVolo, LegameDiVita, Rigenera, Respira, Angelo, MondoRiflesso
     }
 
@@ -17,10 +17,10 @@ namespace Sumi.Regole
     [Serializable]
     public struct Stati
     {
-        public const int Quanti = 44;
-        public const Stato UltimoSubito = Stato.Maledetto;
+        public const int Quanti = 45;
+        public const Stato UltimoSubito = Stato.Fulminato;
 
-        public uint d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, d31, d32, d33, d34, d35, d36, d37, d38, d39, d40, d41, d42, d43, d44;
+        public uint d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, d31, d32, d33, d34, d35, d36, d37, d38, d39, d40, d41, d42, d43, d44, d45;
 
         public uint this[Stato s]
         {
@@ -70,6 +70,7 @@ namespace Sumi.Regole
                 42 => d42,
                 43 => d43,
                 44 => d44,
+                45 => d45,
                 _ => 0
             };
             set
@@ -120,6 +121,7 @@ namespace Sumi.Regole
                     case 42: d42 = value; break;
                     case 43: d43 = value; break;
                     case 44: d44 = value; break;
+                    case 45: d45 = value; break;
                 }
             }
         }
@@ -147,6 +149,7 @@ namespace Sumi.Regole
             Stato.Sanguina => "Sanguina",
             Stato.Condannato => "Condannato",
             Stato.Maledetto => "Maledetto",
+            Stato.Fulminato => "Fulminato",
             Stato.Invisibile => "Invisibile",
             Stato.Indurito => "Indurito",
             Stato.Specchio => "Specchio",
