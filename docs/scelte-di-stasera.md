@@ -1,5 +1,7 @@
 # Le tue scelte
 
+> **Risposte di Leo, 30 dicembre 2026.** 1: unire e caricare su GitHub. 2 e 3: modulo Linux e server dopo Lava e Ghiaccio. 11 e 14: prima della fase 7 si rifanno lancio, parata e materia (vedi il [progetto](superpowers/specs/2026-12-30-cast-e-materia-design.md)). 12: Geomante. 13: modelli in stile anime dopo Lava e Ghiaccio. Le regole dalla 4 alla 9 restano come sono; la 10 è superata dal nuovo sistema di lancio.
+
 Raccolte il 30 dicembre 2026, alla fine della fase 6. Dove c'era da decidere ho messo un valore ragionevole e sono andato avanti: se una riga ti va bene così, non devi fare niente.
 
 ## 1. Servono a te, bloccano qualcosa
@@ -37,7 +39,7 @@ Il piano dice di non andare avanti se la fase 3 non convince. Ora le sottoclassi
 Contro tutte le altre messe insieme ogni sottoclasse vince tra il 44% e il 57%. Alcune coppie però pendono molto, sempre nei duelli tra computer:
 
 - il Warlock vince 95 volte su 100 contro il Sacerdote;
-- il Modellatore 85 su 100 contro Fulmine;
+- il Geomante (prima Modellatore) 85 su 100 contro Fulmine;
 - Profondità marine 85 su 100 contro Cenere;
 - i duelli del Sacerdote durano in media 137 secondi e uno su quattro arriva allo scadere.
 

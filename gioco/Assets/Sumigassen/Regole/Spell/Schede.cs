@@ -47,7 +47,7 @@ namespace Sumi.Regole
             Metti(Sottoclasse.LamaDelVento, "Lama del vento", Elemento.Aria, Risorsa.Energia, true, 1.09f, "Mischia velocissima, tagli e contrattacchi", SchedeLamaDelVento.Tutte());
             Metti(Sottoclasse.Vuoto, "Vuoto", Elemento.Aria, Risorsa.Mana, false, 0.79f, "Soffoca e silenzia chi lancia spell", SchedeVuoto.Tutte());
             Metti(Sottoclasse.Fango, "Fango", Elemento.Terra, Risorsa.Energia, true, 0.93f, "Impantana e trattiene, poi colpisce da vicino", SchedeFango.Tutte());
-            Metti(Sottoclasse.Modellatore, "Modellatore", Elemento.Terra, Risorsa.Mana, false, 0.61f, "Trasforma il campo di gioco con la roccia", SchedeModellatore.Tutte());
+            Metti(Sottoclasse.Modellatore, "Geomante", Elemento.Terra, Risorsa.Mana, false, 0.61f, "Trasforma il campo di gioco con la roccia", SchedeModellatore.Tutte());
             Metti(Sottoclasse.Ossidiana, "Ossidiana", Elemento.Terra, Risorsa.Energia, true, 1.06f, "Guerriero pesante: conficca schegge e le fa esplodere", SchedeOssidiana.Tutte());
             Metti(Sottoclasse.Warlock, "Warlock", Elemento.Oscurita, Risorsa.Potere, false, 0.47f, "Evoca non morti e demoni che caricano il suo potere", SchedeWarlock.Tutte());
             Metti(Sottoclasse.Maledizioni, "Maledizioni", Elemento.Oscurita, Risorsa.Potere, false, 0.40f, "Attacca la mente: paura, incubi, comandi invertiti", SchedeMaledizioni.Tutte());

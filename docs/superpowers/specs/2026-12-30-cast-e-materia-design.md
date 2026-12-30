@@ -2,7 +2,19 @@
 
 Data: 30 dicembre 2026. Stato: **da approvare**. Niente di quanto segue è ancora nel gioco.
 
-Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre vengono da ciò che Leo ha chiesto.
+Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre vengono da ciò che Leo ha chiesto o scelto.
+
+## Scelte di Leo, 30 dicembre 2026
+
+- Contro istantanee e colpi base la parata funziona solo al momento giusto.
+- Una spell interrotta perde la risorsa e metà ricarica.
+- La propria lava non brucia e non salda chi l'ha lanciata.
+- Strutture: 20 secondi, 6 metri, sei pezzi per giocatore.
+- Quinta e sesta spell sui tasti 5 e 6.
+- Le altre 16 sottoclassi restano, convertite in automatico.
+- Suoni da pacchetti gratuiti: Claude propone fonte, licenza e peso, e scarica solo dopo un sì.
+- Modelli in stile anime dopo Lava e Ghiaccio. Poi si rivede l'animazione di **ogni** spell che lancia materia, classe per classe.
+- Server su internet dopo Lava e Ghiaccio.
 
 ## Perché
 
@@ -77,9 +89,9 @@ Questa regola sostituisce quella del piano secondo cui ogni colpo si annuncia al
 - Ricarica lunga: 10 secondi **(p)**. Premuta quando non c'è nulla da parare, è sprecata e si ricarica lo stesso.
 - Non costa più mana, energia o vita: il prezzo è la ricarica **(p)**.
 - Vale da qualunque distanza, purché l'avversario sia in vista **(p)**. Chi è nel fumo o invisibile non si può interrompere.
-- Contro **istantanee e colpi base** funziona solo premuta negli ultimi 0,15 secondi prima del colpo, e lascia passare il 30% del danno **(p)**. È possibile, ma difficile.
+- Contro **istantanee e colpi base** funziona solo premuta negli ultimi 0,15 secondi prima del colpo, e lascia passare il 30% del danno. È possibile, ma difficile.
 - **Schivata:** resta com'è, con la sua ricarica di 2 secondi. È la difesa normale contro colpi base e proiettili. Non interrompe i cast.
-- **Spell interrotta:** la risorsa è persa e la ricarica è a metà. Per un'ultimate torna metà della risorsa e la ricarica è di 15 secondi **(p)**.
+- **Spell interrotta:** la risorsa è persa e la ricarica è a metà. Per un'ultimate torna metà della risorsa e la ricarica è di 15 secondi.
 - **Ogni silenzio interrompe un cast in corso**, anche quello delle zone. Oggi alcune zone impediscono solo di iniziarne uno nuovo.
 - Con il ritardo di rete vale ciò che il giocatore vedeva quando ha premuto, fino a 150 millisecondi. Per questo il server aspetta quel tempo prima di far partire una castata.
 
@@ -95,8 +107,8 @@ Tasti di base che cambiano:
 | --- | --- | --- |
 | Q | quinta spell | cammina in diagonale, avanti a sinistra |
 | E | sesta spell | cammina in diagonale, avanti a destra |
-| F | libero | quinta spell **(p)** |
-| G | libero | sesta spell **(p)** |
+| 5 | libero | quinta spell |
+| 6 | libero | sesta spell |
 | X | libero | annulla lancio **(p)** |
 
 ## 4. Capire le spell
@@ -111,7 +123,7 @@ Tasti di base che cambiano:
 2. **Rilascio:** lampo breve, scia, piccola spinta della telecamera.
 3. **Interruzione:** la magia si spezza in schizzi d'inchiostro, in modo inconfondibile.
 4. **Ultimate:** il nome compare a pennello e chi lancia vede un'inquadratura più drammatica. L'avversario non perde mai il controllo della sua vista.
-5. **Suoni:** carica, rilascio, impatto, parata e interruzione. All'inizio li crea il codice; scaricare suoni pronti richiede il sì di Leo.
+5. **Suoni:** carica, rilascio, impatto, parata e interruzione. Vengono da pacchetti gratuiti: Claude propone fonte, licenza e peso, e Leo dà il sì prima di ogni download.
 
 L'opzione "Riduci lampi e deformazioni" vale anche per tutto questo.
 
@@ -129,11 +141,11 @@ Finché è allungata brucia chi tocca tutto il corpo, non solo la testa **(p)**.
 | --- | --- | --- |
 | Liquida | 3 s | Brucia poco: 8 danni al secondo **(p)** |
 | Crosta | 2 s | Brucia la metà e rallenta |
-| Roccia | 20 s | Non fa danno. Ci si cammina sopra e ferma i colpi |
+| Roccia | 20 s (scelta di Leo) | Non fa danno. Ci si cammina sopra e ferma i colpi |
 
 - **Saldatura:** chi resta 1,5 secondi di fila **(p)** nella lava viene saldato: per 2 secondi **(p)** non può muoversi, scattare o saltare, ma **può castare, parare e attaccare**. Dopo, per 4 secondi **(p)** non può essere saldato di nuovo.
 - Chi è dentro nel momento in cui la lava diventa roccia viene saldato subito **(p)** e si ritrova sopra la roccia, mai dentro.
-- La propria lava non brucia e non salda chi l'ha creata **(p)**, come oggi.
+- La propria lava non brucia e non salda chi l'ha creata, come oggi.
 - Cuore di magma funziona su lava liquida e crosta, non sulla roccia **(p)**.
 
 ### Le strutture
@@ -149,7 +161,7 @@ Finché è allungata brucia chi tocca tutto il corpo, non solo la testa **(p)**.
 | Eruzione | un blocco di 2 m e tre gradini |
 | Cataclisma | un altopiano di 1 m che divide l'arena |
 
-- **Limiti (p):** sei pezzi per giocatore, poi si sbriciola il più vecchio. Altezza massima 6 metri. Ogni pezzo si rompe con 120 danni, e i colpi pesanti ne fanno il doppio. Se cede quello sotto, cadono in pezzi anche quelli sopra.
+- **Limiti:** sei pezzi per giocatore, poi si sbriciola il più vecchio. Altezza massima 6 metri. Ogni pezzo si rompe con 120 danni, e i colpi pesanti ne fanno il doppio **(p)**. Se cede quello sotto, cadono in pezzi anche quelli sopra.
 - Nessun pezzo nasce fuori dal foglio o chiude un giocatore senza una via d'uscita.
 
 ### Le reazioni
@@ -165,7 +177,9 @@ Valgono per le spell di chiunque, quindi anche contro chi ha creato la materia.
 
 ## 7. Le altre sottoclassi
 
-Per non spezzare il gioco e i tornei, le altre 16 passano alla nuova regola in automatico **(p)**: le spell che oggi hanno almeno 0,45 secondi di preparazione e un colpo diretto diventano castate da 1 a 2,5 secondi secondo la potenza; le altre diventano istantanee. Icone, effetti e tempi curati arrivano dopo il giudizio di Leo su Lava e Ghiaccio.
+Per non spezzare il gioco e i tornei, le altre 16 passano alla nuova regola in automatico. Criterio **(p)**: le spell che oggi hanno almeno 0,45 secondi di preparazione e un colpo diretto diventano castate da 1 a 2,5 secondi secondo la potenza; le altre diventano istantanee. Icone, effetti e tempi curati arrivano dopo il giudizio di Leo su Lava e Ghiaccio.
+
+Dopo, una classe alla volta, si rifà l'animazione di tutte le spell che lanciano materia verso l'avversario. Ogni materia ha il suo peso **(p)**: fango lento, pesante e appiccicoso; acqua rapida e senza molla; plasma nervoso e filamentoso; ossidiana in schegge rigide; cenere che si disperde.
 
 ## 8. Il computer
 
