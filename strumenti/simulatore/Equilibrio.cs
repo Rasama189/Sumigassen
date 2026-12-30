@@ -62,8 +62,40 @@ namespace Sumi.Simulatore
             return c;
         }
 
+        /// <summary>Due sottoclassi sole, con i dettagli: chi vince per tipo di set, quanto si casta, quanto si ferma.</summary>
+        public static int Coppia(string[] a)
+        {
+            a = Tarature(a);
+            Sottoclasse x = Enum.Parse<Sottoclasse>(a[1]), y = Enum.Parse<Sottoclasse>(a[2]);
+            int quanti = a.Length > 3 ? int.Parse(a[3]) : 1000;
+            var esiti = new (EquilibrioTest.Esito e, bool vinta)[quanti];
+            Parallel.For(0, quanti, d =>
+            {
+                var caso = new Random(d * 7919 + 13);
+                SetSpell sx = Set(x, d, caso), sy = Set(y, d, caso);
+                bool scambia = d / Tipi % 2 == 1;
+                var e = scambia ? EquilibrioTest.Gioca(y, sy, x, sx, 1000 + d * 31) : EquilibrioTest.Gioca(x, sx, y, sy, 1000 + d * 31);
+                esiti[d] = (e, e.vincitore == 1 != scambia);
+            });
+            float Quota(Func<int, bool> quali) { var l = Enumerable.Range(0, quanti).Where(quali).ToList(); return 100f * l.Count(i => esiti[i].vinta) / Math.Max(1, l.Count); }
+            int castate = esiti.Sum(e => e.e.castate), istantanee = esiti.Sum(e => e.e.istantanee), fermate = esiti.Sum(e => e.e.fermate);
+            Console.WriteLine($"{x} vince {Quota(_ => true):F1}% contro {y} (base {Quota(i => i % Tipi == 0):F0}, avanzati {Quota(i => i % Tipi == 1):F0}, misti {Quota(i => i % Tipi == 2):F0}, primi turni {Quota(i => i % Tipi == 3):F0})");
+            Console.WriteLine($"durata {esiti.Average(e => e.e.durata):F0} s, cadute {100f * esiti.Count(e => e.e.caduta) / quanti:F0}%, scaduti {100f * esiti.Count(e => e.e.durata >= Numeri.DurataMatch) / quanti:F0}%");
+            Console.WriteLine($"castate {100f * castate / (castate + istantanee):F0}% delle spell, fermate {100f * fermate / castate:F0}% delle castate, saldature {esiti.Average(e => e.e.saldature):F1} a duello, rocce rotte {esiti.Average(e => e.e.rotte):F1}, tempo in alto {esiti.Average(e => e.e.inAlto):F0}%");
+            return 0;
+        }
+
+        // Le voci come Lava=1.2 cambiano la taratura solo per questa prova.
+        static string[] Tarature(string[] a)
+        {
+            foreach (string v in a.Where(v => v.Contains('=')))
+                Schede.Tara(Enum.Parse<Sottoclasse>(v.Split('=')[0]), float.Parse(v.Split('=')[1], System.Globalization.CultureInfo.InvariantCulture));
+            return a.Where(v => !v.Contains('=')).ToArray();
+        }
+
         public static int Tutte(string[] a)
         {
+            a = Tarature(a);
             int quanti = a.Length > 1 ? int.Parse(a[1]) : 100;
             Conto c = Gioca(quanti, 0);
             Console.WriteLine($"Vittorie della riga contro la colonna, {quanti} duelli per coppia");

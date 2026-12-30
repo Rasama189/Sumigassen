@@ -79,10 +79,27 @@ namespace Sumi.Regole.Test
         [Test]
         public void LAcquaSolidificaSubitoMaSoloATerra()
         {
-            Assert.That(Raffredda.FaseDi(Raffredda.Freddo(1.5f, 1f)) == FaseMateria.Roccia);
-            Assert.That(Raffredda.Freddo(1.02f, 1f), Is.LessThan(1f), "un attimo ci vuole");
-            Assert.That(Raffredda.Freddo(-0.2f, -0.4f), Is.EqualTo(0f), "in volo resta liquida");
-            Assert.That(Raffredda.FaseDi(Raffredda.Freddo(0.5f, -0.4f)) == FaseMateria.Roccia);
+            Calore c = Calore.Nuovo(1000);
+            Assert.That(c.Affretta(1060, Calore.RitmoAcqua));
+            Assert.That(c.Fase(1062) != FaseMateria.Roccia, "un attimo ci vuole");
+            Assert.That(c.Fase(1060 + Tempo.Istanti(Raffredda.ConAcqua)) == FaseMateria.Roccia);
+            Calore inVolo = Calore.Nuovo(1000);
+            inVolo.Affretta(980, Calore.RitmoAcqua);
+            Assert.That(inVolo.Freddo(999), Is.EqualTo(0f), "in volo resta liquida");
+            Assert.That(inVolo.Fase(1000 + Tempo.Istanti(Raffredda.ConAcqua)) == FaseMateria.Roccia);
+        }
+
+        [Test]
+        public void IlCaloreSaInAnticipoQuandoSaraRoccia()
+        {
+            foreach (float ritmo in new[] { 1f, Calore.RitmoAria, Calore.RitmoAcqua })
+                for (uint quando = 1001; quando < 1290; quando += 37)
+                {
+                    Calore c = Calore.Nuovo(1000);
+                    if (ritmo > 1f) c.Affretta(quando, ritmo);
+                    Assert.That(c.Fase(c.Roccia - 1) == FaseMateria.Crosta, $"ritmo {ritmo} da {quando}");
+                    Assert.That(c.Fase(c.Roccia) == FaseMateria.Roccia);
+                }
         }
     }
 }

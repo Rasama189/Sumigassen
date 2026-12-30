@@ -338,7 +338,7 @@ namespace Sumi.Regole
                 if (Mathf.Abs(d.y) > 1.8f) continue;
                 d.y = 0f;
                 if (d.magnitude > portata + RaggioCorpo || Vector3.Angle(verso, d) > angolo / 2f) continue;
-                if (!mondo.Libero(autore.Petto, v.Petto)) continue;
+                if (!Libero(autore.Petto, v.Petto)) continue;
                 Sospendi(autore, v, effetti, azione, istanza, autore.posizione, true, poi);
                 colpito = true;
             }
@@ -349,6 +349,7 @@ namespace Sumi.Regole
                 d.y = 0f;
                 if (d.magnitude <= portata + e.dati.raggio && Vector3.Angle(verso, d) <= angolo / 2f + 15f) ColpisciBestia(e, autore, effetti.danno, azione);
             }
+            InvestiColate(Schede.Trova(azione), autore.Petto + verso * (portata * 0.5f), portata * 0.4f, effetti.danno, effetti.reazione == Reazione.Pesante);
             return colpito;
         }
 
@@ -359,12 +360,13 @@ namespace Sumi.Regole
             foreach (Combattente v in combattenti)
             {
                 if (!Nemico(autore, v) || !NellaLinea(v.posizione, da, verso, lunga, mezzaLarga)) continue;
-                if (!attraversaMuri && (!mondo.Libero(da + Vector3.up, v.Petto) || MuroInMezzo(autore, da + Vector3.up, v.Petto))) continue;
+                if (!attraversaMuri && (!Libero(da + Vector3.up, v.Petto) || MuroInMezzo(autore, da + Vector3.up, v.Petto))) continue;
                 Sospendi(autore, v, effetti, azione, istanza, da, false, poi);
                 colpito = true;
             }
             foreach (Entita e in Tutte)
                 if (Abbattibile(e, autore) && NellaLinea(e.posizione, da, verso, lunga, mezzaLarga + e.dati.raggio)) ColpisciBestia(e, autore, effetti.danno, azione);
+            InvestiColate(Schede.Trova(azione), da + Vector3.up * 0.5f, verso, lunga, mezzaLarga, effetti.danno, effetti.reazione == Reazione.Pesante);
             return colpito;
         }
 
@@ -386,7 +388,7 @@ namespace Sumi.Regole
             {
                 if (!Nemico(autore, v) || !Vede(autore, v)) continue;
                 Vector3 d = v.posizione - autore.posizione;
-                if (d.magnitude > portata + RaggioCorpo || !ancheDietroIMuri && !mondo.Libero(autore.Petto, v.Petto)) continue;
+                if (d.magnitude > portata + RaggioCorpo || !ancheDietroIMuri && !Libero(autore.Petto, v.Petto)) continue;
                 if (v.id == autore.bersaglio) return v;
                 float p = d.magnitude + Vector3.Angle(verso, d) * 0.2f;
                 if (p < punteggio) { punteggio = p; migliore = v; }
@@ -396,7 +398,12 @@ namespace Sumi.Regole
 
         internal bool MuroInMezzo(Combattente autore, Vector3 da, Vector3 a)
         {
-            foreach (Entita e in Tutte) if (e.autore != autore && !e.finita && e.Ferma(da, a)) return true;
+            foreach (Entita e in Tutte)
+            {
+                if (e.autore == autore || e.finita) continue;
+                // Un muro di lava ferma i colpi degli altri anche da liquido; da roccia ci pensa Libero, per tutti.
+                if (e.pezzo != null ? e.dati.forma == (int)FormaMateria.Muro && e.pezzo.toccata && !Solida(e) && e.Sagoma.Ferma(da, a) : e.Ferma(da, a)) return true;
+            }
             return false;
         }
 
@@ -427,7 +434,7 @@ namespace Sumi.Regole
         {
             Combattente v = c.vittima, autore = c.autore;
             if (!v.Vivo) return;
-            if (c.effetti.soloATerra && v.posizione.y - mondo.Suolo(v.posizione).y > 0.35f) return;
+            if (c.effetti.soloATerra && v.posizione.y - Suolo(v.posizione).y > 0.35f) return;
 
             var difesa = v.a.difesaIstanza == c.istanza ? (Difesa)v.a.difesa : Difesa.Nessuna;
             Spell spell = Schede.Trova(c.azione);

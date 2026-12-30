@@ -12,6 +12,24 @@ using UnityEngine.InputSystem.LowLevel;
 // unity command script run --file ../strumenti/unity/Provino.cs --entry Provino.Fila --args '["percorso.png","Lava","7","0.4 0.9 1.4 1.9","0"]'
 public static class Provino
 {
+    // Con "lato" si vede tutto il campo di fianco, con "alto" dall'alto, con "volto" chi lancia da vicino.
+    static string vista = "volto";
+
+    // Lancia una spell qualunque della sottoclasse, per numero da 1 a 12, vista di fianco.
+    public static string Campo(string dove, string chi, string numero, string istanti, string come)
+    {
+        var s = (Sottoclasse)System.Enum.Parse(typeof(Sottoclasse), chi);
+        Spell x = Schede.Di(s)[int.Parse(numero) - 1];
+        int posto = x.Ultimate ? 7 : 1;
+        SetSpell set = Schede.SetIniziale(s);
+        // Il doppione va tolto: un set con due spell uguali verrebbe rifiutato.
+        for (int i = 1; i <= 7; i++) if (set[i] == x.id && i != posto) set = set.Con(i, set[posto]);
+        PersonaggioInRete.Locale.Configura(new Scelta(s, set.Con(posto, x.id)));
+        vista = come;
+        string r = Fila(dove, chi, posto.ToString(), istanti, "0");
+        return r;
+    }
+
     public static string Fila(string dove, string chi, string posto, string istanti, string fermaA)
     {
         PersonaggioInRete io = PersonaggioInRete.Locale;
@@ -47,13 +65,15 @@ public static class Provino
         int colonne = Mathf.Min(3, istanti.Length), righe = Mathf.CeilToInt(istanti.Length / (float)colonne);
         var c = new GameObject("Provino").AddComponent<Camera>();
         c.CopyFrom(Camera.main);
-        c.fieldOfView = 42f;
+        c.fieldOfView = vista == "volto" ? 42f : 56f;
         var r = new RenderTexture(L, A, 24) { antiAliasing = 4 };
         c.targetTexture = r;
         c.enabled = false;
         var foto = new Texture2D(L * colonne, A * righe, TextureFormat.RGB24, false);
         float inizio = Time.time;
         bool fermato = fermaA <= 0f;
+        string come = vista;
+        vista = "volto";
         for (int i = 0; i < istanti.Length; i++)
         {
             while (Time.time - inizio < istanti[i])
@@ -63,8 +83,16 @@ public static class Provino
             }
             yield return new WaitForEndOfFrame();
             Transform t = io.transform;
-            c.transform.position = t.position + t.forward * 4.3f + t.right * 1.9f + Vector3.up * 2.1f;
-            c.transform.LookAt(t.position + Vector3.up * 1.15f);
+            if (come == "volto")
+            {
+                c.transform.position = t.position + t.forward * 4.3f + t.right * 1.9f + Vector3.up * 2.1f;
+                c.transform.LookAt(t.position + Vector3.up * 1.15f);
+            }
+            else
+            {
+                c.transform.position = mezzo + (come == "alto" ? new Vector3(5f, 13f, -5f) : new Vector3(12.5f, 5.2f, -0.5f));
+                c.transform.LookAt(mezzo + Vector3.up * (come == "alto" ? 0f : 0.9f));
+            }
             c.Render();
             RenderTexture.active = r;
             foto.ReadPixels(new Rect(0, 0, L, A), i % colonne * L, (righe - 1 - i / colonne) * A);

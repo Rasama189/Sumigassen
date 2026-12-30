@@ -17,6 +17,7 @@ namespace Sumi.Aspetto
 
         [SerializeField] Shader inchiostro;
         [SerializeField] Shader velo;
+        [SerializeField] Shader materia;
 
         EntitaInRete entita;
         DatiEntita dati;
@@ -28,7 +29,10 @@ namespace Sumi.Aspetto
         LineRenderer catena;
         System.Action<float, float> anima;
         Figura copia;
-        float nata, prossimaGoccia, passo, velocita;
+        Colata colata;
+
+        bool atterrata, indurita;
+        float orologio, nata, prossimaGoccia, passo, velocita;
         Vector3 precedente;
         Color colore, chiaro;
         GenereEntita genere;
@@ -64,11 +68,17 @@ namespace Sumi.Aspetto
                 case GenereEntita.Linea: Linea(); break;
                 case GenereEntita.Stella: Stella(); break;
                 case GenereEntita.Creatura: Creatura(); break;
+                case GenereEntita.Colata: NasceColata(); break;
             }
         }
 
         void OnDestroy()
         {
+            if (colata != null)
+            {
+                if (enabled && gameObject.scene.isLoaded) CrollaColata();
+                colata.Distruggi();
+            }
             // Un proiettile che sparisce ha colpito qualcosa: lo si vede dagli schizzi.
             if (enabled && nata > 0f && gameObject.scene.isLoaded && genere is GenereEntita.Proiettile or GenereEntita.Creatura or GenereEntita.Stella)
                 Scintille.Scoppio(transform.position - Vector3.up * 0.1f, 0.3f, colore, chiaro, genere == GenereEntita.Creatura ? 26 : 14);
@@ -90,8 +100,11 @@ namespace Sumi.Aspetto
                 case GenereEntita.Raggio: AvanzaRaggio(eta); break;
                 case GenereEntita.Stella: corpo.localRotation = Quaternion.Euler(0, eta * 90f, 0); break;
                 case GenereEntita.Creatura: AvanzaCreatura(eta); break;
+                case GenereEntita.Colata: AvanzaColata(); break;
             }
         }
+
+        void LateUpdate() => colata?.Mostra();
 
         static uint Ora => (Netcode.IsServerRole ? Netcode.Tick : Netcode.InterpolationTick) is { IsValid: true } t ? t.TickIndexForValidTick : 0;
 
@@ -171,10 +184,108 @@ namespace Sumi.Aspetto
             return null;
         }
 
+        // ---------- colate di lava ----------
+
+        static readonly Color Fumo = new(0.95f, 0.96f, 0.98f), Sasso = new(0.36f, 0.31f, 0.32f);
+
+        void NasceColata()
+        {
+            Sagoma s = entita.Sagoma;
+            float seme = Mathf.Repeat(dati.inizio * 0.137f + s.centro.x * 0.31f + s.centro.z * 0.17f, 1f);
+            colata = new Colata(materia, s, dati.origine, seme, p => Quota(p, s.centro.y));
+            
+            // Chi entra a metà partita trova la roccia già fatta, senza scoppi vecchi.
+            orologio = (float)Ora - dati.tocca;
+            atterrata = orologio > 30f;
+            indurita = dati.calore.Fase(Ora) == FaseMateria.Roccia;
+            if (!atterrata && dati.origine.y > s.centro.y) Suoni.Fai("lancio.lava", dati.origine, 0.6f);
+        }
+
+        // L'altezza di ciò che sta sotto un punto, personaggi esclusi: ci cadono gli schizzi e ciò che cola dai bordi.
+        static readonly RaycastHit[] sotto = new RaycastHit[8];
+        static float Quota(Vector3 p, float da)
+        {
+            int quanti = Physics.RaycastNonAlloc(new Vector3(p.x, da + 1.2f, p.z), Vector3.down, sotto, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float q = da - 6f;
+            for (int i = 0; i < quanti; i++) if (sotto[i].collider is not CharacterController && sotto[i].point.y > q) q = sotto[i].point.y;
+            return q;
+        }
+
+        void AvanzaColata()
+        {
+            DatiEntita d = entita.Dati;
+            // Il tempo scorre liscio con i fotogrammi e si riallinea piano a quello della rete.
+            float vero = (float)Ora - d.tocca;
+            orologio += Time.deltaTime * Tempo.IstantiAlSecondo;
+            orologio = Mathf.Abs(vero - orologio) > 12f ? vero : Mathf.Lerp(orologio, vero, 0.05f);
+            uint ora = d.tocca + (uint)Mathf.Max(0f, orologio);
+            float aTerra = orologio * Tempo.Istante, freddo = d.calore.Freddo(ora);
+            Sagoma s = entita.Sagoma;
+            colata.Aggiorna(aTerra, freddo, d.velocita > 0f ? Mathf.Max(0f, aTerra) * d.velocita : float.MaxValue, d.crepe);
+
+            if (!atterrata && aTerra >= 0f)
+            {
+                atterrata = true;
+                float grande = s.forma == FormaMateria.Altopiano ? 1f : 0.55f;
+                Scintille.Scoppio(s.centro, Mathf.Min(s.Ingombro, 3f), colore, chiaro, Mathf.RoundToInt(26 * grande + 10));
+                Scossa.Dai(s.forma == FormaMateria.Altopiano ? 0.4f : 0.12f);
+                Suoni.Fai("impatto.lava", s.centro, 0.6f + 0.4f * grande, Random.Range(0.85f, 1.05f));
+            }
+            bool roccia = freddo >= 1f;
+            if (roccia != indurita)
+            {
+                indurita = roccia;
+                Suoni.Fai(roccia ? "impatto.roccia" : "lancio.lava", s.centro, 0.55f, roccia ? 0.8f : 0.9f);
+                if (!roccia) Scintille.Scoppio(s.centro, Mathf.Min(s.Ingombro, 3f), colore, chiaro, 26);
+            }
+            if (freddo > 0.75f || Time.time < prossimaGoccia) return;
+            // Finché è calda sputa braci.
+            prossimaGoccia = Time.time + 0.08f;
+            Vector3 p = colata.PuntoACaso();
+            Scintille.Goccia(p, Vector3.up * Random.Range(0.8f, 2.4f), Random.value < 0.5f ? colore : chiaro, Random.Range(0.05f, 0.12f), Random.Range(0.3f, 0.6f));
+        }
+
+        // Quando cede si sbriciola: i sassi cadono fino a ciò che c'è sotto.
+        void CrollaColata()
+        {
+            Sagoma s = entita.Sagoma;
+            int quanti = s.forma == FormaMateria.Altopiano ? 34 : s.forma == FormaMateria.Pozza ? 12 : 20;
+            for (int i = 0; i < quanti; i++)
+            {
+                Vector3 p = colata.PuntoACaso();
+                Macerie.Sasso(inchiostro, i % 4 == 0 ? Sasso * 0.7f : Sasso, p, new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(0.5f, 3f), Random.Range(-1.5f, 1.5f)), Random.Range(0.12f, 0.34f), s.centro.y > 0.3f ? 0.08f : s.centro.y + 0.08f);
+            }
+            if (indurita) Suoni.Fai("impatto.roccia", s.centro, 0.9f, 0.7f);
+            Scossa.Dai(0.08f);
+        }
+
+        // Il vapore è bianco e denso: chi c'è dentro non si vede.
+        void Vapore()
+        {
+            principale = Velato(Fumo, 0.35f, onda: 1f);
+            Forme.Pezzo(corpo, "Velo", Forme.Disco, principale, Vector3.up * 0.05f, new Vector3(dati.raggio, 1, dati.raggio));
+            Material a = Pieno(Fumo), b = Pieno(new Color(0.82f, 0.86f, 0.92f));
+            foreach (Material m in new[] { a, b }) m.SetFloat("_Spessore", 0f);
+            int quante = Mathf.RoundToInt(dati.raggio * 8f);
+            for (int i = 0; i < quante; i++)
+            {
+                float r = Mathf.Sqrt((i + 0.5f) / quante) * dati.raggio * 0.92f;
+                Vector3 p = Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * r;
+                Forme.Pezzo(corpo, "Vapore", Forme.Uovo, i % 3 == 0 ? b : a, p + Vector3.up * Random.Range(0.4f, 1.9f), Vector3.one * Random.Range(0.75f, 1.25f));
+            }
+            Suoni.Fai("impatto.acqua", transform.position, 0.8f, 1.3f);
+            for (int i = 0; i < 16; i++)
+            {
+                Vector2 c = Random.insideUnitCircle * dati.raggio;
+                Macerie.Nube(inchiostro, Fumo, transform.position + new Vector3(c.x, 0.4f, c.y), new Vector3(c.x * 0.4f, Random.Range(1.4f, 3f), c.y * 0.4f), Random.Range(0.3f, 0.7f), Random.Range(1f, 2.4f));
+            }
+        }
+
         // ---------- terreno ----------
 
         void Zona()
         {
+            if (aspetto == AspettoCreatura.Vapore) { Vapore(); return; }
             bool denso = stile.materia is Materia.Fango or Materia.Roccia, aura = spell?.genere is Genere.Difesa || spell?.superiore == true && dati.raggio < 5f;
             principale = Velato(colore, denso ? 0.94f : aura ? 0.25f : 0.6f, onda: 1f);
             Forme.Pezzo(corpo, "Pozza", Forme.Disco, principale, Vector3.up * 0.03f, new Vector3(dati.raggio, 1, dati.raggio));
@@ -225,8 +336,7 @@ namespace Sumi.Aspetto
                 Forme.Pezzo(corpo, "Spalla", Forme.Punta, pietra, new Vector3(dati.larghezza * 0.42f, 0, 0.1f), new Vector3(dati.larghezza * 0.7f, alto * 0.6f, 1.8f), new Vector3(0, 40, 0));
                 return;
             }
-            bool lava = spell?.sottoclasse == Sottoclasse.Lava;
-            Material roccia = Pieno(stile.materiale), secondo = lava ? Pieno(Tavolozza.Fuoco, 0.9f) : Pieno(chiaro);
+            Material roccia = Pieno(stile.materiale), secondo = Pieno(chiaro);
             int colonne = Mathf.Max(2, Mathf.RoundToInt(dati.larghezza / 0.55f));
             for (int i = 0; i < colonne; i++)
             {

@@ -1,5 +1,7 @@
 # Prototipo della lava: piano di lavoro
 
+> Superato il 30 dicembre 2026: la lava è nel duello vero (vedi [lava nel duello](2026-12-30-lava-nel-duello.md)). Il codice del prototipo è stato tolto dal progetto e resta nella storia di Git, fino al commit dec817e. Il programma già compilato è ancora in `pubblica/ProvaLava`.
+
 > Primo dei cinque passaggi della fase 6 bis. Esecuzione diretta, in questa sessione. Gli altri quattro (cast e parata, icone ed effetti, lava vera, computer ed equilibrio) avranno ognuno il suo piano dopo il giudizio di Leo.
 
 **Obiettivo:** una scena separata in cui si lancia la lava, la si vede allungarsi, ricomporsi, schiacciarsi e solidificarsi, e Leo può dire se il movimento è giusto.

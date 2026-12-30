@@ -352,6 +352,7 @@ namespace Sumi.Interfaccia
                         if (era <= ora && dura >= 0.35f) Scrivi(p, $"{nome} {dura.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',')} s", colore, 34f, 0.75f);
                     }
                     Nuovo("Bloccato", v.radicatoFino, s.radicatoFino, Viola);
+                    Nuovo("Saldato", v.saldatoFino, s.saldatoFino, Tavolozza.Fuoco);
                     Nuovo("Congelato", v.congelatoFino, s.congelatoFino, Tavolozza.Acqua);
                     Nuovo("Stordito", v.storditoFino, s.storditoFino, Viola);
                     Nuovo("In aria", v.inAriaFino, s.inAriaFino, Viola);
@@ -404,6 +405,7 @@ namespace Sumi.Interfaccia
             Voce("Congelato", s.congelatoFino, true);
             Voce("In aria", s.inAriaFino, true);
             Voce("Bloccato", s.radicatoFino, true);
+            Voce("Saldato", s.saldatoFino, true);
             Voce("Brucia", s.bruciaFino, true);
             for (int i = 1; i <= (int)Stati.UltimoSubito; i++) Voce(Stati.Nome((Stato)i), s.stati[(Stato)i], true);
             if (ora < s.fangoFino && s.fango > 0) vociEffetti.Add(($"Fango x{s.fango}", true));

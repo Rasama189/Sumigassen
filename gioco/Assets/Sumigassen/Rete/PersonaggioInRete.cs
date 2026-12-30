@@ -324,6 +324,11 @@ namespace Sumi.Rete
 
             EseguiAzioni(ref a, s, ordine, ora);
 
+            // Chi era nella lava quando è diventata roccia ne esce in cima: uguale sul server e su chi prevede.
+            EntitaInRete.Assesta(incontro.Value, ora);
+            Vector3 qui = transform.position;
+            if (EntitaInRete.Rialza(incontro.Value, ora, ref qui)) { transform.position = qui; m.velocita.y = 0f; }
+
             // La rete può aver riportato indietro la posizione: il CharacterController se ne accorge solo così.
             Physics.SyncTransforms();
             richiesta.fronte = transform.forward;

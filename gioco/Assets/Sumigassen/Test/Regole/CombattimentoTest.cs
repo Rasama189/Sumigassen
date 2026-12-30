@@ -243,12 +243,12 @@ namespace Sumi.Regole.Test
         // Numero, distanza, danno atteso con chi sta fermo a subire tutto (minimo e massimo).
         [TestCase(101, 1.6f, 49f, 51f)]
         [TestCase(102, 5f, 39f, 41f)]
-        [TestCase(103, 6f, 92f, 100f)]
+        [TestCase(103, 6f, 50f, 60f)]
         [TestCase(107, 1.6f, 114f, 116f)]
         [TestCase(108, 8f, 54f, 56f)]
-        [TestCase(109, 8f, 121f, 144f)]
+        [TestCase(109, 8f, 80f, 90f)]
         [TestCase(106, 8f, 199f, 262f)]
-        [TestCase(112, 5f, 270f, 290f)]
+        [TestCase(112, 5f, 265f, 285f)]
         [TestCase(201, 8f, 49f, 51f)]
         [TestCase(202, 8f, 39f, 41f)]
         [TestCase(203, 10f, 99f, 101f)]
@@ -268,15 +268,16 @@ namespace Sumi.Regole.Test
 
         [Test] public void IlMuroDiLavaFermaIProiettiliEBruciaChiPassa()
         {
-            var d = new DuelloFinto(Sottoclasse.Lava, Sottoclasse.Ghiaccio, 10f);
+            // I proiettili sono di vento: l'acqua lo farebbe diventare subito roccia.
+            var d = new DuelloFinto(Sottoclasse.Lava, Sottoclasse.LamaDelVento, 10f);
             d.Lancia(104);
-            d.Aspetta(0.5f);
-            Entita muro = d.arena.Entita.Single(e => e.dati.genere == (int)GenereEntita.Muro);
+            d.Aspetta(1f);
+            Entita muro = d.arena.Colate.Single();
             muro.posizione = Vector3.forward * 5f;
             var c = d.Verso(d.b, d.a); c.spell = 1;
-            d.b.set.s1 = 201;
+            d.b.set.s1 = 801;
             d.Passo(cb: c);
-            d.Aspetta(1.5f);
+            d.Aspetta(0.6f);
             Assert.That(d.dannoBA, Is.EqualTo(0f), "i proiettili non devono passare");
             d.b.posizione = muro.posizione;
             d.Aspetta(0.3f);

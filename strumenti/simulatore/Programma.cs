@@ -10,6 +10,7 @@ namespace Sumi.Simulatore
     /// <summary>
     /// dotnet run -c Release -- controlli [filtro]     lancia gli stessi controlli dell'editor
     /// dotnet run -c Release -- equilibrio [duelli]    tutte le sottoclassi contro tutte
+    /// dotnet run -c Release -- coppia Lava Ghiaccio [duelli]    due sole, con i dettagli
     /// </summary>
     static class Programma
     {
@@ -17,6 +18,7 @@ namespace Sumi.Simulatore
         {
             "controlli" => Controlli(a.Length > 1 ? a[1] : ""),
             "equilibrio" => Equilibrio.Tutte(a),
+            "coppia" => Equilibrio.Coppia(a),
             "tara" => Equilibrio.Tara(a),
             "tornei" => Tornei.Gioca(a),
             _ => Errore()

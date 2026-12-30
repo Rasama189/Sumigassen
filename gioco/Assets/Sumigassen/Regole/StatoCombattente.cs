@@ -31,6 +31,8 @@ namespace Sumi.Regole
 
         // Controlli: valgono finché l'istante indicato non è passato.
         public uint radicatoFino;
+        /// <summary>I piedi presi nella lava: non ci si sposta, ma si casta, si para e si attacca.</summary>
+        public uint saldatoFino;
         public uint congelatoFino;
         public uint storditoFino;
         public uint inAriaFino;
@@ -100,6 +102,8 @@ namespace Sumi.Regole
         public Vector3 colpitoDa;
 
         public readonly bool Ha(Stato s, uint ora) => ora < stati[s];
+        /// <summary>Non può spostarsi in nessun modo, nemmeno se spinto.</summary>
+        public readonly bool Inchiodato(uint ora) => ora < radicatoFino || ora < saldatoFino;
         public readonly bool Bloccato(uint ora) => ora < congelatoFino || ora < storditoFino || ora < inAriaFino || ora < bozzoloFino || Ha(Stato.Sospeso, ora);
         public readonly bool PuoAgire(uint ora) => !Bloccato(ora) && ora >= scopertoFino && vita > 0f && !Ha(Stato.Terrorizzato, ora) && !Ha(Stato.Burattino, ora);
         /// <summary>Non può lanciare spell. Con le forze esaurite non può nemmeno attaccare.</summary>

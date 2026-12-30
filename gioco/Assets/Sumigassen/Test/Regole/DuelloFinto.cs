@@ -42,6 +42,8 @@ namespace Sumi.Regole.Test
             Azioni.Avanza(ref a.a, a.s, ca ?? Verso(a, b), a.sottoclasse, a.set, ora, a.doti);
             Azioni.Avanza(ref b.a, b.s, cb ?? Verso(b, a), b.sottoclasse, b.set, ora, b.doti);
             arena.Avanza(ora);
+            a.posizione = arena.Rialza(a.posizione);
+            b.posizione = arena.Rialza(b.posizione);
         }
 
         /// <summary>A continua a mirare a B, come chi tiene premuta una spell che si orienta.</summary>

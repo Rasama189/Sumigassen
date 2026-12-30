@@ -47,6 +47,8 @@ namespace Sumi.Regole
         internal uint ultimoFalco;
         internal Vector3 precedente, passo;
         internal uint colpoDaMovimento;
+        /// <summary>Da quando è nella lava senza uscirne, l'ultimo istante in cui ci era, e fino a quando non può essere saldato di nuovo.</summary>
+        internal uint nellaLavaDa, nellaLavaUltimo, saldabileDa;
         /// <summary>Costellazioni completate mentre vale lo Zodiaco.</summary>
         internal int segni;
 
@@ -70,6 +72,7 @@ namespace Sumi.Regole
             a = Azioni.Iniziale(sottoclasse);
             r = default;
             azioneRisolta = ultimaSpellASegno = staggerImmuneFino = ultimoControllo = ultimoColpoSubito = colpoDaMovimento = 0;
+            nellaLavaDa = nellaLavaUltimo = saldabileDa = 0;
             controlliDiFila = colpiGelidi = filoPerfetto = segni = 0;
             scudoAssorbito = scudoQuotaRestituita = scudoRallentaInMischia = ultimoDannoInflitto = voltaico = 0f;
             scudoRotto = null;

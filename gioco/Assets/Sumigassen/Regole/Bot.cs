@@ -22,6 +22,16 @@ namespace Sumi.Regole
         Vector3 ultimaVista;
         int ingannatoDa;
         uint ingannoFino;
+        // Come si passa un ostacolo: girandoci attorno, saltandolo o rompendolo.
+        float devia;
+        uint guardaA, saltoPronto, presaFino, controllaA;
+        Vector3 salita, postoPrima;
+        bool incastrato;
+
+        /// <summary>In questo istante salta.</summary>
+        public bool Salta { get; private set; }
+        /// <summary>Si tiene alla parete per salire.</summary>
+        public bool Aggrappato { get; private set; }
 
         public Bot(float bravura, int seme)
         {
@@ -50,16 +60,98 @@ namespace Sumi.Regole
                 angolo = Mathf.Atan2(verso.x, verso.z) * Mathf.Rad2Deg + Tra(-errore, errore)
             };
 
-            direzione = Muoviti(io, verso, distanza, ora);
+            direzione = Aggira(io, altro, Muoviti(io, verso, distanza, ora), ora);
             scatta = VuoleScattare(io, ref direzione, verso, distanza, ora);
             c.direzione = direzione;
             Difenditi(ref c, io, ora);
             FermaIlCast(ref c, io, ora);
             Fingi(ref c, io, ora);
-            if (c.para || c.schiva || !altro.Vivo || ora < prossimaScelta || io.a.azione != 0) return c;
+            if (c.para || c.schiva || !altro.Vivo || io.a.azione != 0) return c;
+            if (incastrato && RompiLaRoccia(ref c, io, direzione)) return c;
+            if (ora < prossimaScelta) return c;
 
             Attacca(ref c, io, altro, distanza, vede, ora);
             return c;
+        }
+
+        // ---------- ostacoli ----------
+
+        // Guarda dove mette i piedi: aggira la roccia e la lava calda, salta ciò che non può aggirare.
+        Vector3 Aggira(Combattente io, Combattente altro, Vector3 dir, uint ora)
+        {
+            Salta = false;
+            // Appeso si continua a salire, ma non oltre il margine.
+            Aggrappato = ora < presaFino && !(Fuori(io, io.posizione + salita) > 12f && Fuori(io, io.posizione + salita) > Fuori(io, io.posizione));
+            if (Aggrappato) return salita;
+            if (io.arena == null || dir.sqrMagnitude < 0.01f) { postoPrima = io.posizione; incastrato = false; return dir; }
+
+            if (ora >= controllaA)
+            {
+                // Vuole muoversi ma non ci riesce: qualcosa lo ferma.
+                Vector3 fatto = io.posizione - postoPrima;
+                fatto.y = 0f;
+                bool legato = io.s.Inchiodato(ora) || !io.s.PuoAgire(ora) || io.a.azione != 0;
+                // Contro l'avversario non conta: solo ciò che è fermo si scavalca.
+                incastrato = !legato && fatto.magnitude < 0.35f && ora < controllaA + 30 && io.arena.Suolo(io.posizione + dir.normalized * 0.7f + Vector3.up * 4f).y > io.posizione.y + 0.25f;
+                postoPrima = io.posizione;
+                controllaA = ora + 30;
+                if (incastrato) Arrampicati(dir, ora);
+            }
+            if (ora < guardaA) return Gira(dir, devia);
+            guardaA = ora + 6;
+            devia = 0f;
+            if (Passa(io, dir, out float alto)) return dir;
+            // Se l'altro sta in alto, o la via per girare attorno è lunga, si sale.
+            bool inAlto = altro.posizione.y > io.posizione.y + 1.2f;
+            foreach (float a in Angoli)
+            {
+                if (!Passa(io, Gira(dir, a * giro), out _)) continue;
+                devia = a * giro;
+                break;
+            }
+            if (alto is > 0.3f and < 3.6f && (inAlto || devia == 0f || Mathf.Abs(devia) > 100f && Capita(0.3f))) Arrampicati(dir, ora);
+            return Gira(dir, devia);
+        }
+
+        static readonly float[] Angoli = { 40f, -40f, 75f, -75f, 115f, -115f, 160f };
+        static Vector3 Gira(Vector3 d, float gradi) => gradi == 0f ? d : Quaternion.Euler(0f, gradi, 0f) * d;
+
+        void Arrampicati(Vector3 dir, uint ora)
+        {
+            if (ora < saltoPronto) return;
+            Salta = true;
+            salita = dir;
+            presaFino = ora + Tempo.Istanti(0.9f);
+            saltoPronto = ora + Tempo.Istanti(3.1f);
+        }
+
+        static float Fuori(Combattente io, Vector3 p) => Mathf.Max(Mathf.Abs(p.x - io.centro.x), Mathf.Abs(p.z - io.centro.z));
+
+        bool Passa(Combattente io, Vector3 dir, out float alto)
+        {
+            alto = 0f;
+            bool giaDentro = io.arena.Scotta(io, io.posizione);
+            for (int i = 1; i <= 2; i++)
+            {
+                float avanti = i * 0.75f;
+                Vector3 p = io.posizione + dir.normalized * avanti;
+                // Mai girare attorno a qualcosa finendo fuori dal foglio.
+                if (Fuori(io, p) > 13.2f && Fuori(io, p) > Fuori(io, io.posizione)) return false;
+                if (!giaDentro && io.arena.Scotta(io, p)) return false;
+                alto = io.arena.Suolo(p + Vector3.up * 4f).y - io.posizione.y;
+                // Le discese si salgono camminando; ciò che è più ripido è una parete.
+                if (alto > 0.15f + avanti * 0.85f && alto < 4.9f) return false;
+            }
+            return true;
+        }
+
+        // Chi non riesce né a passare né a saltare picchia la roccia che ha davanti.
+        bool RompiLaRoccia(ref ComandoCombattimento c, Combattente io, Vector3 dir)
+        {
+            if (io.arena == null || dir.sqrMagnitude < 0.01f || io.arena.RocciaInMezzo(io.Petto, io.Petto + dir.normalized * 1.8f) == null) return false;
+            c.angolo = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            c.attacca = true;
+            return true;
         }
 
         // Se l'avversario è nascosto si va dove lo si è visto l'ultima volta. Le copie ogni tanto ingannano.
@@ -110,11 +202,15 @@ namespace Sumi.Regole
             {
                 if (e.autore == io || e.finita || e.Ovunque) continue;
                 var genere = (GenereEntita)e.dati.genere;
-                bool nuoce = genere == GenereEntita.Segno || genere is GenereEntita.Zona or GenereEntita.Striscia && e.suolo != null && (e.suolo.dannoAlSecondo > 0f || e.suolo.dopoTanto != null) && e.suolo.segue == null;
+                bool colata = genere == GenereEntita.Colata;
+                if (colata && (ora < e.dati.tocca || ora >= e.dati.calore.Roccia)) continue;
+                bool nuoce = colata || genere == GenereEntita.Segno || genere is GenereEntita.Zona or GenereEntita.Striscia && e.suolo != null && (e.suolo.dannoAlSecondo > 0f || e.suolo.dopoTanto != null) && e.suolo.segue == null;
                 if (!nuoce || !e.Contiene(io.posizione, ora, 0.4f)) continue;
                 if (pericolo != e.numero) { pericolo = e.numero; pericoloDa = ora + Tempo.Istanti(Tra(0.22f, 0.5f) + (Capita(bravura) ? 0f : 0.7f)); }
                 if (ora < pericoloDa) return false;
-                via = genere == GenereEntita.Striscia ? Vector3.Cross(Vector3.up, e.verso) * Mathf.Sign(Vector3.Dot(io.posizione - e.posizione, Vector3.Cross(Vector3.up, e.verso))) : io.posizione - e.posizione;
+                bool lunga = genere == GenereEntita.Striscia || colata && e.dati.forma == (int)FormaMateria.Passerella;
+                if (colata && e.dati.forma == (int)FormaMateria.Muro) via = e.verso * Mathf.Sign(Vector3.Dot(io.posizione - e.posizione, e.verso));
+                else via = lunga ? Vector3.Cross(Vector3.up, e.verso) * Mathf.Sign(Vector3.Dot(io.posizione - e.posizione, Vector3.Cross(Vector3.up, e.verso))) : io.posizione - e.posizione;
                 via.y = 0f;
                 via = via.sqrMagnitude > 0.01f ? via.normalized : io.fronte;
                 return true;
@@ -199,6 +295,8 @@ namespace Sumi.Regole
                 if (!HaSenso(spell, io, altro, distanza, ora)) continue;
                 if (!Capita(0.5f)) continue;
                 c.spell = posto;
+                // Un muro si alza davanti a sé, non addosso all'altro.
+                if (spell.genere == Genere.Difesa && spell.portata > 0f && spell.mira == ModoMira.Punto) c.mira = io.posizione + (c.mira - io.posizione).normalized * Mathf.Min(3.5f, distanza * 0.6f);
                 prossimaScelta = ora + Tempo.Istanti(Tra(0.8f, 1.8f) * Mathf.Lerp(1.4f, 0.9f, bravura));
                 return;
             }

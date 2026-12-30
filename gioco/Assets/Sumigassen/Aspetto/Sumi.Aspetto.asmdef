@@ -6,6 +6,9 @@
         "Sumi.Rete",
         "Unity.NetCode",
         "Unity.Entities",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics",
         "Unity.InputSystem",
         "Unity.Cinemachine"
     ]

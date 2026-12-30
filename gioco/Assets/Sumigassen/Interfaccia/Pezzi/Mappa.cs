@@ -53,6 +53,7 @@ namespace Sumi.Interfaccia
                 DatiEntita d = e.Dati;
                 Color colore = Stili.DiSpell(d.spell).effetto.ConAlfa(0.55f);
                 if (d.genere is (int)GenereEntita.Zona or (int)GenereEntita.Segno) Tondo(p, Punto(e.transform.position), Mathf.Min(d.raggio, MezzaArena) * Scala, colore, false);
+                else if (d.genere == (int)GenereEntita.Colata) Colata(p, e, d, ora);
                 else if (d.genere == (int)GenereEntita.Stella) Tondo(p, Punto(e.transform.position), 4f, Tavolozza.Oro, true);
                 // Le copie sulla mappa sono uguali a chi le ha fatte, le creature sono più piccole.
                 else if (d.genere == (int)GenereEntita.Creatura && MiaONemica(e, out bool nemica)) Tondo(p, Punto(e.transform.position), Copia(d) ? 8f : 5f, nemica ? Tavolozza.Sigillo : Tavolozza.China, true);
@@ -87,6 +88,23 @@ namespace Sumi.Interfaccia
             p.Fill();
             p.strokeColor = Color.white;
             p.lineWidth = 2f;
+            p.Stroke();
+        }
+
+        // La lava calda è arancione, la roccia grigia come gli altri ostacoli, più scura quanto è alta.
+        void Colata(Painter2D p, EntitaInRete e, in DatiEntita d, uint ora)
+        {
+            Sagoma s = e.Sagoma;
+            bool roccia = ora >= d.calore.Roccia;
+            Color colore = roccia ? Color.Lerp(new Color(0.62f, 0.6f, 0.62f), new Color(0.3f, 0.28f, 0.32f), (s.centro.y + s.altezza) / Numeri.AltezzaRoccia) : Tavolozza.Fuoco.ConAlfa(0.8f);
+            if (s.Tonda) { Tondo(p, Punto(s.centro), s.raggio * Scala, colore, false); return; }
+            bool muro = s.forma == FormaMateria.Muro;
+            Vector3 a = muro ? s.centro - s.lato * s.larghezza / 2f : s.centro, b = muro ? s.centro + s.lato * s.larghezza / 2f : s.centro + s.verso * Mathf.Min(s.lunghezza, d.Arrivata(ora));
+            p.BeginPath();
+            p.MoveTo(Punto(a));
+            p.LineTo(Punto(b));
+            p.strokeColor = colore;
+            p.lineWidth = (muro ? Sagoma.MezzoMuro * 2f : s.larghezza) * Scala;
             p.Stroke();
         }
 

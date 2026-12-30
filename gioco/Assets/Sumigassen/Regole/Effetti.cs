@@ -78,7 +78,7 @@ namespace Sumi.Regole
     /// <summary>Cosa fa un'area a terra a chi ci sta dentro.</summary>
     public sealed class Suolo
     {
-        public bool lava, ghiaccio, fumo;
+        public bool ghiaccio, fumo;
         /// <summary>Copre tutta l'arena.</summary>
         public bool ovunque;
         public float dannoAlSecondo;
@@ -108,10 +108,23 @@ namespace Sumi.Regole
         public bool dannoDiCreatura;
     }
 
+    /// <summary>Ciò che il server ricorda di una colata: chi ha già scottato, su cosa si appoggia, quanto resiste.</summary>
+    public sealed class Pezzo
+    {
+        public float vita = Numeri.VitaRoccia;
+        /// <summary>Danno a chi viene preso dalla colata che arriva, una volta sola.</summary>
+        public float scotta;
+        public float alSecondo = Numeri.DannoLava;
+        /// <summary>Il numero della colata su cui si appoggia, zero se sta sul foglio.</summary>
+        public int sotto;
+        public bool toccata, solida;
+        public readonly System.Collections.Generic.HashSet<int> scottati = new();
+    }
+
     public enum AspettoCreatura
     {
         Nessuno, Serpente, Squalo, SqualoBianco, Kraken, Leviatano, Tentacolo, Meduse, NonMorti, Succube, Demone, Segugio, Angelo,
-        DoppioDArgilla, SosiaDiFumo, OmbraGemella, CopiaDiLuce, Globo, Colonna, Montagna, Mura, Specchi, Cristallo, Portale, Sole, Mano, Lame
+        DoppioDArgilla, SosiaDiFumo, OmbraGemella, CopiaDiLuce, Globo, Colonna, Montagna, Mura, Specchi, Cristallo, Portale, Sole, Mano, Lame, Vapore
     }
 
     /// <summary>Un essere evocato: si muove da solo, attacca e può essere abbattuto.</summary>

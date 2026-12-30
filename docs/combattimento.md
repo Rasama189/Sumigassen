@@ -52,6 +52,16 @@ La taratura moltiplica i danni delle spell di una sottoclasse, non quelli dell'a
 - I tempi di Lava e Ghiaccio sono nelle schede. Quelli delle altre 16 li ricava per ora `Schede.Converti`: ultimate 2 o 2,5 secondi, al massimo sei spell normali castate per sottoclasse.
 - In rete il server fa partire una castata dopo aver aspettato il ritardo di chi si difende, fino a 150 millisecondi: una parata premuta in tempo sullo schermo vale.
 
+## La lava come materia
+
+- **Vita di un pezzo:** getto dalla mano, 3 secondi liquida (8 danni al secondo), 2 di crosta (la metà, e rallenta), poi roccia per 20 secondi. I numeri stanno in `Regole/Numeri.cs` e `Regole/Getto.cs`.
+- **Contatto:** la colata che arriva scotta una volta, anche lungo il corpo allungato. Chi ci resta 1,5 secondi, o è dentro quando indurisce, viene saldato per 2 secondi: non si sposta ma casta, para e attacca. Poi per 4 secondi non può risuccedere.
+- **Chi l'ha lanciata** non si scotta e non si salda. Nella propria lava calda non può nemmeno essere congelato.
+- **Roccia:** ferma colpi e persone di chiunque, si calpesta, si scala, si impila fino a 6 metri. Ha 120 punti: i colpi pesanti ne tolgono il doppio. Se cede un pezzo cadono quelli sopra.
+- **Reazioni:** le spell d'Acqua la induriscono in 0,4 secondi e alzano vapore che nasconde; quelle d'Aria la raffreddano tre volte più in fretta; Plasma, Cenere e il Pugno di magma riscaldano la roccia e la riportano liquida. La lava lanciata sulla roccia invece ci si posa sopra. La lava sul ghiaccio lo scioglie in vapore.
+- **Forma:** `Regole/Sagoma.cs` dice per ogni punto a che altezza è la roccia. La usano regole, simulatore, collisioni (`Rete/FormeColata.cs`) e disegno (`Aspetto/Colata.cs`). Una forma nuova si aggiunge lì.
+- **Velocità:** il gioco avviato con `-misura percorso.txt` riempie un duello di 40 colate e scrive quanti fotogrammi fa.
+
 ## Come viaggia un colpo
 
 1. Il giocatore preme. Il suo PC mostra subito la mossa e la manda al server.

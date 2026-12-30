@@ -8,7 +8,7 @@ namespace Sumi.Regole.Test
     /// <summary>Duelli completi tra bot, con il movimento vero su un'arena piatta di 30 metri per 30.</summary>
     public class EquilibrioTest
     {
-        public struct Esito { public int vincitore; public float durata; public bool caduta; public int castate, istantanee, fermate; }
+        public struct Esito { public int vincitore; public float durata; public bool caduta; public int castate, istantanee, fermate, saldature, rotte; public float inAlto; }
 
         public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default)
         {
@@ -23,7 +23,14 @@ namespace Sumi.Regole.Test
             uint inizio = 1000, ora = inizio;
             var visto = new uint[2];
             var fermato = new uint[2];
-            int castate = 0, istantanee = 0, fermate = 0;
+            int castate = 0, istantanee = 0, fermate = 0, saldature = 0, rotte = 0, inAlto = 0;
+            var saldato = new uint[2];
+            arena.Finita += e => { if (e.pezzo != null && e.pezzo.vita <= 0f) rotte++; };
+            Esito Fine(int vincitore, bool caduta) => new()
+            {
+                vincitore = vincitore, durata = Mathf.Min(Numeri.DurataMatch, Tempo.Secondi(ora - inizio)), caduta = caduta, castate = castate, istantanee = istantanee, fermate = fermate,
+                saldature = saldature, rotte = rotte, inAlto = 50f * inAlto / Mathf.Max(1, (int)(ora - inizio))
+            };
             while (Tempo.Secondi(ora - inizio) < Numeri.DurataMatch)
             {
                 ora++;
@@ -33,21 +40,25 @@ namespace Sumi.Regole.Test
                     ComandoCombattimento comando = bot[i].Decidi(io, altro, ora, out Vector3 direzione, out bool scatta);
                     Azioni.Avanza(ref io.a, io.s, comando, io.sottoclasse, io.set, ora, io.doti);
                     float distanza = Vector3.Distance(io.posizione, altro.posizione);
-                    var r = new RichiestaMovimento { direzione = direzione, fronte = io.fronte, scatta = scatta, avvicina = distanza > 1.5f && distanza < 4f };
+                    var r = new RichiestaMovimento
+                    {
+                        direzione = direzione, fronte = io.fronte, scatta = scatta, avvicina = distanza > 1.5f && distanza < 4f,
+                        salta = bot[i].Salta, siAggrappa = bot[i].Aggrappato, pareteDavanti = CorpoFinto.Parete(arena, io.posizione, direzione)
+                    };
                     Azioni.Vincola(ref r, io.a, io.s, ora, io.doti);
-                    io.posizione += Movimento.Avanza(ref corsa[i], r, ParametriMovimento.Base, ora, Tempo.Istante);
-                    bool dentro = Mathf.Abs(io.posizione.x) <= 15f && Mathf.Abs(io.posizione.z) <= 15f;
-                    corsa[i].aTerra = dentro && io.posizione.y <= 0f;
-                    if (corsa[i].aTerra) io.posizione.y = 0f;
+                    CorpoFinto.Muovi(arena, io, ref corsa[i], Movimento.Avanza(ref corsa[i], r, ParametriMovimento.Base, ora, Tempo.Istante));
                 }
                 // I corpi non si attraversano.
                 Vector3 d = c[1].posizione - c[0].posizione;
-                if (d.magnitude < 0.8f && d.sqrMagnitude > 0.0001f) { Vector3 fuori = d.normalized * (0.8f - d.magnitude) / 2f; c[0].posizione -= fuori; c[1].posizione += fuori; }
+                d.y = 0f;
+                if (Mathf.Abs(c[1].posizione.y - c[0].posizione.y) < 1.5f && d.magnitude < 0.8f && d.sqrMagnitude > 0.0001f) { Vector3 fuori = d.normalized * (0.8f - d.magnitude) / 2f; c[0].posizione -= fuori; c[1].posizione += fuori; }
                 arena.Avanza(ora);
                 for (int i = 0; i < 2; i++)
                 {
                     if (c[i].a.azione > 0 && c[i].a.inizio != visto[i]) { visto[i] = c[i].a.inizio; if (Schede.Trova(c[i].a.azione).Castata) castate++; else istantanee++; }
                     if (c[i].s.interrottoIstante != fermato[i]) { fermato[i] = c[i].s.interrottoIstante; fermate++; }
+                    if (c[i].s.saldatoFino != saldato[i]) { saldato[i] = c[i].s.saldatoFino; saldature++; }
+                    if (c[i].posizione.y > 0.25f) inAlto++;
                 }
                 foreach (Combattente x in c)
                 {
@@ -58,11 +69,11 @@ namespace Sumi.Regole.Test
 
                 for (int i = 0; i < 2; i++)
                 {
-                    if (c[i].posizione.y < -4f) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio), caduta = true, castate = castate, istantanee = istantanee, fermate = fermate };
-                    if (!c[i].Vivo) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio), castate = castate, istantanee = istantanee, fermate = fermate };
+                    if (c[i].posizione.y < -4f) return Fine(2 - i, true);
+                    if (!c[i].Vivo) return Fine(2 - i, false);
                 }
             }
-            return new Esito { vincitore = c[0].s.vita / c[0].VitaMassima > c[1].s.vita / c[1].VitaMassima ? 1 : 2, durata = Numeri.DurataMatch, castate = castate, istantanee = istantanee, fermate = fermate };
+            return Fine(c[0].s.vita / c[0].VitaMassima > c[1].s.vita / c[1].VitaMassima ? 1 : 2, false);
         }
 
         public static string Riassumi(string nome, List<Esito> e)

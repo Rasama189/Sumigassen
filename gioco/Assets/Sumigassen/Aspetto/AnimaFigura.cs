@@ -105,7 +105,7 @@ namespace Sumi.Aspetto
         // Blocchi, cure e parate si riconoscono a colpo d'occhio: una morsa che si chiude, scintille che salgono, un lampo di scudo.
         void Accadimenti(in StatoCombattente s, in StatoAzione a, uint ora, bool siVede)
         {
-            uint controllo = Mathf.Max((int)s.radicatoFino, (int)s.congelatoFino, (int)s.storditoFino, (int)s.inAriaFino) is int m && m > (int)ora ? (uint)m : 0;
+            uint controllo = Mathf.Max((int)s.radicatoFino, (int)s.saldatoFino, (int)s.congelatoFino, (int)s.storditoFino, (int)s.inAriaFino) is int m && m > (int)ora ? (uint)m : 0;
             if (controllo > controlloPrima && controllo > ora + 12 && siVede)
             {
                 Color colore = Stili.DiSpell(s.colpitoSpell).effetto;
@@ -334,7 +334,7 @@ namespace Sumi.Aspetto
                 materialeScudo.SetColor("_BaseColor", c.ConAlfa(Mathf.Lerp(0.08f, 0.3f, s.scudo / 150f)));
             }
 
-            bool preso = ora < s.radicatoFino;
+            bool preso = s.Inchiodato(ora);
             if (preso && presa == null)
             {
                 materialePresa = new Material(inchiostro);

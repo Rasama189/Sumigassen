@@ -99,7 +99,13 @@ namespace Sumi.Regole
         public bool ColpisciBersaglio(Effetti e, Action<Combattente> poi = null, bool ancheDietroIMuri = false)
         {
             Combattente v = c.TrovaBersaglio(Autore, Spell.portata, ancheDietroIMuri);
-            if (v == null || !ancheDietroIMuri && c.MuroInMezzo(Autore, Autore.Petto, v.Petto)) return false;
+            if (v == null || !ancheDietroIMuri && c.MuroInMezzo(Autore, Autore.Petto, v.Petto))
+            {
+                // Se in mezzo c'è della roccia, il colpo lo prende lei.
+                Combattente dietro = c.TrovaBersaglio(Autore, Spell.portata, true);
+                if (dietro != null && c.RocciaInMezzo(Autore.Petto, dietro.Petto) is { } roccia) c.InvestiColate(Spell, roccia.posizione + Vector3.up * 0.2f, 0.1f, e.danno, true);
+                return false;
+            }
             c.Sospendi(Autore, v, e, Spell.id, istanza, Autore.posizione, false, poi);
             Lampo(v.posizione, 1.2f);
             haColpito = true;
@@ -136,6 +142,7 @@ namespace Sumi.Regole
             }
             foreach (Entita x in new List<Entita>(c.Entita))
                 if (x.bestia != null && x.autore != Autore && !x.finita && Combattimento.Distanza(x.posizione, centro) <= raggio) c.ColpisciBestia(x, Autore, e.danno, Spell.id);
+            c.InvestiColate(Spell, centro, raggio, e.danno, e.reazione == Reazione.Pesante);
             haColpito |= preso;
             return preso;
         }
@@ -214,6 +221,7 @@ namespace Sumi.Regole
             Dopo(tra, () =>
             {
                 Lampo(punto, raggio);
+                c.InvestiColate(Spell, punto, raggio, e.danno, e.reazione == Reazione.Pesante);
                 foreach (Combattente v in new List<Combattente>(Avversari()))
                     if (Combattimento.Distanza(v.posizione, punto) <= raggio + 0.3f && !v.s.Ha(Stato.InVolo, Ora) && !(e.soloATerra && v.posizione.y - punto.y > 0.35f)) Colpisci(v, e);
                 poi?.Invoke(punto);
@@ -253,8 +261,20 @@ namespace Sumi.Regole
 
         // ---------- terreno ----------
 
-        public Entita Zona(Vector3 centro, float raggio, float durata, bool lava = false, bool ghiaccio = false, float dannoAlSecondo = 0f, float rallenta = 0f, bool scivola = false, bool ovunque = false) =>
-            Zona(centro, raggio, durata, new Suolo { lava = lava, ghiaccio = ghiaccio, dannoAlSecondo = dannoAlSecondo, rallenta = rallenta, scivola = scivola, ovunque = ovunque });
+        /// <summary>
+        /// Lancia una colata di lava. Le tonde vogliono raggio e altezza, il muro larghezza e altezza, la passerella lunghezza, larghezza e altezza.
+        /// Senza un punto di partenza esce da sottoterra.
+        /// </summary>
+        public Entita Cola(FormaMateria forma, Vector3 dove, float altezza, float raggio = 0f, float larghezza = 0f, float lunghezza = 0f, float velocita = 0f, float scotta = 0f, bool dallaMano = true, Vector3? verso = null, float ritardo = 0f)
+        {
+            haColpito = true;
+            Vector3 v = verso ?? dove - Qui;
+            v.y = 0f;
+            return c.Cola(Autore, Spell.id, istanza, forma, dove, v.sqrMagnitude > 0.1f ? v.normalized : Verso, dallaMano ? Autore.Petto + Vector3.up * 0.2f + Verso * 0.7f : null, raggio, larghezza, lunghezza, altezza, velocita, scotta, ritardo);
+        }
+
+        public Entita Zona(Vector3 centro, float raggio, float durata, bool ghiaccio = false, float dannoAlSecondo = 0f, float rallenta = 0f, bool scivola = false, bool ovunque = false) =>
+            Zona(centro, raggio, durata, new Suolo { ghiaccio = ghiaccio, dannoAlSecondo = dannoAlSecondo, rallenta = rallenta, scivola = scivola, ovunque = ovunque });
 
         public Entita Zona(Vector3 centro, float raggio, float durata, Suolo suolo, int variante = 0)
         {
@@ -264,12 +284,13 @@ namespace Sumi.Regole
             z.dati.aspetto = variante;
             z.suolo = suolo;
             z.istanza = istanza;
+            if (suolo.segue == null) c.InvestiColate(Spell, centro, suolo.ovunque ? 99f : raggio, 0f, false);
             c.Mostra(z);
             return z;
         }
 
-        public Entita Striscia(float lunghezza, float larghezza, float durata, float velocita, bool lava = false, bool ghiaccio = false, float dannoAlSecondo = 0f, float rallenta = 0f, bool scivola = false, bool veloceChiLancia = false) =>
-            Striscia(lunghezza, larghezza, durata, velocita, new Suolo { lava = lava, ghiaccio = ghiaccio, dannoAlSecondo = dannoAlSecondo, rallenta = rallenta, scivola = scivola, veloceChiLancia = veloceChiLancia });
+        public Entita Striscia(float lunghezza, float larghezza, float durata, float velocita, bool ghiaccio = false, float dannoAlSecondo = 0f, float rallenta = 0f, bool scivola = false, bool veloceChiLancia = false) =>
+            Striscia(lunghezza, larghezza, durata, velocita, new Suolo { ghiaccio = ghiaccio, dannoAlSecondo = dannoAlSecondo, rallenta = rallenta, scivola = scivola, veloceChiLancia = veloceChiLancia });
 
         public Entita Striscia(float lunghezza, float larghezza, float durata, float velocita, Suolo suolo)
         {
@@ -279,12 +300,13 @@ namespace Sumi.Regole
             z.dati.larghezza = larghezza;
             z.dati.velocita = velocita;
             z.suolo = suolo;
+            c.InvestiColate(Spell, Qui, Verso, lunghezza, larghezza / 2f, 0f, false);
             c.Mostra(z);
             return z;
         }
 
         /// <summary>Un muro di traverso. Ferma i proiettili; se è solido ferma anche le persone.</summary>
-        public Entita Muro(Vector3 centro, float larghezza, float durata, float dannoAlSecondo = 0f, bool lava = false, bool solido = false, float altezza = 3f, Vector3? verso = null, AspettoCreatura aspetto = AspettoCreatura.Nessuno)
+        public Entita Muro(Vector3 centro, float larghezza, float durata, float dannoAlSecondo = 0f, bool solido = false, float altezza = 3f, Vector3? verso = null, AspettoCreatura aspetto = AspettoCreatura.Nessuno)
         {
             Vector3 v = verso ?? centro - Qui;
             v.y = 0f;
@@ -293,7 +315,8 @@ namespace Sumi.Regole
             m.dati.altezza = altezza;
             m.dati.solido = solido;
             m.dati.aspetto = (int)aspetto;
-            m.suolo = new Suolo { lava = lava, dannoAlSecondo = dannoAlSecondo };
+            m.suolo = new Suolo { dannoAlSecondo = dannoAlSecondo };
+            c.InvestiColate(Spell, centro, 1f, 0f, false);
             c.Mostra(m);
             return m;
         }
@@ -315,7 +338,7 @@ namespace Sumi.Regole
             int n = 0;
             foreach (Entita e in new List<Entita>(c.Entita))
             {
-                bool terreno = (GenereEntita)e.dati.genere is GenereEntita.Zona or GenereEntita.Striscia or GenereEntita.Muro;
+                bool terreno = (GenereEntita)e.dati.genere is GenereEntita.Zona or GenereEntita.Striscia or GenereEntita.Muro or GenereEntita.Colata;
                 if (!terreno || e.finita || e.Ovunque || Combattimento.Distanza(e.posizione, dove) > raggio + e.dati.raggio && !e.Contiene(dove, Ora, raggio)) continue;
                 e.finita = true;
                 n++;
@@ -529,6 +552,7 @@ namespace Sumi.Regole
             {
                 if (!g.Ghiaccio || g.autore != Autore || g.finita) continue;
                 if (!g.Ovunque) Lampo(g.posizione, raggio);
+                c.InvestiColate(Spell, g.posizione, g.Ovunque ? 99f : raggio, e.danno, true);
                 g.finita = true;
             }
         }

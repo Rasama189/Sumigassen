@@ -200,8 +200,8 @@ namespace Sumi.Regole
 
         public static void Vincola(ref RichiestaMovimento r, in StatoAzione a, in StatoCombattente s, uint ora, in Doti doti)
         {
-            if (ora < s.spintaFino) { r.spinta = s.spinta; r.spinto = true; }
-            else if (ora < a.schivataFino)
+            if (ora < s.spintaFino && ora >= s.saldatoFino) { r.spinta = s.spinta; r.spinto = true; }
+            else if (ora < a.schivataFino && ora >= s.saldatoFino)
             {
                 r.spinta = a.schivataVerso * (Numeri.DistanzaSchivata / Numeri.DurataSchivata);
                 r.spinto = true;
@@ -218,7 +218,7 @@ namespace Sumi.Regole
             }
 
             bool fermo = s.Bloccato(ora) || ora < s.scopertoFino || s.vita <= 0f;
-            if (fermo || ora < s.radicatoFino)
+            if (fermo || s.Inchiodato(ora))
             {
                 r.direzione = Vector3.zero;
                 r.corrente = Vector3.zero;
@@ -236,7 +236,7 @@ namespace Sumi.Regole
             if (a.azione == 0) return;
             r.salta = r.siAggrappa = false;
             bool affonda = a.azione == AttaccoBase && ora < a.impatto && r.avvicina;
-            if (affonda) r.direzione = trascinato || fermo || ora < s.radicatoFino ? r.direzione : Quaternion.Euler(0f, a.angolo, 0f) * Vector3.forward;
+            if (affonda) r.direzione = trascinato || fermo || s.Inchiodato(ora) ? r.direzione : Quaternion.Euler(0f, a.angolo, 0f) * Vector3.forward;
             else
             {
                 // Chi casta da vicino deve poter restare addosso all'avversario, altrimenti basterebbe camminare via.

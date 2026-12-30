@@ -1,0 +1,16 @@
+#!/bin/sh
+# Apre un duello vero tra due finestre di rete dell'editor e lo porta fino al Via. Uso: duello-rete.sh
+cd "$(dirname "$0")" || exit 1
+G="sh gioca.sh"
+ASPETTA() { for i in $(seq 60); do $G dici "return $1;" $2 2>/dev/null | grep -q true && return 0; sleep 0.3; done; echo "non arriva: $1 $2"; }
+$G avvia DueGiocatori
+$G dici 'Sumi.Rete.AvvioSessione.Server=""; Sumi.Rete.AvvioSessione.Nome="Leo"; Sumi.Rete.AvvioSessione.Attuale.Ospita(Sumi.Rete.Modo.Duello); return 1;' >/dev/null
+ASPETTA 'Sumi.Rete.PersonaggioInRete.Locale != null'
+C=$($G dici 'return Sumi.Rete.AvvioSessione.Attuale.Codice;' | tr -d '"')
+ASPETTA 'Sumi.Rete.AvvioSessione.Attuale != null' 2
+$G dici "Sumi.Rete.AvvioSessione.Nome=\"Mia\"; Sumi.Rete.AvvioSessione.Attuale.EntraConCodice(\"$C\"); return 1;" 2 >/dev/null
+ASPETTA 'Sumi.Rete.PersonaggioInRete.Locale != null && Sumi.Rete.IncontroInRete.Attuale != null && Sumi.Rete.IncontroInRete.Attuale.Fase == Sumi.Rete.Fase.Scelta' 2
+R='var i=Sumi.Rete.IncontroInRete.Attuale; Sumi.Rete.PersonaggioInRete.Locale.ProntoPer=i.Stato.scelta; return 1;'
+$G dici "$R" >/dev/null; $G dici "$R" 2 >/dev/null
+ASPETTA 'Sumi.Rete.IncontroInRete.Attuale.Fase == Sumi.Rete.Fase.InCorso' 2
+echo "codice $C, in corso"

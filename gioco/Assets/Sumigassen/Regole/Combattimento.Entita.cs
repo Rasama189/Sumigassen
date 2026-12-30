@@ -40,14 +40,14 @@ namespace Sumi.Regole
             Vector3 d = punto - autore.posizione;
             d.y = 0f;
             if (d.magnitude > portata) d = d.normalized * portata;
-            return mondo.Suolo(autore.posizione + d + Vector3.up * 2f);
+            return Suolo(autore.posizione + d + Vector3.up * 2f);
         }
 
         internal Vector3 SulFoglio(Vector3 p, float margine = 1.2f)
         {
             Vector3 d = p - centro;
             float m = Arena.MezzoLato - margine;
-            return mondo.Suolo(new Vector3(centro.x + Mathf.Clamp(d.x, -m, m), p.y + 2f, centro.z + Mathf.Clamp(d.z, -m, m)));
+            return Suolo(new Vector3(centro.x + Mathf.Clamp(d.x, -m, m), p.y + 2f, centro.z + Mathf.Clamp(d.z, -m, m)));
         }
 
         // ---------- ogni istante ----------
@@ -62,6 +62,7 @@ namespace Sumi.Regole
                 case GenereEntita.Proiettile: AvanzaProiettile(e); return;
                 case GenereEntita.Raggio: AvanzaRaggio(e); return;
                 case GenereEntita.Creatura: AvanzaBestia(e); return;
+                case GenereEntita.Colata: AvanzaColata(e); return;
                 case GenereEntita.Segno or GenereEntita.Lampo or GenereEntita.Stella or GenereEntita.Linea: return;
             }
             if (e.suolo != null) AvanzaSuolo(e);
@@ -164,10 +165,18 @@ namespace Sumi.Regole
             }
             if (e.finita) return;
 
+            foreach (Entita x in colate)
+            {
+                if (!Tocca(x, e.posizione, e.dati.raggio + 0.15f) || e.colateToccate?.Contains(x.numero) == true) continue;
+                (e.colateToccate ??= new()).Add(x.numero);
+                Reagisce(x, e.spell);
+            }
             if (!volo.attraversaMuri)
             {
                 bool muro = MuroInMezzo(e.autore, prima, e.posizione);
-                if (muro || !mondo.Libero(prima, e.posizione) || e.rimbalzi < volo.rimbalzi && FuoriDalFoglio(e.posizione))
+                Entita roccia = RocciaInMezzo(prima, e.posizione);
+                if (roccia != null) Scheggia(roccia, e.effetti.danno, e.effetti.reazione == Reazione.Pesante);
+                if (muro || roccia != null || !Libero(prima, e.posizione) || e.rimbalzi < volo.rimbalzi && FuoriDalFoglio(e.posizione))
                 {
                     if (e.rimbalzi < volo.rimbalzi) { Rimbalza(e, prima, muro); return; }
                     Scoppia(e);
@@ -249,12 +258,13 @@ namespace Sumi.Regole
             Volo volo = e.volo;
             if (volo.scoppio > 0f)
             {
-                Lampo(e.autore, mondo.Suolo(e.posizione), volo.scoppio, e.dati.spell);
+                Lampo(e.autore, Suolo(e.posizione), volo.scoppio, e.dati.spell);
+                InvestiColate(e.spell, e.posizione, volo.scoppio, e.effetti.danno, e.effetti.reazione == Reazione.Pesante);
                 foreach (Combattente v in combattenti)
                     if (Nemico(e.autore, v) && !e.giaColpiti.Contains(v.id) && Vector3.Distance(v.Petto, e.posizione) <= volo.scoppio + RaggioCorpo)
                         Sospendi(e.autore, v, e.effetti, e.dati.spell, e.istanza, e.posizione, false, volo.colpito);
             }
-            volo.finisce?.Invoke(mondo.Suolo(e.posizione));
+            volo.finisce?.Invoke(Suolo(e.posizione));
         }
 
         /// <summary>Toglie i proiettili degli altri vicini a un punto.</summary>
@@ -297,7 +307,7 @@ namespace Sumi.Regole
             foreach (Combattente v in combattenti)
             {
                 if (!Nemico(c, v) || !NellaLinea(v.posizione, e.posizione, e.verso, e.dati.lunghezza, e.dati.larghezza / 2f)) continue;
-                if (!mondo.Libero(c.Petto, v.Petto) || MuroInMezzo(c, c.Petto, v.Petto)) continue;
+                if (!Libero(c.Petto, v.Petto) || MuroInMezzo(c, c.Petto, v.Petto)) continue;
                 e.giaColpiti.Add(v.id);
                 ApplicaEffetti(c, v, e.effetti, e.dati.spell, e.istanza, e.verso, false);
             }
@@ -335,7 +345,7 @@ namespace Sumi.Regole
             float distanza = d.magnitude, passo = b.velocita * (furia ? 1.4f : 1f) * Tempo.Istante;
             if (d.sqrMagnitude > 0.01f) e.verso = d.normalized;
             if (b.finta) { MuoviCopia(e, preda, passo); return; }
-            if (!b.ferma && distanza > b.portata * 0.75f) e.posizione = mondo.Suolo(e.posizione + e.verso * Mathf.Min(passo, distanza) + Vector3.up);
+            if (!b.ferma && distanza > b.portata * 0.75f) e.posizione = Suolo(e.posizione + e.verso * Mathf.Min(passo, distanza) + Vector3.up);
 
             if (b.dannoAttorno > 0f && distanza <= b.portata + RaggioCorpo && (Ora - e.dati.inizio) % IstantiTraToccate == 0)
             {
@@ -375,6 +385,7 @@ namespace Sumi.Regole
                 if (i >= entita.Count || !entita[i].finita) continue;
                 Entita e = entita[i];
                 entita.RemoveAt(i);
+                if (e.pezzo != null) { CrollaCioCheRegge(e); colate.Remove(e); }
                 e.bestia?.sparita?.Invoke(e.posizione);
                 e.allaFine?.Invoke();
                 Finita?.Invoke(e);
@@ -436,7 +447,7 @@ namespace Sumi.Regole
             if (!v.Vivo) return;
             foreach (Combattente autore in combattenti)
             {
-                if (!Nemico(v, autore) || !Fermabile(autore) || !Vede(v, autore) || !mondo.Libero(v.Petto, autore.Petto)) continue;
+                if (!Nemico(v, autore) || !Fermabile(autore) || !Vede(v, autore) || !Libero(v.Petto, autore.Petto)) continue;
                 v.s.castIstanza = autore.a.inizio;
                 v.s.castImpatto = autore.a.impatto + (uint)v.ritardo;
                 v.s.castSpell = autore.a.azione;

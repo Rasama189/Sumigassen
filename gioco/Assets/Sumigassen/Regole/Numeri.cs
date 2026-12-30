@@ -50,6 +50,17 @@ namespace Sumi.Regole
         /// <summary>Con un sovraccarico anche una castata parte quasi subito.</summary>
         public const float CastSovraccarico = 0.4f;          // (p)
 
+        // Lava
+        public const float DannoLava = 8f;            // (p) al secondo finché è liquida, la metà con la crosta
+        public const float RallentaCrosta = 0.4f;     // (p)
+        public const float PrimaDiSaldare = 1.5f;     // (p) secondi di fila dentro la lava
+        public const float DurataSaldatura = 2f;      // (p)
+        public const float TraDueSaldature = 4f;      // (p)
+        public const float DurataRoccia = 20f;        // scelta di Leo
+        public const float AltezzaRoccia = 6f;        // il massimo a cui si può costruire
+        public const float VitaRoccia = 120f;         // (p) i colpi pesanti la rompono il doppio più in fretta
+        public const float DurataVapore = 3f;         // (p)
+
         // Controlli
         public const float BloccoMassimo = 2f;
         public const float MemoriaControlli = 8f;     // (p) dopo tanti secondi senza controlli si riparte da capo

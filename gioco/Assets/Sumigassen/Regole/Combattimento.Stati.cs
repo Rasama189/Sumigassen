@@ -9,6 +9,8 @@ namespace Sumi.Regole
         internal void Controlla(Combattente autore, Combattente v, Controllo tipo, float durata)
         {
             if (v.s.Inarrestabile(Ora) || Ora < v.s.bozzoloFino) return;
+            // Con i piedi nella propria lava calda il gelo non attecchisce.
+            if (tipo == Controllo.Congela && SullaPropriaLava(v)) return;
 
             if (Ora > v.ultimoControllo + Tempo.Istanti(Numeri.MemoriaControlli)) v.controlliDiFila = 0;
             v.controlliDiFila++;
@@ -99,7 +101,7 @@ namespace Sumi.Regole
         internal void Spingi(Combattente v, Vector3 verso, float metri, Combattente autore, bool tira)
         {
             // Chi è bloccato non può essere spinto: altrimenti finirebbe fuori dal foglio senza poter reagire.
-            if (v.s.Inarrestabile(Ora) || v.s.Bloccato(Ora) || Ora < v.s.radicatoFino) return;
+            if (v.s.Inarrestabile(Ora) || v.s.Bloccato(Ora) || v.s.Inchiodato(Ora)) return;
             if (tira) metri = Mathf.Min(metri, Mathf.Max(0f, Vector3.Distance(v.posizione, autore.posizione) - 1.6f));
             else metri *= Mathf.Lerp(1f, Numeri.SpintaControVitaPiena, v.s.vita / v.VitaMassima);
             v.s.spinta = verso * (metri / Numeri.DurataSpinta);
@@ -141,7 +143,7 @@ namespace Sumi.Regole
         internal bool Purifica(Combattente c)
         {
             if (c.s.Bloccato(Ora) && Ora >= c.s.bozzoloFino) { c.s.congelatoFino = c.s.storditoFino = c.s.inAriaFino = 0; c.s.stati[Stato.Sospeso] = 0; return true; }
-            if (Ora < c.s.radicatoFino) { c.s.radicatoFino = 0; return true; }
+            if (c.s.Inchiodato(Ora)) { c.s.radicatoFino = c.s.saldatoFino = 0; return true; }
             Malanno peggiore = null;
             foreach (Malanno m in c.malanni) if (peggiore == null || m.maledizione && !peggiore.maledizione || m.alSecondo > peggiore.alSecondo) peggiore = m;
             if (peggiore != null)
@@ -187,7 +189,7 @@ namespace Sumi.Regole
             if (!c.Vivo) return;
 
             if (c.s.scudo > 0f && Ora >= c.s.scudoFino) RompiScudo(c, restituisci: true);
-            if (Ora < c.s.cuoreDiMagmaFino && SullaPropriaLava(c)) Cura(c, 20f * Tempo.Istante);
+            if (Ora < c.s.cuoreDiMagmaFino && SullaPropriaLava(c)) Cura(c, 24f * Tempo.Istante);
             if (c.s.stagger >= Numeri.StaggerPieno && Ora > c.s.staggerProntoFino) c.s.stagger = 0;
             if (Ora >= c.s.cuoreGelidoFino) c.colpiGelidi = 0;
             if (Ora >= c.s.fangoFino) c.s.fango = 0;
@@ -275,7 +277,8 @@ namespace Sumi.Regole
 
         bool SullaPropriaLava(Combattente c)
         {
-            foreach (Entita e in Tutte) if (e.Lava && e.autore == c && e.Contiene(c.posizione, Ora, 0.3f)) return true;
+            // Sulla roccia non vale: il calore serve ancora vivo.
+            foreach (Entita e in colate) if (e.autore == c && !e.finita && Ora >= e.dati.calore.da && Ora < e.dati.calore.Roccia && NellaColata(e, c.posizione, 0.3f)) return true;
             return false;
         }
 

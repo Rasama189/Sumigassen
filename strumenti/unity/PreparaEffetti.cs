@@ -17,6 +17,14 @@ public static class PreparaEffetti
         PrefabUtility.SaveAsPrefabAsset(g, P);
         PrefabUtility.UnloadPrefabContents(g);
 
+        const string E = "Assets/Sumigassen/Personaggi/Entita.prefab";
+        GameObject ent = PrefabUtility.LoadPrefabContents(E);
+        var aspetto = new SerializedObject(ent.GetComponent<AspettoEntita>());
+        aspetto.FindProperty("materia").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Sumigassen/Shader/Materia.shader");
+        aspetto.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(ent, E);
+        PrefabUtility.UnloadPrefabContents(ent);
+
         var scena = EditorSceneManager.OpenScene("Assets/Sumigassen/Scene/ArenaDiProva.unity");
         GameObject dove = Object.FindAnyObjectByType<Scintille>().gameObject;
         Suoni suoni = dove.TryGetComponent(out Suoni s) ? s : dove.AddComponent<Suoni>();

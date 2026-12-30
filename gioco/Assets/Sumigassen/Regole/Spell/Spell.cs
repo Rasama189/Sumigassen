@@ -52,6 +52,11 @@ namespace Sumi.Regole
         /// <summary>Colpisce solo chi sta vicino al ghiaccio.</summary>
         public bool minacciaSulGhiaccio;
         public Action<Lancio> effetto;
+        /// <summary>
+        /// Rende liquida la roccia di lava che tocca. Vale per tutto il fuoco tranne la lava lanciata, che invece ci si posa sopra.
+        /// </summary>
+        public bool? riscioglie;
+        public bool Riscioglie => riscioglie ?? sottoclasse is Sottoclasse.Plasma or Sottoclasse.Cenere;
 
         public bool Castata => cast > 0f;
         /// <summary>Dal tasto all'effetto, in secondi.</summary>

@@ -54,19 +54,10 @@ namespace Sumi.Regole
         public const float Liquida = 3f, Crosta = 2f, ConAcqua = 0.4f;
         public const float SogliaCrosta = 0.6f;
 
-        /// <param name="aTerra">Secondi da quando ha toccato terra. Negativi se è ancora in volo.</param>
-        /// <param name="acquaDa">A quanti secondi, con lo stesso conto, è arrivata l'acqua.</param>
-        public static float Freddo(float aTerra, float acquaDa = float.PositiveInfinity)
-        {
-            if (aTerra <= 0f) return 0f;
-            float acqua = Mathf.Max(0f, acquaDa);
-            if (aTerra <= acqua) return DaSola(aTerra);
-            return Mathf.Max(DaSola(aTerra), Mathf.Lerp(DaSola(acqua), 1f, (aTerra - acqua) / ConAcqua));
-        }
-
-        static float DaSola(float t) => t < Liquida
-            ? t / Liquida * SogliaCrosta
-            : Mathf.Lerp(SogliaCrosta, 1f, (t - Liquida) / Crosta);
+        /// <param name="eta">Secondi di raffreddamento vissuti. Acqua e aria li fanno scorrere più in fretta: vedi <see cref="Calore"/>.</param>
+        public static float Freddo(float eta) => eta <= 0f ? 0f : eta < Liquida
+            ? eta / Liquida * SogliaCrosta
+            : Mathf.Lerp(SogliaCrosta, 1f, (eta - Liquida) / Crosta);
 
         public static FaseMateria FaseDi(float freddo) => freddo >= 1f ? FaseMateria.Roccia : freddo >= SogliaCrosta ? FaseMateria.Crosta : FaseMateria.Liquida;
     }

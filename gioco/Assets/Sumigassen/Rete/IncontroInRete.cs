@@ -97,7 +97,9 @@ namespace Sumi.Rete
             arena.Cambiata += e => { if (inScena.TryGetValue(e, out EntitaInRete vista) && vista != null) vista.Imposta(e.dati, stato.Value.numero); };
             arena.Finita += e =>
             {
-                if (!daMostrare.Remove(e) && inScena.Remove(e, out EntitaInRete vista)) daTogliere.Add(vista);
+                if (daMostrare.Remove(e) || !inScena.Remove(e, out EntitaInRete vista)) return;
+                daTogliere.Add(vista);
+                if (vista != null) vista.Spegni();
             };
         }
 
@@ -385,6 +387,8 @@ namespace Sumi.Rete
             float distanza = Vector3.Distance(io.posizione, altro.posizione);
             richiesta.direzione = direzione;
             richiesta.scatta = scatta;
+            richiesta.salta = p.Bot.Salta;
+            richiesta.siAggrappa = p.Bot.Aggrappato;
             richiesta.avvicina = distanza > 1.5f && distanza < 4f;
             bersaglio = altro.id;
         }

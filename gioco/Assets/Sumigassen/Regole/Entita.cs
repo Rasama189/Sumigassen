@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Sumi.Regole
 {
-    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo, Raggio, Creatura, Stella, Linea }
+    public enum GenereEntita { Proiettile, Zona, Striscia, Muro, Segno, Lampo, Raggio, Creatura, Stella, Linea, Colata }
 
     /// <summary>La parte di un'entità che serve a disegnarla. Viaggia in rete una volta sola, alla nascita.</summary>
     [Serializable]
@@ -24,6 +24,26 @@ namespace Sumi.Regole
         public uint inizio;
         public uint fine;
 
+        // Solo per le colate.
+        /// <summary>Nella forma di <see cref="FormaMateria"/>.</summary>
+        public int forma;
+        /// <summary>Da dove parte il getto: la mano di chi lancia, o sottoterra per ciò che erutta.</summary>
+        public Vector3 origine;
+        public Calore calore;
+        /// <summary>L'istante in cui ha toccato terra la prima volta.</summary>
+        public uint tocca;
+        /// <summary>Quanto è rovinata, da 0 a 3.</summary>
+        public int crepe;
+        /// <summary>Come si adatta al terreno: vedi <see cref="Sagoma"/>.</summary>
+        public uint profilo1, profilo2, profilo3, profilo4;
+
+        /// <summary>Fin dove è arrivata una colata che si sta ancora aprendo, in metri.</summary>
+        public float Arrivata(uint ora)
+        {
+            float t = Tempo.Secondi(ora > tocca ? ora - tocca : 0);
+            return velocita > 0f ? t * velocita : t >= 0.3f ? float.MaxValue : raggio * t / 0.3f;
+        }
+
         /// <summary>Le strisce crescono in avanti fino alla lunghezza piena.</summary>
         public float LunghezzaOra(uint ora) => velocita <= 0f ? lunghezza : Mathf.Min(lunghezza, velocita * Tempo.Secondi(ora > inizio ? ora - inizio : 0));
     }
@@ -37,7 +57,7 @@ namespace Sumi.Regole
         public Vector3 posizione;
         public Vector3 verso = Vector3.forward;
         public bool finita;
-        public bool Lava => suolo?.lava == true;
+
         public bool Ghiaccio => suolo?.ghiaccio == true;
         public bool Ovunque => suolo?.ovunque == true;
         /// <summary>La rete deve seguirne la posizione.</summary>
@@ -46,6 +66,10 @@ namespace Sumi.Regole
         public Volo volo;
         public Suolo suolo;
         public Bestia bestia;
+        public Pezzo pezzo;
+        public Sagoma Sagoma => new(dati, posizione, verso);
+        /// <summary>Le colate già toccate da questo proiettile.</summary>
+        public System.Collections.Generic.HashSet<int> colateToccate;
         public float vita;
         public uint prossimoMorso;
         public int rimbalzi;
@@ -69,6 +93,7 @@ namespace Sumi.Regole
         public bool Contiene(Vector3 p, uint ora, float margine = 0f)
         {
             if (suolo?.ovunque == true) return true;
+            if (pezzo != null) return Sagoma.Distanza(p) <= margine && p.y > posizione.y - 0.6f && p.y < posizione.y + dati.altezza + Altezza;
             if (Mathf.Abs(p.y - posizione.y) > Altezza) return false;
             Vector3 d = p - posizione;
             d.y = 0f;

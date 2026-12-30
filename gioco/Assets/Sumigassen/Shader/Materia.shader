@@ -14,6 +14,7 @@ Shader "Sumi/Materia"
         _Centro ("Centro e raggio", Vector) = (0, 0, 0, 2)
         _Scorre ("Tempo dello scorrimento", Float) = 0
         _Grana ("Quanto è fitto il disegno", Float) = 1
+        _Crepe ("Quanto è rovinata", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Sumi/Materia"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _Chiaro, _Scuro, _Roccia, _RocciaOmbra, _Contorno;
             float4 _Centro;
-            float _Spessore, _Freddo, _Scorre, _Grana;
+            float _Spessore, _Freddo, _Scorre, _Grana, _Crepe;
         CBUFFER_END
 
         float3 Caso3(float3 p)
@@ -119,7 +120,7 @@ Shader "Sumi/Materia"
 
                 // Le crepe restano accese finché dentro c'è calore, e si stringono raffreddandosi.
                 float crosta = smoothstep(0.3, 0.42, freddo - (placca.y - 0.5) * 0.25);
-                float larga = lerp(0.2, 0.015, saturate((freddo - 0.3) / 0.65));
+                float larga = lerp(0.2, 0.015, saturate((freddo - 0.3) / 0.65)) + _Crepe * 0.11;
                 float crepa = 1 - step(larga, placca.x);
                 float brace = saturate((1 - freddo) * 5);
                 half3 dentro = lerp(_RocciaOmbra.rgb * 0.7, lerp(_BaseColor.rgb, _Chiaro.rgb, step(placca.x, larga * 0.45)), brace);
