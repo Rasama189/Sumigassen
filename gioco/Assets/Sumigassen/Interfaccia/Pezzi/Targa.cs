@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Sumi.Interfaccia
 {
-    /// <summary>Quello che sta sopra la testa di un personaggio: nome, vita, risorsa, stagger, effetti addosso e lancio in corso.</summary>
+    /// <summary>Quello che sta sopra la testa di un avversario: nome, vita, risorsa, stagger, effetti addosso e lancio in corso.</summary>
     public class Targa : VisualElement
     {
         public const float Larga = 232f;

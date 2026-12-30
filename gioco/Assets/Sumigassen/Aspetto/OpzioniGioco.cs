@@ -15,7 +15,7 @@ namespace Sumi.Aspetto
         public static bool Minimappa { get => Leggi("mappa", true); set => Scrivi("mappa", value); }
         public static bool NumeriDanno { get => Leggi("numeri", true); set => Scrivi("numeri", value); }
         public static bool NomiSpell { get => Leggi("nomi", true); set => Scrivi("nomi", value); }
-        /// <summary>Le barre grandi in basso e in alto, oltre a quelle sopra la testa.</summary>
+        /// <summary>Le barre grandi dell'avversario in alto, oltre a quelle sopra la sua testa. Le proprie stanno sempre in basso.</summary>
         public static bool BarreFisse { get => Leggi("fisse", false); set => Scrivi("fisse", value); }
         public static float Volume { get => PlayerPrefs.GetFloat("sumi.volume", 0.8f); set => PlayerPrefs.SetFloat("sumi.volume", Mathf.Clamp01(value)); }
         public static bool RiduciLampi { get => Leggi("lampi", false); set => Scrivi("lampi", value); }

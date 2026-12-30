@@ -28,7 +28,7 @@ namespace Sumi.Interfaccia
         readonly Slot[] spell = new Slot[SetSpell.Posti];
         Slot parata, schivata, scatto, salto;
         BarraLancio lancioMio, lancioNemico;
-        VisualElement targhe, mie, spiegazioni;
+        VisualElement targhe, spiegazioni;
         Pennellata pennellata;
         readonly Dictionary<PersonaggioInRete, Targa> targaDi = new();
         readonly Dictionary<PersonaggioInRete, StatoCombattente> prima = new();
@@ -106,7 +106,7 @@ namespace Sumi.Interfaccia
             basso = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "basso");
             lancioMio = Dentro(basso, new BarraLancio("mio"), "lancio");
             effettiMiei = Dentro(basso, new VisualElement(), "effetti");
-            mie = Dentro(basso, new Foglietto(11), "mie");
+            var mie = Dentro(basso, new Foglietto(11), "mie");
             vita = Dentro(mie, new Barra("vita"), "vita");
             risorsa = Dentro(mie, new Barra("risorsa"), "risorsa");
             var posti = Dentro(basso, new VisualElement(), "posti");
@@ -216,9 +216,7 @@ namespace Sumi.Interfaccia
             string testoVita = s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : $"{Intero(s.vita)} / {VitaMassima(io):0}";
             vita.Imposta(quota, quota < 0.3f ? Tavolozza.Sigillo : Tavolozza.China, testoVita, Intero(quota * 100f) + "%");
             risorsa.Imposta(a.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(io.Sottoclasse), NomeRisorsa(io.Sottoclasse), Mathf.FloorToInt(a.risorsa).ToString());
-            Mostra(mie, OpzioniGioco.BarreFisse);
-            Mostra(effettiMiei, OpzioniGioco.BarreFisse);
-            if (OpzioniGioco.BarreFisse) ScriviEffetti(effettiMiei, s, a, ora);
+            ScriviEffetti(effettiMiei, s, a, ora);
 
             Color colore = Tavolozza.Di(Schede.ElementoDi(io.Sottoclasse));
             for (int i = 0; i < SetSpell.Posti; i++)
@@ -297,8 +295,9 @@ namespace Sumi.Interfaccia
             bool siFerma = SiPuoFermare(io);
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
-                if (p != io && !io.Contro(p)) continue;
-                if (!targaDi.TryGetValue(p, out Targa t)) { t = targaDi[p] = new Targa(); targhe.Add(t); t.EnableInClassList("mia", p == PersonaggioInRete.Locale); }
+                // Le proprie barre stanno in basso, sempre: sopra la testa solo quelle dell'avversario (scelta di Leo).
+                if (!io.Contro(p)) continue;
+                if (!targaDi.TryGetValue(p, out Targa t)) { t = targaDi[p] = new Targa(); targhe.Add(t); }
                 AnimaFigura figura = AnimaFigura.Di(p);
                 StatoCombattente s = p.Combattente;
                 bool si = camera != null && figura != null && s.vita > 0f && Vista.SiVede(p);
@@ -308,30 +307,26 @@ namespace Sumi.Interfaccia
                 if (!si) continue;
 
                 uint ora = AnimaFigura.OraDi(p);
-                bool mio = p == io, vita = mio || OpzioniGioco.VitaAvversario, risorsa = mio || OpzioniGioco.RisorsaAvversario;
                 float quota = s.vita / VitaMassima(p);
-                t.nome.Scrivi(mio ? "" : p.Nome);
-                Mostra(t.nome, !mio);
-                Mostra(t.vita, vita);
-                if (vita) t.vita.Imposta(quota, mio && quota >= 0.3f ? Tavolozza.China : Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : Intero(s.vita));
-                Mostra(t.risorsa, risorsa);
-                if (risorsa) t.risorsa.Imposta(p.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(p.Sottoclasse));
-                bool effetti = mio || OpzioniGioco.EffettiAvversario;
-                Mostra(t.effetti, effetti);
-                if (effetti) ScriviEffetti(t.effetti, s, p.Azione, ora);
-                Mostra(t.tacche, !mio && OpzioniGioco.Stagger && s.stagger > 0);
+                t.nome.Scrivi(p.Nome);
+                Mostra(t.vita, OpzioniGioco.VitaAvversario);
+                t.vita.Imposta(quota, Tavolozza.Sigillo, s.scudo > 0f ? $"{Intero(s.vita)} + {Intero(s.scudo)}" : Intero(s.vita));
+                Mostra(t.risorsa, OpzioniGioco.RisorsaAvversario);
+                t.risorsa.Imposta(p.Azione.risorsa / Numeri.RisorsaMassima, ColoreRisorsa(p.Sottoclasse));
+                Mostra(t.effetti, OpzioniGioco.EffettiAvversario);
+                ScriviEffetti(t.effetti, s, p.Azione, ora);
+                Mostra(t.tacche, OpzioniGioco.Stagger && s.stagger > 0);
                 for (int i = 0; i < t.tacche.childCount; i++)
                     t.tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : s.stagger >= Numeri.StaggerPieno ? Tavolozza.Sigillo : Tavolozza.China;
-                // Il proprio lancio sta già grande in basso, vicino alle spell.
-                if (mio) Mostra(t.lancio, false); else t.lancio.Aggiorna(p.Azione, s, ora, siFerma, OpzioniGioco.NomiSpell);
+                t.lancio.Aggiorna(p.Azione, s, ora, siFerma, OpzioniGioco.NomiSpell);
 
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(radice.panel, testa, camera);
-                punto.y = Mathf.Max(punto.y, mio ? 150f : 190f);
-                t.Posa(punto, Vector3.Distance(camera.transform.position, testa), OpzioniGioco.Grandezza * (mio ? 0.82f : 1f));
+                punto.y = Mathf.Max(punto.y, 190f);
+                t.Posa(punto, Vector3.Distance(camera.transform.position, testa), OpzioniGioco.Grandezza);
             }
             andati.Clear();
-            foreach (PersonaggioInRete p in targaDi.Keys) if (p == null || p != io && !io.Contro(p)) andati.Add(p);
-            foreach (PersonaggioInRete p in andati) { targaDi[p].RemoveFromHierarchy(); targaDi.Remove(p); prima.Remove(p); cure.Remove(p); }
+            foreach (PersonaggioInRete p in targaDi.Keys) if (p == null || !io.Contro(p)) andati.Add(p);
+            foreach (PersonaggioInRete p in andati) { targaDi[p].RemoveFromHierarchy(); targaDi.Remove(p); if (p != io) { prima.Remove(p); cure.Remove(p); } }
         }
 
         // ---------- cosa è successo ----------

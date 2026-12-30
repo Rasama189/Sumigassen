@@ -115,7 +115,7 @@ Tasti di base che cambiano:
 
 - **Prima:** un'icona propria per ognuna delle 24 spell. Un piccolo segno distingue istantanee e castate. Tenendo premuto Alt sinistro **(p)** compaiono nome e spiegazione breve sopra ogni tasto.
 - **Durante:** barra di lancio con icona, nome e tempo. La propria sta al centro in basso, quella dell'avversario sopra la sua testa.
-- **Vita, risorsa, effetti e stagger stanno sopra la testa** di ogni personaggio (chiesto da Leo). Se l'avversario è fuori dallo schermo o nascosto, le sue barre compaiono in alto. Nelle opzioni si possono riavere anche quelle grandi ai bordi.
+- **Vita, risorsa, effetti e stagger dell'avversario stanno sopra la sua testa** (chiesto da Leo). Se è fuori dallo schermo o nascosto, le sue barre compaiono in alto; nelle opzioni si possono tenere in alto sempre. **Le proprie stanno in basso, sempre visibili** (precisato da Leo il 30 dicembre).
 - Quando la parata è pronta, il bordo della barra avversaria è magenta.
 - **Dopo:** scritte brevi sul bersaglio, come "Interrotto", "Silenziato 1,5 s", "Saldato 2 s". Danno, blocco e cura hanno impatti diversi.
 
