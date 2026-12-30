@@ -177,7 +177,7 @@ namespace Sumi.Regole
                 nome = "Squalo bianco", descrizione = "Una creatura grande che caccia per 10 secondi",
                 genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 30, ricarica = 22, preparazione = 0.5f,
                 quando = (io, altro, d, ora) => d < 16,
-                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 1.1f, new Bestia { aspetto = AspettoCreatura.SqualoBianco, vita = 130, durata = 10, velocita = 6, portata = 2.6f, ogni = 1.7f, morso = new Effetti { danno = 22, reazione = Reazione.Pesante } }); }
+                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 1.1f, new Bestia { aspetto = AspettoCreatura.SqualoBianco, vita = 130, durata = 10, velocita = 6, portata = 2.6f, ogni = 1.7f, morso = new Effetti { danno = 18, reazione = Reazione.Pesante } }); }
             },
             new Spell
             {
@@ -188,7 +188,7 @@ namespace Sumi.Regole
                     // Emerge dove l'avversario sta andando, non dove è: chi cambia direzione lo evita.
                     Combattente v = l.Avversario;
                     if (v == null) return;
-                    l.CadeDallAlto(l.SulFoglio(v.posizione + v.passo * 28), 3.1f, 0.8f, new Effetti { danno = 62, reazione = Reazione.Pesante }, variante: (int)AspettoCreatura.Leviatano);
+                    l.CadeDallAlto(l.SulFoglio(v.posizione + v.passo * 28), 3.1f, 0.8f, new Effetti { danno = 48, reazione = Reazione.Pesante }, variante: (int)AspettoCreatura.Leviatano);
                 })
             },
         };

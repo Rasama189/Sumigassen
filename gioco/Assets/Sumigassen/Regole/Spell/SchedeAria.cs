@@ -172,7 +172,7 @@ namespace Sumi.Regole
                 {
                     void Passo(int n)
                     {
-                        if (!l.Autore.s.PuoAgire(l.Ora) || !l.Mischia(3.2f, 170, new Effetti { danno = 15 + n * 2, reazione = n % 2 == 0 ? Reazione.Testa : Reazione.Pancia }) || n >= 5) return;
+                        if (!l.Autore.s.PuoAgire(l.Ora) || !l.Mischia(3.2f, 170, new Effetti { danno = 17 + n * 2, reazione = n % 2 == 0 ? Reazione.Testa : Reazione.Pancia }) || n >= 5) return;
                         l.Dopo(0.26f, () => Passo(n + 1));
                     }
                     Passo(0);
@@ -208,7 +208,7 @@ namespace Sumi.Regole
                 nome = "Tempesta di spade", descrizione = "Per 6 secondi decine di lame d'aria seguono ogni tuo movimento",
                 genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.6f,
                 quando = (io, altro, d, ora) => d < 5,
-                effetto = l => { l.Io(Stato.TempestaDiSpade, 6); l.Veloce(6); l.Zona(l.Qui, 3.3f, 6, new Suolo { segue = l.Autore, dannoAlSecondo = 50 }); }
+                effetto = l => { l.Io(Stato.TempestaDiSpade, 6); l.Veloce(6); l.Zona(l.Qui, 3.3f, 6, new Suolo { segue = l.Autore, dannoAlSecondo = 64 }); }
             },
         };
     }

@@ -10,12 +10,14 @@ namespace Sumi.Regole.Test
     {
         public struct Esito { public int vincitore; public float durata; public bool caduta; }
 
-        public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f)
+        public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default)
         {
             var arena = new Combattimento(new MondoPiatto());
             var c = new[] { new Combattente(1, sa, seta) { posizione = Vector3.back * 8f, bersaglio = 2 }, new Combattente(2, sb, setb) { posizione = Vector3.forward * 8f, bersaglio = 1 } };
             var bot = new[] { new Bot(bravura, seme), new Bot(bravura, seme + 7919) };
             var corsa = new StatoMovimento[2];
+            (c[0].doti, c[1].doti) = (dotiA, dotiB);
+            foreach (var x in c) x.Ricomincia();
             foreach (var x in c) arena.Aggiungi(x);
 
             uint inizio = 1000, ora = inizio;
@@ -52,7 +54,7 @@ namespace Sumi.Regole.Test
                     if (!c[i].Vivo) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio) };
                 }
             }
-            return new Esito { vincitore = c[0].s.vita > c[1].s.vita ? 1 : 2, durata = Numeri.DurataMatch };
+            return new Esito { vincitore = c[0].s.vita / c[0].VitaMassima > c[1].s.vita / c[1].VitaMassima ? 1 : 2, durata = Numeri.DurataMatch };
         }
 
         public static string Riassumi(string nome, List<Esito> e)

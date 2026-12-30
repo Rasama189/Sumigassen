@@ -332,7 +332,7 @@ namespace Sumi.Regole
             {
                 nome = "Esecuzione", descrizione = "Devastante contro chi ha meno del 30% di vita",
                 genere = Genere.Danno, turno = 4, mira = ModoMira.Bersaglio, portata = 3.2f, costo = 30, ricarica = 13, raggioMinaccia = 3.2f,
-                effetto = l => l.Mischia(3.2f, 120, new Effetti { danno = 72, bonus = (io, v, ora) => v.s.vita < v.VitaMassima * 0.3f ? 2 : 1, reazione = Reazione.Pesante })
+                effetto = l => l.Mischia(3.2f, 120, new Effetti { danno = 66, bonus = (io, v, ora) => v.s.vita < v.VitaMassima * 0.3f ? 2 : 1, reazione = Reazione.Pesante })
             },
             new Spell
             {
@@ -342,8 +342,8 @@ namespace Sumi.Regole
                 {
                     l.Zona(l.Centro, 24, 8, new Suolo { ovunque = true, stato = Stato.NelBuio, dannoAlSecondo = 9 });
                     l.Io(Stato.Invisibile, 8);
-                    l.Io(Stato.Potenziato, 8);
-                    l.Veloce(8);
+                    l.Io(Stato.Potenziato, 4);
+                    l.Veloce(6);
                 }
             },
         };

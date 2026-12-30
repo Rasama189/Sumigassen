@@ -93,7 +93,7 @@ namespace Sumi.Regole
                 nome = "Quarto stato", descrizione = "Per 5 secondi diventi plasma puro: sei veloce, quasi intoccabile e ustioni chi attraversi",
                 genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.6f,
                 quando = (io, altro, d, ora) => d < 7,
-                effetto = l => { l.Io(Stato.QuartoStato, 5); l.Veloce(5); l.Zona(l.Qui, 2.2f, 5, new Suolo { segue = l.Autore, dannoAlSecondo = 66 }); }
+                effetto = l => { l.Io(Stato.QuartoStato, 5); l.Veloce(5); l.Zona(l.Qui, 2.2f, 5, new Suolo { segue = l.Autore, dannoAlSecondo = 80 }); }
             },
         };
     }

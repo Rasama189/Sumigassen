@@ -207,6 +207,7 @@ namespace Sumi.Regole
             if (c.a.azione == Azioni.AttaccoBase) { ColpoBase(c); return; }
 
             Spell spell = Schede.Trova(c.a.azione);
+            if (spell.Ultimate) c.r.ultimate++;
             if (spell.Offensiva)
             {
                 c.r.spellLanciate++;
@@ -527,6 +528,7 @@ namespace Sumi.Regole
 
             v.s.vita = Mathf.Max(0f, v.s.vita - (danno - suScudo));
             autore.r.danni += danno;
+            v.r.subiti += danno;
             Danneggiato?.Invoke(autore, v, danno, azione);
         }
 

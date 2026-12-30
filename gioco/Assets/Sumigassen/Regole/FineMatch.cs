@@ -11,8 +11,8 @@ namespace Sumi.Regole
     [Serializable]
     public struct Riepilogo
     {
-        public float danni, cure;
-        public int spellLanciate, spellASegno, parate, perfette, schivate;
+        public float danni, cure, subiti;
+        public int spellLanciate, spellASegno, parate, perfette, schivate, ultimate;
 
         public int Precisione => spellLanciate == 0 ? 0 : Mathf.Min(100, Mathf.RoundToInt(100f * spellASegno / spellLanciate));
     }

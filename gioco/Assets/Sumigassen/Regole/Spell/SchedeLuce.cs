@@ -195,7 +195,7 @@ namespace Sumi.Regole
             {
                 nome = "Raggio focalizzato", descrizione = "Diventa più forte a ogni rimbalzo",
                 genere = Genere.Danno, turno = 4, mira = ModoMira.Direzione, portata = 26, ricarica = 13, conCarica = true,
-                effetto = l => l.Proiettile(40, 0.4f, new Effetti { danno = 76, reazione = Reazione.Pesante }, volo: new Volo { rimbalzi = 4, cresce = 0.3f, luce = true })
+                effetto = l => l.Proiettile(40, 0.4f, new Effetti { danno = 68, reazione = Reazione.Pesante }, volo: new Volo { rimbalzi = 4, cresce = 0.3f, luce = true })
             },
             new Spell
             {
@@ -205,7 +205,7 @@ namespace Sumi.Regole
                 {
                     l.Io(Stato.MondoRiflesso, 8);
                     for (int i = 0; i < 4; i++)
-                        l.Evoca(l.SulFoglio(l.Attorno(l.Qui, 2.5f, (i + 0.5f) / 4f)), 0.5f, new Bestia { aspetto = AspettoCreatura.CopiaDiLuce, vita = 40, durata = 8, velocita = 3.5f, portata = 13, ogni = 2.1f, morso = new Effetti { danno = 22, reazione = Reazione.Testa }, mentreMorde = _ => l.Potere(3) });
+                        l.Evoca(l.SulFoglio(l.Attorno(l.Qui, 2.5f, (i + 0.5f) / 4f)), 0.5f, new Bestia { aspetto = AspettoCreatura.CopiaDiLuce, vita = 40, durata = 8, velocita = 3.5f, portata = 13, ogni = 2.3f, morso = new Effetti { danno = 17, reazione = Reazione.Testa }, mentreMorde = _ => l.Potere(3) });
                 }
             },
         };

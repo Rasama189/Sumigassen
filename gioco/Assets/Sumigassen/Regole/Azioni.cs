@@ -58,6 +58,19 @@ namespace Sumi.Regole
 
         public static float CostoOra(Spell spell, in StatoAzione a) => a.sovraccarichi > 0 && !spell.Ultimate ? spell.costo * Numeri.SovraccaricoCosto : spell.costo;
 
+        /// <summary>
+        /// I secondi di ricarica veri. Chi usa il potere non paga le spell: in cambio il potere si divide tra quelle che porta,
+        /// quindi più ne ha e più ognuna ci mette a tornare.
+        /// </summary>
+        public static float RicaricaDi(Spell spell, SetSpell set, in Doti doti)
+        {
+            float r = spell.ricarica * (1f - doti.ricarica);
+            if (spell.Ultimate || Schede.RisorsaDi(spell.sottoclasse) != Risorsa.Potere) return r;
+            int quante = 0;
+            for (int posto = 1; posto < SetSpell.Posti; posto++) if (set[posto] != 0) quante++;
+            return r * Numeri.RicaricaPotere * Mathf.Max(3, quante) / 6f;
+        }
+
         /// <summary>Perché una spell non parte, o null se può partire. Lo usa anche l'interfaccia.</summary>
         public static string Impedimento(in StatoAzione a, in StatoCombattente s, SetSpell set, int posto, uint ora)
         {
@@ -80,7 +93,7 @@ namespace Sumi.Regole
             Comincia(ref a, c, spell.id, ora);
             a.posto = c.spell;
             a.risorsa -= CostoOra(spell, a);
-            a.ImpostaPronta(c.spell, ora + Tempo.Istanti(spell.ricarica * (1f - doti.ricarica)));
+            a.ImpostaPronta(c.spell, ora + Tempo.Istanti(RicaricaDi(spell, set, doti)));
             a.catenaFino = 0;
             a.passo = 0;
             a.prenotato = false;
