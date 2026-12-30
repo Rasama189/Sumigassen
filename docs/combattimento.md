@@ -38,6 +38,17 @@ dotnet run -c Release -- tornei 500
 
 La taratura moltiplica i danni delle spell di una sottoclasse, non quelli dell'attacco base. I numeri scritti nelle schede restano quelli del documento.
 
+## Istantanee, castate e parata
+
+- **Istantanea** (`cast` assente nella scheda): parte entro 0,15 secondi, senza barra. **Castata** (`cast = 1.2f`): la barra si riempie, tutti la vedono, e si può correggere la mira fino al rilascio.
+- **Parata:** ferma un cast avversario in qualunque momento e silenzia chi lanciava per 1,5 secondi. Si ricarica in 10 secondi, anche se premuta a vuoto. Contro istantanee, proiettili e colpi base vale solo negli ultimi 0,15 secondi e lascia passare il 30% del danno. Non costa risorsa.
+- **Schivata:** come prima. Una castata si schiva solo negli ultimi 0,4 secondi.
+- **Interrotta** da parata, silenzio o blocco: la risorsa è persa, la ricarica è a metà. Un'ultimate riprende metà risorsa e torna in 15 secondi.
+- **Annullata** da chi lancia (X, o di nuovo lo stesso tasto dopo 0,2 secondi): la risorsa torna tutta, la spell è pronta dopo 1 secondo.
+- Chi non si vede (fumo, buio, invisibile, dietro una colonna) non si può interrompere.
+- I tempi di Lava e Ghiaccio sono nelle schede. Quelli delle altre 16 li ricava per ora `Schede.Converti`: ultimate 2 o 2,5 secondi, al massimo sei spell normali castate per sottoclasse.
+- In rete il server fa partire una castata dopo aver aspettato il ritardo di chi si difende, fino a 150 millisecondi: una parata premuta in tempo sullo schermo vale.
+
 ## Come viaggia un colpo
 
 1. Il giocatore preme. Il suo PC mostra subito la mossa e la manda al server.
@@ -60,8 +71,10 @@ Da soli si entra nell'arena ad allenarsi e con C si torna a scegliere. A duello 
 ## Regole scelte dove il documento non diceva nulla
 
 - Solo il primo e il quinto colpo base hanno una finestra di difesa. Se il primo viene parato o schivato, la catena si spezza.
-- Premere difesa quando non c'è nessun colpo in arrivo non fa nulla. Premere dopo l'avviso ma prima della finestra la fa perdere.
-- Una parata pagata con la vita costa un punto di vita per ogni punto di risorsa mancante, e non può eliminare.
+- Premere schivata quando non c'è nessun colpo in arrivo non fa nulla. Premere dopo l'avviso ma prima della finestra la fa perdere.
+- Una parata negli ultimi 0,05 secondi è perfetta: chi ha colpito resta scoperto per mezzo secondo.
+- Con un sovraccarico anche una castata parte in 0,4 secondi.
+- Mentre casta, chi lancia da vicino rallenta del 20%, gli altri del 50%.
 - I controlli ripetuti si contano finché non passano 8 secondi senza subirne.
 - Le spinte arrivano a metà contro chi ha tutta la vita e per intero contro chi è quasi a zero.
 - Pozze, strisce, cadute dall'alto e danno nel tempo non si parano: bisogna spostarsi.

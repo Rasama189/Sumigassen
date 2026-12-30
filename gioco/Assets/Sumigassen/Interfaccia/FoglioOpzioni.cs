@@ -12,7 +12,7 @@ namespace Sumi.Interfaccia
         readonly Button abbandona;
         readonly VisualElement server;
 
-        public FoglioOpzioni(Action chiudi, Action esciDallaStanza)
+        public FoglioOpzioni(Action chiudi, Action esciDallaStanza, Action apriTasti)
         {
             AddToClassList("foglietto-pieno");
             var f = this.Dentro(new Foglietto(31) { pickingMode = PickingMode.Position }, "menu-finestra");
@@ -44,6 +44,7 @@ namespace Sumi.Interfaccia
             var piede = f.Dentro(new VisualElement(), "finestra-piede");
             abbandona = piede.Dentro(Pezzi.Bottone("Esci dalla stanza", esciDallaStanza), "menu-bottone");
             abbandona.AddToClassList("chiaro");
+            piede.Dentro(Pezzi.Bottone("Tasti", apriTasti), "menu-bottone").AddToClassList("chiaro");
             piede.Dentro(Pezzi.Bottone("Chiudi", chiudi), "menu-bottone");
         }
 

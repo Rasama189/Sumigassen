@@ -49,7 +49,7 @@ namespace Sumi.Regole.Test
             Spell s = Schede.Trova(id);
             d = new DuelloFinto(s.sottoclasse, Sottoclasse.Lava, distanza);
             d.b.s.vita = 700f;
-            d.Lancia(id, tieni: s.conCarica);
+            d.Lancia(id);
             // L'avversario sta fermo e non si difende: qui si misura solo la spell.
             for (int i = 0; i < 60 * 9; i++) d.Passo(d.TieniMira());
             return d.dannoAB;
@@ -87,7 +87,7 @@ namespace Sumi.Regole.Test
             foreach (float distanza in new[] { 1.6f, 6f })
             {
                 var d = new DuelloFinto(s.sottoclasse, Sottoclasse.Lava, distanza);
-                d.Lancia(id, tieni: s.conCarica);
+                d.Lancia(id);
                 uint fermo = 0, massimo = 0;
                 for (int i = 0; i < 60 * 8; i++)
                 {
@@ -106,7 +106,7 @@ namespace Sumi.Regole.Test
             if (s.raggioMinaccia <= 0f && s.minacciaInLinea <= 0f || s.minacciaSulGhiaccio || !s.Offensiva || s.nome == "Esplosione di cadaveri") return;
             float distanza = Mathf.Min(s.minacciaNelPunto || s.portata > 0f && s.portata < 4f || s.mira == ModoMira.SuDiSe ? 1.6f : 5f, s.portata > 0f ? s.portata * 0.8f : 5f);
             var d = new DuelloFinto(s.sottoclasse, Sottoclasse.Lava, distanza);
-            d.Lancia(id, tieni: s.conCarica);
+            d.Lancia(id);
             for (int i = 0; i < 200 && !(d.b.s.minacciaIstanza != 0 && d.ora >= d.b.s.minacciaApertura); i++) d.Passo(d.TieniMira());
             Assert.That(d.b.s.minacciaIstanza, Is.Not.EqualTo(0u), $"{s.nome} non avvisa");
             uint istanza = d.b.s.minacciaIstanza;

@@ -45,7 +45,7 @@ namespace Sumi.Rete
 
         CharacterController controller;
         GhostObject fantasma;
-        InputAction muovi, salta, scatta, attacca, para, schiva;
+        InputAction muovi, diagonaleSinistra, diagonaleDestra, salta, scatta, attacca, para, schiva, annulla;
         InputAction[] spell;
 
         /// <summary>Il personaggio comandato da questo PC, se c'è.</summary>
@@ -223,7 +223,10 @@ namespace Sumi.Rete
 
         void RaccogliMosse(ref ComandoGiocatore nuovo)
         {
-            nuovo.muovi = muovi.ReadValue<Vector2>();
+            Vector2 passo = muovi.ReadValue<Vector2>();
+            if (diagonaleSinistra.IsPressed()) passo += new Vector2(-1f, 1f);
+            if (diagonaleDestra.IsPressed()) passo += Vector2.one;
+            nuovo.muovi = Vector2.ClampMagnitude(passo, 1f);
             nuovo.siAggrappa = salta.IsPressed();
             nuovo.bersaglio = BersaglioScelto;
             nuovo.mira = Mira;
@@ -233,10 +236,12 @@ namespace Sumi.Rete
             if (attacca.WasPressedThisFrame()) nuovo.attacca.Set();
             if (para.WasPressedThisFrame()) nuovo.para.Set();
             if (schiva.WasPressedThisFrame()) nuovo.schiva.Set();
+            if (annulla.WasPressedThisFrame()) nuovo.annulla.Set();
             for (int i = 0; i < spell.Length; i++)
             {
-                if (spell[i].WasPressedThisFrame() && !FuoriPortata(i + 1)) nuovo.PremiSpell(i + 1);
-                if (spell[i].IsPressed()) nuovo.tenuta = i + 1;
+                // Lo stesso tasto annulla il lancio, anche se nel frattempo l'avversario si è allontanato.
+                bool laSto = Azione.azione > 0 && Azione.posto == i + 1;
+                if (spell[i].WasPressedThisFrame() && (laSto || !FuoriPortata(i + 1))) nuovo.PremiSpell(i + 1);
             }
         }
 
@@ -245,6 +250,9 @@ namespace Sumi.Rete
             Locale = this;
             AngoloVista = AngoloAttacco = transform.eulerAngles.y;
             muovi = Tasto("Move");
+            diagonaleSinistra = Tasto("DiagonaleSinistra");
+            diagonaleDestra = Tasto("DiagonaleDestra");
+            annulla = Tasto("Annulla");
             salta = Tasto("Jump");
             scatta = Tasto("Sprint");
             attacca = Tasto("Attack");
@@ -295,7 +303,7 @@ namespace Sumi.Rete
                 para = primo && c.para.IsSet,
                 schiva = primo && c.schiva.IsSet,
                 spell = primo ? c.SpellPremuta() : 0,
-                tenuta = c.tenuta,
+                annulla = primo && c.annulla.IsSet,
                 mira = c.mira,
                 angolo = c.angolo,
                 direzione = direzione

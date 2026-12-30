@@ -14,7 +14,7 @@ namespace Sumi.Regole
 
         readonly System.Random caso;
         uint prossimaScelta, minacciaVista, premiDifesaA;
-        bool difendeConSchivata;
+        uint castVisto, premiParataA, mioCast, annullaA;
         float giro = 1f;
         uint cambiaGiro, prendeFiatoFino, prossimoScatto;
         int pericolo;
@@ -47,14 +47,15 @@ namespace Sumi.Regole
             {
                 // Un po' d'anticipo su chi corre, come farebbe una persona.
                 mira = meta + (vede ? altro.passo * (Tra(0.2f, 1f) * bravura * distanza * 2.2f) : default),
-                angolo = Mathf.Atan2(verso.x, verso.z) * Mathf.Rad2Deg + Tra(-errore, errore),
-                tenuta = io.a.azione > 0 && io.a.impatto == 0 ? io.a.posto : 0
+                angolo = Mathf.Atan2(verso.x, verso.z) * Mathf.Rad2Deg + Tra(-errore, errore)
             };
 
             direzione = Muoviti(io, verso, distanza, ora);
             scatta = VuoleScattare(io, ref direzione, verso, distanza, ora);
             c.direzione = direzione;
             Difenditi(ref c, io, ora);
+            FermaIlCast(ref c, io, ora);
+            Fingi(ref c, io, ora);
             if (c.para || c.schiva || !altro.Vivo || ora < prossimaScelta || io.a.azione != 0) return c;
 
             Attacca(ref c, io, altro, distanza, vede, ora);
@@ -146,14 +147,44 @@ namespace Sumi.Regole
             {
                 minacciaVista = io.s.minacciaIstanza;
                 bool reagisce = Capita(Mathf.Lerp(0.2f, 0.75f, bravura));
-                difendeConSchivata = ora >= io.a.schivataPronta && Capita(0.45f);
                 uint riflessi = Tempo.Istanti(Tra(0.2f, 0.36f));
                 premiDifesaA = reagisce ? Math.Max(ora, io.s.minacciaApertura) + riflessi : uint.MaxValue;
             }
             if (ora < premiDifesaA) return;
             premiDifesaA = uint.MaxValue;
-            c.schiva = difendeConSchivata;
-            c.para = !difendeConSchivata;
+            c.schiva = true;
+        }
+
+        // La parata si ricarica piano: conviene tenerla per le spell che fanno più paura.
+        void FermaIlCast(ref ComandoCombattimento c, Combattente io, uint ora)
+        {
+            StatoCombattente s = io.s;
+            if (s.castIstanza != 0 && s.castIstanza != castVisto)
+            {
+                castVisto = s.castIstanza;
+                premiParataA = 0;
+                Spell spell = Schede.Trova(s.castSpell);
+                float voglia = Mathf.Lerp(0.25f, 0.6f, bravura) * (spell.Ultimate ? 1.6f : Mathf.Lerp(0.6f, 1.1f, Mathf.InverseLerp(9f, 14f, spell.ricarica)));
+                if (ora < io.a.parataPronta || !Capita(voglia)) return;
+                float resta = Tempo.Mancano(s.castImpatto, ora), riflessi = Tra(0.25f, 0.45f);
+                premiParataA = ora + Tempo.Istanti(resta > riflessi ? Tra(riflessi, resta) : riflessi);
+            }
+            if (premiParataA == 0 || ora < premiParataA) return;
+            // Se l'altro ha appena annullato per finta, il dito è già partito.
+            c.para = true;
+            premiParataA = 0;
+        }
+
+        // Ogni tanto si casta solo per far uscire la parata dell'altro.
+        void Fingi(ref ComandoCombattimento c, Combattente io, uint ora)
+        {
+            if (!io.a.StaCastando(ora)) { annullaA = 0; return; }
+            if (io.a.inizio != mioCast)
+            {
+                mioCast = io.a.inizio;
+                annullaA = Capita(0.1f * bravura) ? ora + Tempo.Istanti(Tra(0.35f, 0.8f)) : 0;
+            }
+            c.annulla = annullaA != 0 && ora >= annullaA;
         }
 
         void Attacca(ref ComandoCombattimento c, Combattente io, Combattente altro, float distanza, bool vede, uint ora)
@@ -168,7 +199,6 @@ namespace Sumi.Regole
                 if (!HaSenso(spell, io, altro, distanza, ora)) continue;
                 if (!Capita(0.5f)) continue;
                 c.spell = posto;
-                c.tenuta = posto;
                 prossimaScelta = ora + Tempo.Istanti(Tra(0.8f, 1.8f) * Mathf.Lerp(1.4f, 0.9f, bravura));
                 return;
             }

@@ -26,16 +26,29 @@ namespace Sumi.Regole
         // Difesa
         public const float FinestraNormale = 0.4f;
         public const float FinestraUltimate = 0.3f;
-        public const float FinestraPerfetta = 0.1f;
+        public const float FinestraPerfetta = 0.05f;  // (p)
+        /// <summary>Contro istantanee, proiettili e colpi base la parata vale solo negli ultimi istanti.</summary>
+        public const float FinestraParata = 0.15f;    // (p)
+        public const float RicaricaParata = 10f;      // (p)
+        public const float SilenzioParata = 1.5f;     // (p)
         public const float DannoParato = 0.3f;
         public const float DannoParatoUltimate = 0.5f;
-        public const float CostoParataBase = 5f;
-        public const float CostoParataSpell = 10f;
-        public const float CostoParataUltimate = 25f;
         public const float RicaricaSchivata = 2f;
         public const float ScopertoDopoPerfetta = 0.5f;
         public const float DistanzaSchivata = 2.2f;   // (p)
         public const float DurataSchivata = 0.18f;    // (p)
+
+        // Lancio
+        public const float PreparazioneIstantanea = 0.15f;   // (p)
+        /// <summary>Annullata di propria volontà, la spell torna pronta dopo questo tempo e la risorsa torna tutta.</summary>
+        public const float RitornoAnnullata = 1f;            // (p)
+        /// <summary>Per tanto, dopo l'inizio, lo stesso tasto non annulla: un doppio clic non deve buttare via la spell.</summary>
+        public const float PrimaDiAnnullare = 0.2f;          // (p)
+        public const float RicaricaInterrotta = 0.5f;
+        public const float RicaricaUltimateInterrotta = 15f;
+        public const float RisorsaUltimateInterrotta = 0.5f;
+        /// <summary>Con un sovraccarico anche una castata parte quasi subito.</summary>
+        public const float CastSovraccarico = 0.4f;          // (p)
 
         // Controlli
         public const float BloccoMassimo = 2f;

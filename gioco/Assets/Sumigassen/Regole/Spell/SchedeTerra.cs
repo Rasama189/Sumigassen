@@ -117,7 +117,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Macigno", descrizione = "Strappa un blocco dal terreno e lo scaglia",
-                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 22, costo = 25, ricarica = 10, conCarica = true,
+                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 22, costo = 25, ricarica = 10, cast = 1.5f,
                 effetto = l => l.Proiettile(22, 0.75f, new Effetti { danno = 80, spinta = 2, reazione = Reazione.Pesante })
             },
             new Spell

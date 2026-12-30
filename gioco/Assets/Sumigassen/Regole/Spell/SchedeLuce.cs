@@ -79,9 +79,9 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Luce salvifica", descrizione = "Restituisce molta vita",
-                genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, conCarica = true, preparazione = 0.3f,
+                genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, cast = 1.5f, preparazione = 0.3f,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.6f && d > 4,
-                effetto = l => l.Cura(35 + 45 * l.Carica)
+                effetto = l => l.Cura(80)
             },
             new Spell
             {
@@ -194,7 +194,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Raggio focalizzato", descrizione = "Diventa più forte a ogni rimbalzo",
-                genere = Genere.Danno, turno = 4, mira = ModoMira.Direzione, portata = 26, ricarica = 13, conCarica = true,
+                genere = Genere.Danno, turno = 4, mira = ModoMira.Direzione, portata = 26, ricarica = 13, cast = 1.5f,
                 effetto = l => l.Proiettile(40, 0.4f, new Effetti { danno = 68, reazione = Reazione.Pesante }, volo: new Volo { rimbalzi = 4, cresce = 0.3f, luce = true })
             },
             new Spell
@@ -232,7 +232,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Fendente dell'alba", descrizione = "Un arco di luce ampio che colpisce tutti gli avversari davanti a te",
-                genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 5, costo = 25, ricarica = 10, conCarica = true, raggioMinaccia = 5,
+                genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 5, costo = 25, ricarica = 10, cast = 1.5f, raggioMinaccia = 5,
                 effetto = l => l.Mischia(5, 150, new Effetti { danno = 80, reazione = Reazione.Pesante })
             },
             new Spell
@@ -262,7 +262,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Martello di mezzogiorno", descrizione = "Un colpo dall'alto che accende due stelle",
-                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 3.4f, costo = 25, ricarica = 11, conCarica = true, raggioMinaccia = 3.4f,
+                genere = Genere.Danno, turno = 2, mira = ModoMira.Bersaglio, portata = 3.4f, costo = 25, ricarica = 11, cast = 1.5f, raggioMinaccia = 3.4f,
                 effetto = l => l.Mischia(3.4f, 110, new Effetti { danno = 80, reazione = Reazione.Pesante }, v => { l.AccendiStella(v.posizione + l.Gira(120) * 2); l.AccendiStella(v.posizione + l.Gira(-120) * 2); })
             },
             new Spell

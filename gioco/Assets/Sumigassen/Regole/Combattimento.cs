@@ -152,12 +152,15 @@ namespace Sumi.Regole
             {
                 c.passo = c.posizione - c.precedente;
                 c.precedente = c.posizione;
-                PagaDebito(c);
-                if (c.a.azione != 0 && c.a.impatto != 0 && ora >= c.a.impatto && c.azioneRisolta != c.a.inizio)
-                {
-                    c.azioneRisolta = c.a.inizio;
-                    Risolvi(c);
-                }
+            }
+            FermaICast();
+            foreach (Combattente c in combattenti)
+            {
+                if (c.a.azione == 0 || ora < c.a.impatto + AttesaDellaRete(c) || c.azioneRisolta == c.a.inizio) continue;
+                c.azioneRisolta = c.a.inizio;
+                giaAspettato = Schede.Trova(c.a.azione)?.Castata == true;
+                Risolvi(c);
+                giaAspettato = false;
             }
 
             for (int i = 0; i < programma.Count; i++)
@@ -192,12 +195,62 @@ namespace Sumi.Regole
             foreach (Combattente c in combattenti) CercaMinaccia(c);
         }
 
-        void PagaDebito(Combattente c)
+        // ---------- cast ----------
+
+        // Vero mentre si risolve una castata: il ritardo di chi si difende è già stato aspettato.
+        bool giaAspettato;
+
+        // Una parata premuta all'ultimo istante arriva dalla rete un attimo dopo: la castata la aspetta.
+        uint AttesaDellaRete(Combattente c)
         {
-            if (c.a.debito <= 0f) return;
-            // Una parata pagata con la vita non elimina da sola.
-            c.s.vita = Mathf.Max(1f, c.s.vita - c.a.debito);
-            c.a.debito = 0f;
+            if (Schede.Trova(c.a.azione)?.Castata != true) return 0;
+            int attesa = 0;
+            foreach (Combattente v in combattenti) if (Nemico(c, v)) attesa = Math.Max(attesa, v.ritardo);
+            return (uint)attesa;
+        }
+
+        /// <summary>La spell è in lancio e si può ancora fermare. Dura un attimo più della barra, per aspettare la rete.</summary>
+        internal bool Fermabile(Combattente c) => c.a.azione > 0 && c.azioneRisolta != c.a.inizio && Schede.Trova(c.a.azione).Castata;
+
+        void FermaICast()
+        {
+            foreach (Combattente v in combattenti)
+            {
+                if ((Difesa)v.a.difesa != Difesa.Interrompe) continue;
+                foreach (Combattente c in combattenti)
+                {
+                    if (!Nemico(v, c) || c.a.inizio != v.a.difesaIstanza || !Fermabile(c)) continue;
+                    bool resiste = Schede.Trova(c.a.azione).sempre;
+                    v.r.parate++;
+                    v.r.interruzioni++;
+                    if (v.s.Ha(Stato.EgidaSolare, Ora)) Cura(v, 45f);
+                    Interrompi(c);
+                    if (!resiste) c.s.stati[Stato.Silenziato] = Max(c.s.stati[Stato.Silenziato], Ora + Tempo.Istanti(Numeri.SilenzioParata));
+                }
+                v.a.difesa = 0;
+            }
+            // Qualunque silenzio ferma il lancio, anche quello di una zona in cui si è entrati.
+            foreach (Combattente c in combattenti)
+                if (Fermabile(c) && c.s.SenzaSpell(Ora) && !Schede.Trova(c.a.azione).sempre) Interrompi(c);
+        }
+
+        /// <summary>
+        /// L'unico modo in cui gli altri fermano un'azione. Una castata non ancora partita perde la risorsa e metà ricarica;
+        /// un'ultimate riprende metà della risorsa e torna in quindici secondi.
+        /// </summary>
+        internal void Interrompi(Combattente c)
+        {
+            if (Fermabile(c))
+            {
+                Spell spell = Schede.Trova(c.a.azione);
+                float ricarica = spell.Ultimate ? Numeri.RicaricaUltimateInterrotta : Azioni.RicaricaDi(spell, c.set, c.doti) * Numeri.RicaricaInterrotta;
+                c.a.ImpostaPronta(c.a.posto, Ora + Tempo.Istanti(ricarica));
+                if (spell.Ultimate) Ricarica(c, c.a.pagato * Numeri.RisorsaUltimateInterrotta);
+                c.s.interrottoIstante = Ora;
+                AzzeraSerie(c);
+            }
+            c.a.azione = 0;
+            c.a.prenotato = false;
         }
 
         // ---------- azioni ----------
@@ -354,7 +407,7 @@ namespace Sumi.Regole
             sospesi.Add(new ColpoInSospeso
             {
                 autore = autore, vittima = vittima, effetti = effetti, azione = azione, istanza = istanza,
-                scade = Ora + (uint)vittima.ritardo, da = da, inMischia = inMischia, poi = poi
+                scade = Ora + (giaAspettato ? 0 : (uint)vittima.ritardo), da = da, inMischia = inMischia, poi = poi
             });
 
         /// <summary>
@@ -403,7 +456,7 @@ namespace Sumi.Regole
                 if (difesa == Difesa.Perfetta && !autore.s.Inarrestabile(Ora))
                 {
                     autore.s.scopertoFino = Ora + Tempo.Istanti(Numeri.ScopertoDopoPerfetta);
-                    autore.a.azione = 0;
+                    Interrompi(autore);
                 }
                 return;
             }
@@ -460,7 +513,7 @@ namespace Sumi.Regole
             if (e.schegge > 0) v.s.schegge = Mathf.Min(Numeri.ScheggeMassime, v.s.schegge + e.schegge);
             if (e.rubaVita > 0f) Cura(autore, danno * e.rubaVita);
             if (e.rubaRisorsa > 0f) RubaRisorsa(autore, v, e.rubaRisorsa);
-            if (e.interrompe && !v.s.Inarrestabile(Ora)) { v.a.azione = 0; v.a.prenotato = false; }
+            if (e.interrompe && !v.s.Inarrestabile(Ora)) Interrompi(v);
             if (e.stato != Stato.Nessuno) v.s.stati[e.stato] = Max(v.s.stati[e.stato], Ora + Tempo.Istanti(e.statoPer));
             if (Ora < autore.s.cuoreGelidoFino) ColpoGelido(autore, v);
             if (autore.s.Ha(Stato.CorpoDiFulmine, Ora)) Fulmina(autore, v);

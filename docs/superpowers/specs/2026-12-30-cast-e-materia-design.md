@@ -1,6 +1,6 @@
 # Cast, parata e materia: progetto
 
-Data: 30 dicembre 2026. Stato: **da approvare**. Niente di quanto segue è ancora nel gioco.
+Data: 30 dicembre 2026. Stato: **approvato da Leo**. Fatti il prototipo della lava e il passaggio 2 (cast, parata, silenzio, tasti).
 
 Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre vengono da ciò che Leo ha chiesto o scelto.
 

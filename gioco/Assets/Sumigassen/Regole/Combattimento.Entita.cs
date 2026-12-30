@@ -405,7 +405,7 @@ namespace Sumi.Regole
                     if (x.vittima == v && x.arriva()) Proponi(x.istanza, x.impatto + (uint)v.ritardo, x.azione, x.da());
 
                 foreach (Combattente autore in combattenti)
-                    if (Nemico(v, autore) && autore.a.azione != 0 && autore.a.impatto > Ora && Minaccia(autore, v))
+                    if (Nemico(v, autore) && autore.a.azione != 0 && autore.a.impatto + (uint)v.ritardo > Ora && autore.azioneRisolta != autore.a.inizio && InTempo(autore) && Minaccia(autore, v))
                         Proponi(autore.a.inizio, autore.a.impatto + (uint)v.ritardo, autore.a.azione, autore.posizione);
 
                 foreach (Entita e in Tutte)
@@ -413,6 +413,7 @@ namespace Sumi.Regole
                         Proponi(e.istanza, Ora + Tempo.Istanti(secondi) + (uint)v.ritardo, e.dati.spell, e.posizione);
             }
 
+            AnnunciaCast(v);
             v.s.minacciaIstanza = istanza;
             if (istanza == 0) return;
             Spell spell = Schede.Trova(azione);
@@ -423,6 +424,24 @@ namespace Sumi.Regole
             Vector3 verso = v.posizione - da;
             verso.y = 0f;
             v.s.minacciaDa = verso.sqrMagnitude > 0.01f ? verso.normalized : Vector3.forward;
+        }
+
+        // Una castata si schiva solo alla fine: prima c'è tutta la barra per fermarla.
+        bool InTempo(Combattente autore) => autore.a.azione <= 0 || !Schede.Trova(autore.a.azione).Castata || autore.a.impatto <= Ora + Tempo.Istanti(Numeri.FinestraNormale);
+
+        // Dice a chi si difende quale cast può fermare. Nel fumo, al buio o dietro una colonna non si vede e non si ferma.
+        void AnnunciaCast(Combattente v)
+        {
+            v.s.castIstanza = 0;
+            if (!v.Vivo) return;
+            foreach (Combattente autore in combattenti)
+            {
+                if (!Nemico(v, autore) || !Fermabile(autore) || !Vede(v, autore) || !mondo.Libero(v.Petto, autore.Petto)) continue;
+                v.s.castIstanza = autore.a.inizio;
+                v.s.castImpatto = autore.a.impatto + (uint)v.ritardo;
+                v.s.castSpell = autore.a.azione;
+                return;
+            }
         }
 
         bool HaFinestra(int azione, uint istanza)

@@ -6,7 +6,6 @@ using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
 namespace Sumi.Interfaccia
@@ -20,7 +19,8 @@ namespace Sumi.Interfaccia
     [RequireComponent(typeof(UIDocument))]
     public class SchermataScelta : MonoBehaviour
     {
-        static readonly string[] Tasti = { "1", "2", "3", "4", "Q", "E", "R" };
+        int tastiLetti;
+        static string TastoDi(int posto) => Tasti.Nome(Tasti.Spell[posto - 1]);
 
         [SerializeField] StyleSheet stileComune;
         [SerializeField] StyleSheet stile;
@@ -196,7 +196,7 @@ namespace Sumi.Interfaccia
             {
                 int posto = i + 1;
                 bool grande = posto == SetSpell.Posti;
-                Slot s = Dentro(piede, new Slot(Tasti[i], grande ? "grande" : "normale", grande) { pickingMode = PickingMode.Position }, "scelta-slot");
+                Slot s = Dentro(piede, new Slot(TastoDi(posto), grande ? "grande" : "normale", grande) { pickingMode = PickingMode.Position }, "scelta-slot");
                 s.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1) Cambia(scelta.Togli(scelta.set[posto])); else ToccaPosto(posto); });
                 s.RegisterCallback<PointerEnterEvent>(_ => sottoMouse = Schede.Trova(scelta.set[posto]));
                 s.RegisterCallback<PointerLeaveEvent>(_ => sottoMouse = null);
@@ -297,11 +297,9 @@ namespace Sumi.Interfaccia
         // Con il mouse su una spell, il suo nuovo tasto si sceglie premendolo.
         void Tastiera()
         {
-            Keyboard k = Keyboard.current;
-            if (k == null || sottoMouse == null || sottoMouse.Ultimate) return;
-            KeyControl[] tasti = { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.qKey, k.eKey };
-            for (int i = 0; i < tasti.Length; i++)
-                if (tasti[i].wasPressedThisFrame)
+            if (sottoMouse == null || sottoMouse.Ultimate) return;
+            for (int i = 0; i < Scelta.Normali; i++)
+                if (Tasti.Azione(Tasti.Spell[i]).WasPressedThisFrame())
                 {
                     Scelta nuova = scelta.Metti(sottoMouse.id, i + 1);
                     if (SiPuo(sottoMouse) && nuova.QuanteNormali <= Concesse) Cambia(nuova);
@@ -330,6 +328,7 @@ namespace Sumi.Interfaccia
             if (!aperta) return;
 
             aspetta = Torneo == null && confermato && incontro.Fase == Fase.Scelta;
+            if (tastiLetti != Tasti.Versione) { tastiLetti = Tasti.Versione; Aggiorna(); }
             if (!aspetta && !Menu.Aperto) Tastiera();
             scelteASinistra.SetEnabled(!aspetta);
             griglia.SetEnabled(!aspetta);
@@ -360,7 +359,7 @@ namespace Sumi.Interfaccia
             foreach (CartaSpell c in carte)
             {
                 int posto = scelta.PostoDi(c.spell.id);
-                c.Imposta(posto == 0 ? "" : Tasti[posto - 1]);
+                c.Imposta(posto == 0 ? "" : TastoDi(posto));
                 c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : Tabellone.DalTurno(c.spell.turno));
             }
             foreach (var (chi, b) in personaggi)
@@ -372,6 +371,7 @@ namespace Sumi.Interfaccia
             for (int i = 0; i < posti.Length; i++)
             {
                 Spell s = Schede.Trova(scelta.set[i + 1]);
+                posti[i].ImpostaTasto(TastoDi(i + 1));
                 posti[i].Imposta(s != null ? Icone.Di(s) : Icone.Vuoto, s != null ? colore : Tavolozza.Grigio, 0f, 0f, "", false, postoAttivo == i + 1);
             }
         }
@@ -427,18 +427,18 @@ namespace Sumi.Interfaccia
             Spell s = sottoMouse;
             if (postoAttivo != 0 && s == null)
             {
-                Scrivi(titoloDettagli, "Tasto " + Tasti[postoAttivo - 1]);
+                Scrivi(titoloDettagli, "Tasto " + TastoDi(postoAttivo));
                 Scrivi(testoDettagli, "Clicca la spell da metterci, oppure un altro tasto per scambiarli.");
                 return;
             }
             if (s == null)
             {
                 Scrivi(titoloDettagli, "Come si sceglie");
-                Scrivi(testoDettagli, "Clicca una spell per prenderla o rimetterla giù. Con il mouse su una spell, premi 1-4, Q o E per decidere il suo tasto.");
+                Scrivi(testoDettagli, "Clicca una spell per prenderla o rimetterla giù. Con il mouse su una spell, premi il tasto con cui la vuoi lanciare.");
                 return;
             }
             Scrivi(titoloDettagli, s.nome);
-            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\n{Costo(s)} e si ricarica in {Azioni.RicaricaDi(s, scelta.set, default):0} secondi.");
+            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.Castata ? $" Si casta in {s.cast:0.#} s: nel frattempo l'avversario può fermarla." : " Istantanea.")}\n{Costo(s)} e si ricarica in {Azioni.RicaricaDi(s, scelta.set, default):0} secondi.");
         }
 
         static string Costo(Spell s) => Schede.RisorsaDi(s.sottoclasse) == Risorsa.Potere

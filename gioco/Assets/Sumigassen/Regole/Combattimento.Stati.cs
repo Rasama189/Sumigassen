@@ -51,8 +51,7 @@ namespace Sumi.Regole
                     v.s.spintaFino = Ora + Tempo.Istanti(durata * 0.35f);
                     break;
             }
-            v.a.azione = 0;
-            v.a.prenotato = false;
+            Interrompi(v);
         }
 
         internal void Rallenta(Combattente v, float quanto, float durata, bool somma)

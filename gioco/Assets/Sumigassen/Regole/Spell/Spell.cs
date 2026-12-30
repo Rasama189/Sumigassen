@@ -13,11 +13,6 @@ namespace Sumi.Regole
     /// </summary>
     public sealed class Spell
     {
-        /// <summary>Secondi per cui si può trattenere una spell con carica.</summary>
-        public const float CaricaMassima = 1f;
-        /// <summary>Danno di una spell con carica lanciata subito, rispetto al massimo.</summary>
-        public const float DannoSenzaCarica = 0.6f;
-
         public int id;
         public string nome;
         public string descrizione;
@@ -30,10 +25,14 @@ namespace Sumi.Regole
         public float portata;
         public float costo;
         public float ricarica;
-        /// <summary>Dall'avviso al colpo. Mai sotto 0,4 secondi per ciò che si può parare.</summary>
+        /// <summary>
+        /// Secondi di lancio. Zero: è istantanea. Altrimenti compare la barra di lancio, e per tutto quel tempo
+        /// l'avversario può fermarla con una parata o con un silenzio.
+        /// </summary>
+        public float cast;
+        /// <summary>Il gesto prima dell'effetto, per le istantanee. Le castate usano il tempo di cast.</summary>
         public float preparazione = 0.45f;
         public float recupero = 0.2f;
-        public bool conCarica;
         /// <summary>Secondi in cui la spell resta attiva mentre la si orienta. Essere fermati la interrompe.</summary>
         public float canale;
         /// <summary>Gradi al secondo con cui si può girare una spell attiva.</summary>
@@ -53,6 +52,10 @@ namespace Sumi.Regole
         /// <summary>Colpisce solo chi sta vicino al ghiaccio.</summary>
         public bool minacciaSulGhiaccio;
         public Action<Lancio> effetto;
+
+        public bool Castata => cast > 0f;
+        /// <summary>Dal tasto all'effetto, in secondi.</summary>
+        public float Preparazione => Castata ? cast : Math.Min(preparazione, Numeri.PreparazioneIstantanea);
 
         /// <summary>Lanciata per colpire: conta nella precisione.</summary>
         public bool Offensiva => genere is Genere.Danno or Genere.Controllo or Genere.Ultimate;

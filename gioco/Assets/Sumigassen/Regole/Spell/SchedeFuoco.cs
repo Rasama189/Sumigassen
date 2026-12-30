@@ -36,7 +36,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Lancia incandescente", descrizione = "Perfora scudi e ripari. Cambiando forma si apre a ventaglio",
-                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 26, costo = 25, ricarica = 10, conCarica = true, cambiaForma = true,
+                genere = Genere.Danno, mira = ModoMira.Direzione, portata = 26, costo = 25, ricarica = 10, cast = 1.5f, cambiaForma = true,
                 effetto = l => l.Forme(
                     () => l.Proiettile(30, 0.4f, new Effetti { danno = 80, ignoraScudi = true, reazione = Reazione.Pesante }, volo: new Volo { perfora = true, attraversaMuri = true }),
                     () => l.Proiettile(28, 0.35f, new Effetti { danno = 34, ignoraScudi = true }, 5, 0f, 20, new Volo { perfora = true, attraversaMuri = true, istanzaPropria = true }))

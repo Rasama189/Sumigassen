@@ -84,6 +84,13 @@ namespace Sumi.Regole
         public int minacciaSpell;
         public Vector3 minacciaDa;
 
+        // Il cast avversario che si può fermare con una parata: chi non si vede non compare.
+        public uint castIstanza;
+        public uint castImpatto;
+        public int castSpell;
+        /// <summary>L'istante in cui l'ultimo proprio cast è stato fermato da altri.</summary>
+        public uint interrottoIstante;
+
         // L'ultimo colpo ricevuto, per reazioni, numeri e suoni.
         public uint colpitoIstante;
         public float colpitoDanno;
@@ -100,7 +107,12 @@ namespace Sumi.Regole
         public readonly bool Rallentato(uint ora) => ora < rallentatoFino || ora < congelatoFino;
     }
 
-    public enum Difesa { Nessuna, Persa, Schivata, Parata, Perfetta }
+    public enum Difesa
+    {
+        Nessuna, Persa, Schivata, Parata, Perfetta,
+        /// <summary>Una parata contro un cast: lo ferma invece di attutirlo.</summary>
+        Interrompe
+    }
 
     /// <summary>Ciò che un combattente sta facendo. Il suo client lo prevede, il server lo conferma.</summary>
     [Serializable]
@@ -112,10 +124,13 @@ namespace Sumi.Regole
         public int azione;
         /// <summary>Quando è cominciata. Serve anche a riconoscere il colpo che ne nasce.</summary>
         public uint inizio;
-        /// <summary>Quando colpisce. Zero finché una spell con carica è trattenuta.</summary>
+        /// <summary>Quando colpisce.</summary>
         public uint impatto;
         public uint fine;
-        public float carica;
+        /// <summary>Quanta risorsa è costata: annullando torna indietro.</summary>
+        public float pagato;
+        /// <summary>È partita con un sovraccarico, che annullando torna indietro.</summary>
+        public bool conSovraccarico;
         public Vector3 mira;
         public float angolo;
         public int posto;
@@ -138,8 +153,10 @@ namespace Sumi.Regole
         public uint schivataPronta;
         public uint schivataFino;
         public Vector3 schivataVerso;
-        /// <summary>Vita da pagare per una parata fatta senza risorsa. La toglie il server.</summary>
-        public float debito;
+        public uint parataPronta;
+
+        /// <summary>Vero mentre la barra di lancio si riempie.</summary>
+        public readonly bool StaCastando(uint ora) => azione > 0 && ora < impatto && Schede.Trova(azione)?.Castata == true;
 
         public uint Pronta(int posto) => posto switch
         {
@@ -194,10 +211,10 @@ namespace Sumi.Regole
     public struct ComandoCombattimento
     {
         public bool attacca, para, schiva;
+        /// <summary>Rinuncia alla spell che sta castando.</summary>
+        public bool annulla;
         /// <summary>Posto della spell premuta, da 1 a 7. Zero se nessuna.</summary>
         public int spell;
-        /// <summary>Posto della spell tenuta premuta, per quelle con carica.</summary>
-        public int tenuta;
         public Vector3 mira;
         public float angolo;
         public Vector3 direzione;

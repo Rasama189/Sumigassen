@@ -81,3 +81,10 @@
 .menu .talento-nome { font-size: 21px; -unity-font-style: bold; white-space: normal; }
 .menu .talento-effetto { font-size: 17px; white-space: normal; margin-top: 4px; }
 .menu .guarda-testo { background-color: #FBFAF5; padding: 6px 18px; border-radius: 6px; font-size: 19px; position: absolute; left: 60px; bottom: 40px; white-space: pre; }
+
+.tasti-finestra { width: 1240px; }
+.tasti-finestra .opzioni-colonna { width: 362px; }
+.tasti-finestra .opzione { height: 44px; }
+.menu .tasto-nome { min-width: 96px; background-color: #15161C; color: white; -unity-font-style: bold; font-size: 18px; border-radius: 6px; padding: 3px 10px; -unity-text-align: middle-center; }
+.opzione.in-ascolto { background-color: #FFD9E8; }
+.menu .in-ascolto .tasto-nome { background-color: #FF2B8A; }

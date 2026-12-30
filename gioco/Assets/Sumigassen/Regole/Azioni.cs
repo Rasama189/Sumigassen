@@ -32,11 +32,11 @@ namespace Sumi.Regole
                 return;
             }
 
-            Difendi(ref a, s, c, ora, risorsa);
+            Difendi(ref a, s, c, ora);
 
-            if (a.azione > 0 && a.impatto == 0) Trattieni(ref a, c, ora);
-            if (a.azione > 0 && a.impatto != 0 && ora >= a.impatto) Orienta(ref a, c);
-            if (a.azione != 0 && a.impatto != 0 && ora >= a.fine) a.azione = 0;
+            if (a.StaCastando(ora)) Casta(ref a, ref c, ora);
+            else if (a.azione > 0 && ora >= a.impatto) Orienta(ref a, c);
+            if (a.azione != 0 && ora >= a.fine) a.azione = 0;
 
             if (c.attacca && a.azione != 0) a.prenotato = true;
             if (a.azione != 0) return;
@@ -92,21 +92,19 @@ namespace Sumi.Regole
 
             Comincia(ref a, c, spell.id, ora);
             a.posto = c.spell;
-            a.risorsa -= CostoOra(spell, a);
+            a.pagato = CostoOra(spell, a);
+            a.risorsa -= a.pagato;
             a.ImpostaPronta(c.spell, ora + Tempo.Istanti(RicaricaDi(spell, set, doti)));
             a.catenaFino = 0;
             a.passo = 0;
             a.prenotato = false;
 
-            float preparazione = spell.preparazione;
-            bool trattiene = spell.conCarica;
-            if (a.sovraccarichi > 0 && !spell.Ultimate)
+            float preparazione = spell.Preparazione;
+            a.conSovraccarico = a.sovraccarichi > 0 && !spell.Ultimate;
+            if (a.conSovraccarico)
             {
-                // Senza carica e con l'avviso più corto permesso.
                 a.sovraccarichi--;
-                trattiene = false;
-                a.carica = 1f;
-                preparazione = Mathf.Min(preparazione, Numeri.FinestraNormale);
+                preparazione = Mathf.Min(preparazione, Numeri.CastSovraccarico);
             }
             a.forma = 0;
             if (spell.cambiaForma)
@@ -115,8 +113,9 @@ namespace Sumi.Regole
                 else if (a.mutata) a.forma = 1;
                 a.mutata = false;
             }
-            a.impatto = trattiene ? 0 : ora + Tempo.Istanti(preparazione);
-            a.fine = a.impatto + Tempo.Istanti(spell.recupero + spell.canale);
+            a.impatto = ora + Tempo.Istanti(preparazione);
+            // Il server fa partire una castata dopo aver aspettato la rete: il recupero deve coprire quell'attesa.
+            a.fine = a.impatto + Tempo.Istanti(Mathf.Max(spell.recupero, spell.Castata ? 0.2f : 0f) + spell.canale);
             return true;
         }
 
@@ -126,19 +125,24 @@ namespace Sumi.Regole
             a.inizio = ora;
             a.mira = c.mira;
             a.angolo = c.angolo;
-            a.carica = 0f;
         }
 
-        // Una spell con carica parte quando si lascia il tasto o quando è al massimo. L'avviso resta comunque intero.
-        static void Trattieni(ref StatoAzione a, ComandoCombattimento c, uint ora)
+        // Mentre si casta si continua a puntare, e si può rinunciare per far sprecare la parata all'altro.
+        static void Casta(ref StatoAzione a, ref ComandoCombattimento c, uint ora)
         {
-            Spell spell = Schede.Trova(a.azione);
-            a.mira = c.mira;
-            a.angolo = c.angolo;
-            a.carica = Mathf.Clamp01((ora - a.inizio) / (float)Tempo.Istanti(Spell.CaricaMassima));
-            if (c.tenuta == a.posto && a.carica < 1f) return;
-            a.impatto = ora + Tempo.Istanti(spell.preparazione);
-            a.fine = a.impatto + Tempo.Istanti(spell.recupero + spell.canale);
+            bool stessoTasto = c.spell == a.posto && ora >= a.inizio + Tempo.Istanti(Numeri.PrimaDiAnnullare);
+            if (!c.annulla && !stessoTasto)
+            {
+                a.mira = c.mira;
+                a.angolo = c.angolo;
+                return;
+            }
+            c.spell = 0;
+            a.azione = 0;
+            a.risorsa = Mathf.Min(Numeri.RisorsaMassima, a.risorsa + a.pagato);
+            a.ImpostaPronta(a.posto, ora + Tempo.Istanti(Numeri.RitornoAnnullata));
+            if (a.conSovraccarico) a.sovraccarichi++;
+            if (a.forma == 1) a.mutata = true;
         }
 
         // Una spell che resta attiva si può girare, ma lentamente: chi la subisce può uscirne.
@@ -150,10 +154,10 @@ namespace Sumi.Regole
             a.mira = c.mira;
         }
 
-        static void Difendi(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento c, uint ora, Risorsa risorsa)
+        static void Difendi(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento c, uint ora)
         {
-            if (!c.para && !c.schiva) return;
-            if (s.minacciaIstanza == 0 || a.difesaIstanza == s.minacciaIstanza || ora > s.minacciaImpatto) return;
+            if (c.para && ora >= a.parataPronta) { Para(ref a, s, ora); return; }
+            if (!c.schiva || s.minacciaIstanza == 0 || a.difesaIstanza == s.minacciaIstanza || ora > s.minacciaImpatto) return;
 
             if (ora < s.minacciaApertura)
             {
@@ -161,40 +165,35 @@ namespace Sumi.Regole
                 a.difesa = (int)Difesa.Persa;
                 return;
             }
+            if (ora < a.schivataPronta) return;
+            a.difesa = (int)Difesa.Schivata;
+            a.difesaIstanza = s.minacciaIstanza;
+            a.schivataPronta = ora + Tempo.Istanti(Numeri.RicaricaSchivata);
+            a.schivataFino = ora + Tempo.Istanti(Numeri.DurataSchivata);
+            // Senza una direzione ci si sposta di lato rispetto al colpo, non incontro né indietro verso il bordo.
+            Vector3 lato = Vector3.Cross(Vector3.up, s.minacciaDa);
+            a.schivataVerso = c.direzione.sqrMagnitude > 0.01f ? c.direzione.normalized : lato.normalized;
+        }
 
-            if (c.schiva && ora >= a.schivataPronta)
+        // Premuta a vuoto è sprecata: la ricarica parte comunque.
+        static void Para(ref StatoAzione a, in StatoCombattente s, uint ora)
+        {
+            a.parataPronta = ora + Tempo.Istanti(Numeri.RicaricaParata);
+            if (s.castIstanza != 0 && ora <= s.castImpatto)
             {
-                a.difesa = (int)Difesa.Schivata;
-                a.schivataPronta = ora + Tempo.Istanti(Numeri.RicaricaSchivata);
-                a.schivataFino = ora + Tempo.Istanti(Numeri.DurataSchivata);
-                // Senza una direzione ci si sposta di lato rispetto al colpo, non incontro né indietro verso il bordo.
-                Vector3 lato = Vector3.Cross(Vector3.up, s.minacciaDa);
-                a.schivataVerso = c.direzione.sqrMagnitude > 0.01f ? c.direzione.normalized : lato.normalized;
+                a.difesa = (int)Difesa.Interrompe;
+                a.difesaIstanza = s.castIstanza;
+                return;
             }
-            else if (c.para)
-            {
-                bool perfetta = s.minacciaImpatto - ora <= Tempo.Istanti(Numeri.FinestraPerfetta);
-                a.difesa = (int)(perfetta ? Difesa.Perfetta : Difesa.Parata);
-                if (!perfetta) Paga(ref a, CostoParata(s.minacciaSpell), risorsa);
-            }
-            else return;
-
+            if (s.minacciaIstanza == 0 || a.difesaIstanza == s.minacciaIstanza || ora > s.minacciaImpatto) return;
+            uint resta = s.minacciaImpatto - ora;
+            if (resta > Tempo.Istanti(Numeri.FinestraParata)) return;
+            a.difesa = (int)(resta <= Tempo.Istanti(Numeri.FinestraPerfetta) ? Difesa.Perfetta : Difesa.Parata);
             a.difesaIstanza = s.minacciaIstanza;
         }
 
-        public static float CostoParata(int spell)
-        {
-            if (spell == AttaccoBase) return Numeri.CostoParataBase;
-            return Schede.Trova(spell)?.Ultimate == true ? Numeri.CostoParataUltimate : Numeri.CostoParataSpell;
-        }
-
-        // Chi usa la barra di potere non può spenderla per parare: paga sempre in vita.
-        static void Paga(ref StatoAzione a, float costo, Risorsa risorsa)
-        {
-            float disponibile = risorsa == Risorsa.Potere ? 0f : Mathf.Min(costo, a.risorsa);
-            a.risorsa -= disponibile;
-            a.debito += costo - disponibile;
-        }
+        /// <summary>Vero per un attimo dopo aver premuto parata: serve a mostrare il gesto.</summary>
+        public static bool StaParando(in StatoAzione a, uint ora) => a.parataPronta > ora && a.parataPronta - ora > Tempo.Istanti(Numeri.RicaricaParata - 0.35f);
 
         /// <summary>Come azioni ed effetti cambiano il movimento in questo istante.</summary>
         public static void Vincola(ref RichiestaMovimento r, in StatoAzione a, in StatoCombattente s, uint ora) => Vincola(ref r, a, s, ora, default);
@@ -238,7 +237,12 @@ namespace Sumi.Regole
             r.salta = r.siAggrappa = false;
             bool affonda = a.azione == AttaccoBase && ora < a.impatto && r.avvicina;
             if (affonda) r.direzione = trascinato || fermo || ora < s.radicatoFino ? r.direzione : Quaternion.Euler(0f, a.angolo, 0f) * Vector3.forward;
-            else r.rallentamento = Mathf.Max(r.rallentamento, 0.6f);
+            else
+            {
+                // Chi casta da vicino deve poter restare addosso all'avversario, altrimenti basterebbe camminare via.
+                Spell spell = a.StaCastando(ora) ? Schede.Trova(a.azione) : null;
+                r.rallentamento = Mathf.Max(r.rallentamento, spell == null ? 0.6f : spell.portata is > 0f and < 4f ? 0.2f : 0.5f);
+            }
         }
     }
 }

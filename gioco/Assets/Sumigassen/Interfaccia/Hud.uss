@@ -49,8 +49,18 @@
 .annuncio { position: absolute; left: 0; right: 0; top: 380px; -unity-text-align: middle-center; font-size: 140px; -unity-font-style: bold; color: #D3222F; text-shadow: 0 0 10px #FBFAF5; -unity-text-outline-width: 1.5px; -unity-text-outline-color: #FBFAF5; }
 .numero { position: absolute; font-size: 36px; -unity-font-style: bold; text-shadow: 0 0 5px #FBFAF5; -unity-text-outline-width: 0.5px; -unity-text-outline-color: #FBFAF5; margin: 0; padding: 0; }
 .mirino { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; border-width: 2px; border-color: #15161C; background-color: #FBFAF5; }
-.aiuto { position: absolute; left: 60px; bottom: 40px; font-size: 17px; white-space: normal; padding: 14px 20px; }
+.aiuto { position: absolute; left: 60px; bottom: 190px; font-size: 17px; white-space: normal; padding: 14px 20px; }
 .aiuto Label { margin: 0; padding: 1px 0; }
 .barra-testo.scuro { color: #15161C; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .rete { position: absolute; left: 25%; right: 25%; top: 250px; -unity-text-align: middle-center; font-size: 24px; -unity-font-style: bold; color: #D3222F; background-color: #FBFAF5; padding: 6px 14px; border-radius: 6px; margin: 0; }
 .velo-avviso { position: absolute; left: 0; right: 0; bottom: 300px; -unity-text-align: middle-center; font-size: 30px; -unity-font-style: bold; color: white; text-shadow: 0 0 8px #15161C; -unity-text-outline-width: 0.6px; -unity-text-outline-color: #15161C; margin: 0; }
+
+.lancio { flex-direction: row; align-items: center; justify-content: space-between; }
+.lancio.mio { width: 420px; height: 34px; margin-bottom: 8px; }
+.lancio.avversario { width: 560px; height: 40px; margin-top: 8px; }
+.lancio.sopra { position: absolute; width: 150px; height: 20px; }
+.lancio-nome { color: white; -unity-font-style: bold; font-size: 20px; margin: 0 0 0 42px; padding: 0; text-shadow: 0 0 3px #15161C; }
+.lancio-tempo { color: white; -unity-font-style: bold; font-size: 19px; margin: 0 12px 0 0; padding: 0; text-shadow: 0 0 3px #15161C; }
+.avversario .lancio-nome { font-size: 24px; margin-left: 50px; }
+.sopra .lancio-nome { font-size: 14px; margin-left: 24px; }
+.sopra .lancio-tempo { font-size: 14px; margin-right: 6px; }

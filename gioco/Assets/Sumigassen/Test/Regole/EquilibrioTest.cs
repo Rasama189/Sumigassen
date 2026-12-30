@@ -8,7 +8,7 @@ namespace Sumi.Regole.Test
     /// <summary>Duelli completi tra bot, con il movimento vero su un'arena piatta di 30 metri per 30.</summary>
     public class EquilibrioTest
     {
-        public struct Esito { public int vincitore; public float durata; public bool caduta; }
+        public struct Esito { public int vincitore; public float durata; public bool caduta; public int castate, istantanee, fermate; }
 
         public static Esito Gioca(Sottoclasse sa, SetSpell seta, Sottoclasse sb, SetSpell setb, int seme, float bravura = 0.6f, Doti dotiA = default, Doti dotiB = default)
         {
@@ -21,6 +21,9 @@ namespace Sumi.Regole.Test
             foreach (var x in c) arena.Aggiungi(x);
 
             uint inizio = 1000, ora = inizio;
+            var visto = new uint[2];
+            var fermato = new uint[2];
+            int castate = 0, istantanee = 0, fermate = 0;
             while (Tempo.Secondi(ora - inizio) < Numeri.DurataMatch)
             {
                 ora++;
@@ -41,6 +44,11 @@ namespace Sumi.Regole.Test
                 Vector3 d = c[1].posizione - c[0].posizione;
                 if (d.magnitude < 0.8f && d.sqrMagnitude > 0.0001f) { Vector3 fuori = d.normalized * (0.8f - d.magnitude) / 2f; c[0].posizione -= fuori; c[1].posizione += fuori; }
                 arena.Avanza(ora);
+                for (int i = 0; i < 2; i++)
+                {
+                    if (c[i].a.azione > 0 && c[i].a.inizio != visto[i]) { visto[i] = c[i].a.inizio; if (Schede.Trova(c[i].a.azione).Castata) castate++; else istantanee++; }
+                    if (c[i].s.interrottoIstante != fermato[i]) { fermato[i] = c[i].s.interrottoIstante; fermate++; }
+                }
                 foreach (Combattente x in c)
                 {
                     if (x.teletrasporto is not { } dove) continue;
@@ -50,11 +58,11 @@ namespace Sumi.Regole.Test
 
                 for (int i = 0; i < 2; i++)
                 {
-                    if (c[i].posizione.y < -4f) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio), caduta = true };
-                    if (!c[i].Vivo) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio) };
+                    if (c[i].posizione.y < -4f) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio), caduta = true, castate = castate, istantanee = istantanee, fermate = fermate };
+                    if (!c[i].Vivo) return new Esito { vincitore = 2 - i, durata = Tempo.Secondi(ora - inizio), castate = castate, istantanee = istantanee, fermate = fermate };
                 }
             }
-            return new Esito { vincitore = c[0].s.vita / c[0].VitaMassima > c[1].s.vita / c[1].VitaMassima ? 1 : 2, durata = Numeri.DurataMatch };
+            return new Esito { vincitore = c[0].s.vita / c[0].VitaMassima > c[1].s.vita / c[1].VitaMassima ? 1 : 2, durata = Numeri.DurataMatch, castate = castate, istantanee = istantanee, fermate = fermate };
         }
 
         public static string Riassumi(string nome, List<Esito> e)

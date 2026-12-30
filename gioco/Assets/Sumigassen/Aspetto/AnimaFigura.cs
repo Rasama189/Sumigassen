@@ -151,7 +151,7 @@ namespace Sumi.Aspetto
             if (ora < a.schivataFino + 6)
                 return (Posa.Scivolata(Vector3.Dot(a.schivataVerso, transform.right) >= 0f ? 1f : -1f), 34f);
 
-            if (a.difesa is (int)Difesa.Parata or (int)Difesa.Perfetta && a.difesaIstanza != 0 && a.difesaIstanza == s.minacciaIstanza) return (Posa.Parata, 34f);
+            if (Azioni.StaParando(a, ora)) return (Posa.Parata, 34f);
 
             if (a.azione != 0) return InAzione(a, ora, stile.mosse);
 

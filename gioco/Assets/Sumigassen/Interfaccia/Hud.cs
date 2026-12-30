@@ -18,9 +18,6 @@ namespace Sumi.Interfaccia
     [RequireComponent(typeof(UIDocument))]
     public class Hud : MonoBehaviour
     {
-        static readonly string[] Tasti = { "1", "2", "3", "4", "Q", "E", "R" };
-        static readonly string[] Azioni7 = { "Spell1", "Spell2", "Spell3", "Spell4", "Spell5", "Spell6", "Ultimate" };
-
         [SerializeField] StyleSheet stile;
         [SerializeField] AggancioGiocatore aggancio;
 
@@ -29,7 +26,9 @@ namespace Sumi.Interfaccia
         Barra vita, risorsa, vitaNemico, risorsaNemico;
         VisualElement tacche;
         readonly Slot[] spell = new Slot[SetSpell.Posti];
-        Slot schivata, scatto, salto;
+        Slot parata, schivata, scatto, salto;
+        BarraLancio lancioMio, lancioNemico, lancioSopra;
+        int tastiLetti;
         SegnaleDifesa segnale;
         Veli veli;
         Mappa mappa;
@@ -37,7 +36,7 @@ namespace Sumi.Interfaccia
 
         bool aiutoAperto = true;
         float gridoFino;
-        readonly Dictionary<PersonaggioInRete, uint> ultimiColpi = new();
+        readonly Dictionary<PersonaggioInRete, uint> ultimiColpi = new(), ultimeInterruzioni = new();
         readonly List<(Label testo, Vector3 dove, float nato)> volanti = new();
 
         void OnEnable()
@@ -51,6 +50,7 @@ namespace Sumi.Interfaccia
             veli = Dentro(hud, new Veli(), "hud");
             numeri = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "hud");
             mirino = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "mirino");
+            lancioSopra = Dentro(hud, new BarraLancio("sopra"), "lancio");
             CostruisciAlto(hud);
             CostruisciBasso(hud);
 
@@ -61,6 +61,7 @@ namespace Sumi.Interfaccia
             annuncio = Dentro(hud, new Label(), "annuncio");
             rete = Dentro(hud, new Label(), "rete");
             CostruisciAiuto(hud);
+            tastiLetti = 0;
         }
 
         static T Dentro<T>(VisualElement padre, T figlio, string classe) where T : VisualElement
@@ -86,32 +87,53 @@ namespace Sumi.Interfaccia
             tacche = Dentro(rigaStagger, new VisualElement(), "riga");
             tacche.style.flexGrow = 1;
             for (int i = 0; i < Numeri.StaggerPieno; i++) Dentro(tacche, new VisualElement(), "stagger");
+            lancioNemico = Dentro(alto, new BarraLancio("avversario"), "lancio");
         }
 
         void CostruisciBasso(VisualElement hud)
         {
             basso = Dentro(hud, new VisualElement { pickingMode = PickingMode.Ignore }, "basso");
+            lancioMio = Dentro(basso, new BarraLancio("mio"), "lancio");
             effettiMiei = Dentro(basso, new VisualElement(), "effetti");
             var mie = Dentro(basso, new Foglietto(11), "mie");
             vita = Dentro(mie, new Barra("vita"), "vita");
             risorsa = Dentro(mie, new Barra("risorsa"), "risorsa");
             var posti = Dentro(basso, new VisualElement(), "posti");
-            schivata = Dentro(posti, new Slot("Ctrl", "piccolo", true), "piccolo");
-            scatto = Dentro(posti, new Slot("Maiusc", "piccolo", true), "piccolo");
-            salto = Dentro(posti, new Slot("Spazio", "piccolo", true), "piccolo");
+            parata = Dentro(posti, new Slot("", "piccolo", true), "piccolo");
+            schivata = Dentro(posti, new Slot("", "piccolo", true), "piccolo");
+            scatto = Dentro(posti, new Slot("", "piccolo", true), "piccolo");
+            salto = Dentro(posti, new Slot("", "piccolo", true), "piccolo");
             Dentro(posti, new VisualElement(), "distacco");
             for (int i = 0; i < SetSpell.Posti; i++)
             {
                 bool ultimate = i == SetSpell.Posti - 1;
-                spell[i] = Dentro(posti, new Slot(Tasti[i], ultimate ? "grande" : "normale", ultimate), "slot");
+                spell[i] = Dentro(posti, new Slot("", ultimate ? "grande" : "normale", ultimate), "slot");
             }
         }
 
         void CostruisciAiuto(VisualElement hud)
         {
             aiuto = Dentro(hud, new Foglietto(13), "aiuto");
-            foreach (string r in new[] { "C  cambia personaggio e spell", "B  avversario comandato dal computer", "Esc  opzioni e uscita", "H  nascondi questo foglietto" })
-                aiuto.Add(new Label(r));
+            for (int i = 0; i < 6; i++) aiuto.Add(new Label());
+        }
+
+        // I nomi dei tasti si rileggono solo quando qualcuno li cambia nelle opzioni.
+        void LeggiTasti()
+        {
+            if (tastiLetti == Tasti.Versione) return;
+            tastiLetti = Tasti.Versione;
+            for (int i = 0; i < spell.Length; i++) spell[i].ImpostaTasto(Tasti.Nome(Tasti.Spell[i]));
+            parata.ImpostaTasto(Tasti.Nome("Para"));
+            schivata.ImpostaTasto(Tasti.Nome("Schiva"));
+            scatto.ImpostaTasto(Tasti.Nome("Sprint"));
+            salto.ImpostaTasto(Tasti.Nome("Jump"));
+            segnale.ImpostaTasti(Tasti.Nome("Para"), Tasti.Nome("Schiva"));
+            string[] righe =
+            {
+                Tasti.Nome("Para") + "  para: ferma chi sta castando", Tasti.Nome("Annulla") + "  annulla il tuo lancio", Tasti.Nome("Cambia") + "  cambia personaggio e spell",
+                Tasti.Nome("Computer") + "  avversario comandato dal computer", "Esc  opzioni, tasti e uscita", Tasti.Nome("Aiuto") + "  nascondi questo foglietto"
+            };
+            for (int i = 0; i < righe.Length; i++) ((Label)aiuto[aiuto.childCount - righe.Length + i]).text = righe[i];
         }
 
         // ---------- aggiornamento ----------
@@ -124,10 +146,11 @@ namespace Sumi.Interfaccia
             bool sceglie = spettatore ? TelecameraGiocatore.SchermataAperta : io != null && (io.ComandiSospesi || io.Incontro == 0);
             Mostra(hud, !sceglie);
             if (sceglie) return;
+            LeggiTasti();
             Tastiera();
             bool pronto = io != null && io.Azione.risorsa + io.Combattente.vita > 0f;
             basso.style.display = foglioMappa.style.display = mirino.style.display = pronto ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!pronto) { nemico.style.display = segnale.style.display = DisplayStyle.None; return; }
+            if (!pronto) { nemico.style.display = segnale.style.display = lancioNemico.style.display = lancioSopra.style.display = DisplayStyle.None; return; }
 
             uint ora = AnimaFigura.OraDi(io);
             basso.style.scale = new Scale(Vector3.one * OpzioniGioco.Grandezza);
@@ -149,12 +172,10 @@ namespace Sumi.Interfaccia
 
         void Tastiera()
         {
-            Keyboard k = Keyboard.current;
-            if (k == null) return;
-            if (k.hKey.wasPressedThisFrame) aiutoAperto = !aiutoAperto;
+            if (Tasti.Azione("Aiuto").WasPressedThisFrame()) aiutoAperto = !aiutoAperto;
             if (PersonaggioInRete.Locale == null || IncontroInRete.Attuale == null) return;
-            if (k.bKey.wasPressedThisFrame && IncontroInRete.Attuale.Fase == Fase.Attesa) AvvioSessione.Attuale.Ordina(Ordine.Computer);
-            if (!k.cKey.wasPressedThisFrame) return;
+            if (Tasti.Azione("Computer").WasPressedThisFrame() && IncontroInRete.Attuale.Fase == Fase.Attesa) AvvioSessione.Attuale.Ordina(Ordine.Computer);
+            if (!Tasti.Azione("Cambia").WasPressedThisFrame()) return;
             // Togliere la conferma riapre la schermata di scelta.
             if (IncontroInRete.Attuale.Fase == Fase.Attesa) PersonaggioInRete.Locale.ProntoPer = 0;
             else Grida("Si cambia tra un duello e l'altro", 1.4f);
@@ -194,6 +215,8 @@ namespace Sumi.Interfaccia
             }
 
             ParametriMovimento p = ParametriMovimento.Base;
+            lancioMio.Aggiorna(a, s, ora, false, true);
+            Mossa(parata, Icone.Scudo, Tempo.Mancano(a.parataPronta, ora), Numeri.RicaricaParata);
             Mossa(schivata, Icone.Schivata, Tempo.Mancano(a.schivataPronta, ora), Numeri.RicaricaSchivata);
             Mossa(scatto, Icone.Scatto, Tempo.Mancano(m.scattoPronto, ora), p.ricaricaScatto);
             Mossa(salto, Icone.Salto, Tempo.Mancano(m.saltoPronto, ora), p.ricaricaSalto);
@@ -208,10 +231,11 @@ namespace Sumi.Interfaccia
                 foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
                     if (io.Contro(x) && (n == null || Vector3.Distance(x.transform.position, io.transform.position) < Vector3.Distance(n.transform.position, io.transform.position))) n = x;
             nemico.style.display = n != null ? DisplayStyle.Flex : DisplayStyle.None;
-            if (n == null) return;
+            if (n == null) { lancioNemico.style.display = lancioSopra.style.display = DisplayStyle.None; return; }
 
             uint ora = AnimaFigura.OraDi(n);
             StatoCombattente s = n.Combattente;
+            AggiornaLancioNemico(io, n, ora);
             nomeNemico.text = n.Nome + " · " + Schede.NomeDi(n.Sottoclasse);
             float quota = s.vita / VitaMassima(n);
             Mostra(vitaNemico, OpzioniGioco.VitaAvversario);
@@ -228,6 +252,24 @@ namespace Sumi.Interfaccia
             nomeStagger.text = pieno ? "Pronto! " + Tempo.Mancano(s.staggerProntoFino, ora).ToString("0") : $"Stagger {s.stagger}/{Numeri.StaggerPieno}";
             for (int i = 0; i < tacche.childCount; i++)
                 tacche[i].style.backgroundColor = i >= s.stagger ? Tavolozza.Grigio : pieno ? Tavolozza.Sigillo : Tavolozza.China;
+        }
+
+        // La barra di chi casta si vede in alto e sopra la sua testa. Chi è nascosto non la mostra, e non si può fermare.
+        void AggiornaLancioNemico(PersonaggioInRete io, PersonaggioInRete n, uint ora)
+        {
+            StatoCombattente mio = io.Combattente;
+            uint miaOra = AnimaFigura.OraDi(io);
+            bool siFerma = mio.castIstanza != 0 && miaOra >= io.Azione.parataPronta && mio.PuoAgire(miaOra), siVede = Vista.SiVede(n);
+            bool inAlto = lancioNemico.Aggiorna(n.Azione, n.Combattente, ora, siFerma, OpzioniGioco.NomiSpell);
+            bool sopra = lancioSopra.Aggiorna(n.Azione, n.Combattente, ora, siFerma, false);
+            Camera camera = Camera.main;
+            Vector3 testa = n.transform.position + Vector3.up * 2.45f;
+            Mostra(lancioNemico, inAlto && siVede);
+            Mostra(lancioSopra, sopra && siVede && camera != null && camera.WorldToViewportPoint(testa).z > 0f);
+            if (camera == null) return;
+            Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(radice.panel, testa, camera);
+            lancioSopra.style.left = punto.x - 75f;
+            lancioSopra.style.top = punto.y - 13f;
         }
 
         static void Mostra(VisualElement e, bool si) => e.style.display = si ? DisplayStyle.Flex : DisplayStyle.None;
@@ -283,7 +325,7 @@ namespace Sumi.Interfaccia
             Vector3 origine = -s.minacciaDa;
             float angolo = Mathf.Atan2(origine.x, origine.z) * Mathf.Rad2Deg - io.AngoloVista;
             string nome = !OpzioniGioco.NomiSpell ? "" : s.minacciaSpell == Azioni.AttaccoBase ? "Attacco base" : Schede.Trova(s.minacciaSpell)?.nome ?? "";
-            segnale.Imposta(resta / (float)totale, resta <= Tempo.Istanti(Numeri.FinestraPerfetta), ora >= a.schivataPronta, angolo, nome);
+            segnale.Imposta(resta / (float)totale, resta <= Tempo.Istanti(Numeri.FinestraPerfetta), ora >= a.parataPronta && resta <= Tempo.Istanti(Numeri.FinestraParata), ora >= a.schivataPronta, angolo, nome);
         }
 
         void AggiornaIncontro(PersonaggioInRete io, uint ora)
@@ -323,7 +365,7 @@ namespace Sumi.Interfaccia
 
         void AvvisaSeImpedito(PersonaggioInRete io, uint ora)
         {
-            premute ??= System.Array.ConvertAll(Azioni7, n => InputSystem.actions.FindAction("Player/" + n, true));
+            premute ??= System.Array.ConvertAll(Tasti.Spell, Tasti.Azione);
             for (int i = 0; i < premute.Length; i++)
             {
                 if (!premute[i].WasPressedThisFrame()) continue;
@@ -333,12 +375,23 @@ namespace Sumi.Interfaccia
             }
         }
 
+        // Una scritta che sale dalla testa di un personaggio e svanisce.
+        void Scrivi(PersonaggioInRete p, string testo, Color colore, float grande)
+        {
+            var l = Dentro(numeri, new Label(testo) { pickingMode = PickingMode.Ignore }, "numero");
+            l.style.color = colore;
+            l.style.fontSize = grande;
+            volanti.Add((l, p.transform.position + Vector3.up * 1.9f + Random.insideUnitSphere * 0.3f, Time.time));
+        }
+
         void AggiornaNumeri()
         {
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
             {
                 if (p.Incontro != IncontroInRete.Attuale?.Stato.numero) continue;
                 StatoCombattente s = p.Combattente;
+                if (ultimeInterruzioni.TryGetValue(p, out uint fermato) && s.interrottoIstante > fermato) Scrivi(p, "Interrotto!", Tavolozza.Difesa, 44f);
+                ultimeInterruzioni[p] = s.interrottoIstante;
                 if (!ultimiColpi.TryGetValue(p, out uint ultimo)) { ultimiColpi[p] = s.colpitoIstante; continue; }
                 if (ultimo == s.colpitoIstante) continue;
                 ultimiColpi[p] = s.colpitoIstante;
@@ -346,10 +399,7 @@ namespace Sumi.Interfaccia
 
                 var reazione = (Reazione)s.colpitoReazione;
                 string testo = reazione == Reazione.Schivata ? "Schivato" : reazione == Reazione.Parata ? "Parato " + Intero(s.colpitoDanno) : Intero(s.colpitoDanno);
-                var l = Dentro(numeri, new Label(testo) { pickingMode = PickingMode.Ignore }, "numero");
-                l.style.color = reazione is Reazione.Schivata or Reazione.Parata ? Tavolozza.Difesa : p == PersonaggioInRete.Locale ? Tavolozza.Sigillo : Tavolozza.China;
-                l.style.fontSize = Mathf.Lerp(28f, 62f, Mathf.InverseLerp(5f, 150f, s.colpitoDanno));
-                volanti.Add((l, p.transform.position + Vector3.up * 1.9f + Random.insideUnitSphere * 0.3f, Time.time));
+                Scrivi(p, testo, reazione is Reazione.Schivata or Reazione.Parata ? Tavolozza.Difesa : p == PersonaggioInRete.Locale ? Tavolozza.Sigillo : Tavolozza.China, Mathf.Lerp(28f, 62f, Mathf.InverseLerp(5f, 150f, s.colpitoDanno)));
             }
 
             Camera camera = Camera.main;

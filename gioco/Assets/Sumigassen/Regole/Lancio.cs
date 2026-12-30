@@ -12,7 +12,6 @@ namespace Sumi.Regole
     {
         readonly Combattimento c;
         readonly uint istanza;
-        readonly float forza;
         internal bool haColpito;
 
         public Combattente Autore { get; }
@@ -25,8 +24,6 @@ namespace Sumi.Regole
         public Vector3 Centro => c.centro;
         public Vector3 Qui => Autore.posizione;
         public uint Ora => c.Ora;
-        /// <summary>Quanto è stata caricata, da 0 a 1. Vale 1 per le spell senza carica.</summary>
-        public float Carica => Spell.conCarica ? Autore.a.carica : 1f;
 
         internal Lancio(Combattimento c, Combattente autore, Spell spell)
         {
@@ -34,7 +31,6 @@ namespace Sumi.Regole
             Autore = autore;
             Spell = spell;
             istanza = autore.a.inizio;
-            forza = spell.conCarica ? Mathf.Lerp(Spell.DannoSenzaCarica, 1f, autore.a.carica) : 1f;
             Verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
             Punto = spell.portata > 0f ? c.Limita(autore, autore.a.mira, spell.portata) : autore.posizione;
         }
@@ -45,6 +41,8 @@ namespace Sumi.Regole
 
         public Vector3 Gira(float gradi) => Quaternion.Euler(0f, gradi, 0f) * Verso;
         public Vector3 SulFoglio(Vector3 p) => c.SulFoglio(p);
+
+        public void Interrompi(Combattente v) => c.Interrompi(v);
 
         // Se chi lancia nel frattempo è stato eliminato, il resto della spell non parte.
         public void Dopo(float secondi, Action cosa) => c.Programma(secondi, () => { if (Autore.Vivo) cosa(); });
@@ -92,7 +90,7 @@ namespace Sumi.Regole
         /// <summary>Colpo in mischia davanti a sé.</summary>
         public bool Mischia(float portata, float angolo, Effetti e, Action<Combattente> poi = null)
         {
-            bool preso = c.Mischia(Autore, portata, angolo, e.Con(forza), Spell.id, istanza, poi);
+            bool preso = c.Mischia(Autore, portata, angolo, e, Spell.id, istanza, poi);
             haColpito |= preso;
             return preso;
         }
@@ -102,7 +100,7 @@ namespace Sumi.Regole
         {
             Combattente v = c.TrovaBersaglio(Autore, Spell.portata, ancheDietroIMuri);
             if (v == null || !ancheDietroIMuri && c.MuroInMezzo(Autore, Autore.Petto, v.Petto)) return false;
-            c.Sospendi(Autore, v, e.Con(forza), Spell.id, istanza, Autore.posizione, false, poi);
+            c.Sospendi(Autore, v, e, Spell.id, istanza, Autore.posizione, false, poi);
             Lampo(v.posizione, 1.2f);
             haColpito = true;
             return true;
@@ -114,13 +112,13 @@ namespace Sumi.Regole
             if (!v.Vivo) return;
             Vector3 verso = v.posizione - Autore.posizione;
             verso.y = 0f;
-            c.ApplicaEffetti(Autore, v, e.Con(forza), Spell.id, istanza, verso.sqrMagnitude > 0.01f ? verso.normalized : Verso, false);
+            c.ApplicaEffetti(Autore, v, e, Spell.id, istanza, verso.sqrMagnitude > 0.01f ? verso.normalized : Verso, false);
             if (lampo > 0f) Lampo(v.posizione, lampo);
         }
 
         /// <summary>Un colpo che arriverà tra un po', con il suo avviso. Per esempio l'ultimo di una raffica.</summary>
         public void Annuncia(Combattente v, float tra, Effetti e, Func<bool> arriva, Action<Combattente> poi = null) =>
-            c.Annuncia(Autore, v, tra, e.Con(forza), Spell.id, () => Autore.posizione, () => Autore.Vivo && arriva(), poi);
+            c.Annuncia(Autore, v, tra, e, Spell.id, () => Autore.posizione, () => Autore.Vivo && arriva(), poi);
 
         /// <summary>Colpisce tutti entro un raggio.</summary>
         public bool Area(Vector3 centro, float raggio, Effetti e, Action<Combattente> poi = null, bool mostra = true)
@@ -133,7 +131,7 @@ namespace Sumi.Regole
                 if (Mathf.Abs(d.y) > 3f || v.s.Ha(Stato.InVolo, Ora)) continue;
                 d.y = 0f;
                 if (d.magnitude > raggio + 0.4f) continue;
-                c.Sospendi(Autore, v, e.Con(forza), Spell.id, istanza, centro, false, poi);
+                c.Sospendi(Autore, v, e, Spell.id, istanza, centro, false, poi);
                 preso = true;
             }
             foreach (Entita x in new List<Entita>(c.Entita))
@@ -150,7 +148,7 @@ namespace Sumi.Regole
             l.dati.lunghezza = lunga;
             l.dati.larghezza = larga;
             c.Mostra(l);
-            bool preso = c.InLinea(Autore, partenza, verso, lunga, larga / 2f, e.Con(forza), Spell.id, istanza, attraversaMuri, poi);
+            bool preso = c.InLinea(Autore, partenza, verso, lunga, larga / 2f, e, Spell.id, istanza, attraversaMuri, poi);
             haColpito |= preso;
             return preso;
         }
@@ -196,7 +194,7 @@ namespace Sumi.Regole
                 p.dati.raggio = raggio;
                 p.dati.larghezza = volo.allarga;
                 p.portata = volo.durata > 0f ? velocita * volo.durata : portata;
-                p.effetti = e.Con(forza);
+                p.effetti = e;
                 c.Mostra(p);
             }
         }
@@ -226,7 +224,7 @@ namespace Sumi.Regole
         public void Slancio(float metri, float secondi, Effetti e, float raggio = 0.9f, bool trapassa = false, Action<Combattente> poi = null, Action manca = null)
         {
             haColpito = true;
-            c.Lanciati(Autore, Spell, istanza, metri, secondi, raggio, e.Con(forza), trapassa, poi, manca);
+            c.Lanciati(Autore, Spell, istanza, metri, secondi, raggio, e, trapassa, poi, manca);
         }
 
         /// <summary>Vola addosso a qualcuno e si ferma davanti a lui.</summary>
@@ -523,7 +521,7 @@ namespace Sumi.Regole
             foreach (Combattente v in Avversari())
             {
                 if (!c.VicinoAlGhiaccio(Autore, v, raggio)) continue;
-                c.Sospendi(Autore, v, e.Con(forza), Spell.id, istanza, v.posizione - Autore.fronte, false, null);
+                c.Sospendi(Autore, v, e, Spell.id, istanza, v.posizione - Autore.fronte, false, null);
                 Lampo(v.posizione, raggio);
                 haColpito = true;
             }

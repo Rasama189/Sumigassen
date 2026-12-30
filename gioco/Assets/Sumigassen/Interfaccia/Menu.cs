@@ -26,6 +26,8 @@ namespace Sumi.Interfaccia
         FoglioIniziale foglioIniziale;
         FoglioOpzioni opzioni;
         FoglioFine fine;
+        FoglioTasti tasti;
+        bool tastiAperti;
         Label testoRientro, codice, notaCodice;
         bool opzioniAperte;
         VisualElement schermoTorneo, barraGuarda;
@@ -67,9 +69,11 @@ namespace Sumi.Interfaccia
             velo = radice.Dentro(new VisualElement(), "menu");
             velo.AddToClassList("menu-velo");
             fine = new FoglioFine(Continua, Esci);
-            opzioni = new FoglioOpzioni(() => opzioniAperte = false, Esci);
+            opzioni = new FoglioOpzioni(() => opzioniAperte = false, Esci, () => tastiAperti = true);
+            tasti = new FoglioTasti(() => tastiAperti = false);
             velo.Add(fine);
             velo.Add(opzioni);
+            velo.Add(tasti);
 
             rientro = radice.Dentro(new VisualElement(), "menu");
             rientro.AddToClassList("menu-velo");
@@ -97,7 +101,8 @@ namespace Sumi.Interfaccia
             if (s == null) return;
             bool esc = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
             // Esc chiude prima ciò che sta davanti: lo spettatore torna al tabellone.
-            if (esc && !opzioniAperte && IncontroInRete.Osservato != 0) IncontroInRete.Osservato = 0;
+            if (esc && tastiAperti) { if (!tasti.Ascolta) tastiAperti = false; }
+            else if (esc && !opzioniAperte && IncontroInRete.Osservato != 0) IncontroInRete.Osservato = 0;
             else if (esc && !opzioniAperte && SceglieSpell) SceglieSpell = false;
             else if (esc) opzioniAperte = !opzioniAperte;
 
@@ -110,7 +115,10 @@ namespace Sumi.Interfaccia
             iniziale.Mostra(fuori);
             if (fuori) foglioIniziale.Aggiorna(s);
             velo.Mostra(opzioniAperte || finito);
-            opzioni.Mostra(opzioniAperte);
+            if (!opzioniAperte) tastiAperti = false;
+            opzioni.Mostra(opzioniAperte && !tastiAperti);
+            tasti.Mostra(tastiAperti);
+            if (tastiAperti) tasti.Aggiorna();
             if (opzioniAperte) opzioni.Prepara(!fuori);
             fine.Mostra(finito && !opzioniAperte);
             if (finito) fine.Aggiorna(incontro, io, Altro(io), AnimaFigura.OraDi(io));

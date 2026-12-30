@@ -22,7 +22,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Saetta", descrizione = "Un colpo dal cielo, più forte quanto più a lungo lo carichi",
-                genere = Genere.Danno, mira = ModoMira.Punto, portata = 20, costo = 25, ricarica = 10, conCarica = true, raggioMinaccia = 1.9f, minacciaNelPunto = true,
+                genere = Genere.Danno, mira = ModoMira.Punto, portata = 20, costo = 25, ricarica = 10, cast = 1.5f, raggioMinaccia = 1.9f, minacciaNelPunto = true,
                 effetto = l => l.Area(l.Punto, 1.9f, new Effetti { danno = 80, reazione = Reazione.Pesante })
             },
             new Spell
@@ -80,7 +80,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Lancia del tuono", descrizione = "Attraversa l'arena da parte a parte",
-                genere = Genere.Danno, turno = 4, mira = ModoMira.Direzione, portata = 32, costo = 30, ricarica = 14, conCarica = true, minacciaInLinea = 0.45f,
+                genere = Genere.Danno, turno = 4, mira = ModoMira.Direzione, portata = 32, costo = 30, ricarica = 14, cast = 1.5f, minacciaInLinea = 0.45f,
                 effetto = l => l.Linea(32, 0.9f, new Effetti { danno = 90, reazione = Reazione.Pesante }, attraversaMuri: true)
             },
             new Spell
@@ -200,7 +200,7 @@ namespace Sumi.Regole
             new Spell
             {
                 nome = "Taglio silenzioso", descrizione = "Un solo colpo, più forte contro chi è già ferito",
-                genere = Genere.Danno, turno = 4, mira = ModoMira.Bersaglio, portata = 3.6f, costo = 30, ricarica = 14, conCarica = true, raggioMinaccia = 3.6f,
+                genere = Genere.Danno, turno = 4, mira = ModoMira.Bersaglio, portata = 3.6f, costo = 30, ricarica = 14, cast = 1.5f, raggioMinaccia = 3.6f,
                 effetto = l => l.Mischia(3.6f, 110, new Effetti { danno = 82, bonus = (io, v, ora) => 1 + 0.6f * (1 - v.s.vita / v.VitaMassima), reazione = Reazione.Pesante })
             },
             new Spell
@@ -286,12 +286,14 @@ namespace Sumi.Regole
             {
                 nome = "Eco spenta", descrizione = "Annulla la spell in preparazione e la blocca per 5 secondi",
                 genere = Genere.Controllo, turno = 3, mira = ModoMira.Bersaglio, portata = 18, costo = 15, ricarica = 11, preparazione = 0.1f, recupero = 0.1f,
-                quando = (io, altro, d, ora) => altro.a.azione > 0 && (altro.a.impatto == 0 || altro.a.impatto > ora + 9),
+                quando = (io, altro, d, ora) => altro.a.StaCastando(ora) && altro.a.impatto > ora + 9,
                 effetto = l =>
                 {
                     Combattente v = l.Bersaglio;
                     if (v == null || v.a.azione <= 0 || v.azioneRisolta == v.a.inizio) return;
-                    v.a.ImpostaPronta(v.a.posto, System.Math.Max(v.a.Pronta(v.a.posto), l.Ora + Tempo.Istanti(5)));
+                    int posto = v.a.posto;
+                    l.Interrompi(v);
+                    v.a.ImpostaPronta(posto, System.Math.Max(v.a.Pronta(posto), l.Ora + Tempo.Istanti(5)));
                     l.Colpisci(v, new Effetti { danno = 30, interrompe = true, controllo = Controllo.Silenzia, controlloPer = 0.8f });
                     l.Lampo(v.posizione, 1.5f);
                     l.Riuscita();

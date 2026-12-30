@@ -7,9 +7,13 @@ SUMIGASSEN, versione di prova
    - scrivi il codice che ti ha dato lui e premi Entra, oppure
    - "Allenati o sfida il computer".
 
-Comandi: WASD muovi, Spazio salta, Maiusc scatta, Tab aggancia, clic sinistro attacca,
-clic destro para, Ctrl schiva, 1 2 3 4 Q E le spell, R l'ultimate, Esc le opzioni.
+Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,
+clic sinistro attacca, clic destro para, Ctrl schiva, da 1 a 6 le spell, R l'ultimate,
+X annulla il lancio, Esc le opzioni. I tasti si cambiano in Opzioni, Tasti.
 
-Quando compare il segnale magenta sta arrivando un colpo: para o schiva proprio allora.
+Certe spell partono subito, altre si castano: vedi la barra riempirsi sopra l'avversario.
+Se il bordo della barra è magenta, para: la fermi e lui resta silenziato.
+La parata poi si ricarica in 10 secondi, quindi scegli bene quale fermare.
+Occhio alle finte: chi casta può annullare per fartela sprecare.
 
 Dimmi com'è andata: ti è venuta voglia di rigiocare? Cosa ti ha dato fastidio?

@@ -16,6 +16,7 @@ namespace Sumi.Interfaccia
             ("Vita recuperata", r => r.cure.ToString("0")),
             ("Precisione delle spell", r => r.spellLanciate == 0 ? "-" : r.Precisione + "%"),
             ("Colpi parati", r => r.perfette > 0 ? $"{r.parate} ({r.perfette} perfetti)" : r.parate.ToString()),
+            ("Cast fermati", r => r.interruzioni.ToString()),
             ("Colpi schivati", r => r.schivate.ToString())
         };
 

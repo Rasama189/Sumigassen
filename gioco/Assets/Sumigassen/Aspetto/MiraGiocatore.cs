@@ -59,7 +59,9 @@ namespace Sumi.Aspetto
             for (int posto = 1; posto <= SetSpell.Posti; posto++)
             {
                 Spell s = Schede.Trova(io.Set[posto]);
-                if (s != null && s.mira == ModoMira.Bersaglio && distanza > s.portata + 0.4f) bit |= 1 << posto;
+                // Una castata da vicino si può cominciare qualche passo prima: conta dove si è quando parte.
+                float margine = s != null && s.Castata && s.portata < 4f ? 3f : 0.4f;
+                if (s != null && s.mira == ModoMira.Bersaglio && distanza > s.portata + margine) bit |= 1 << posto;
             }
             return bit;
         }

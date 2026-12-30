@@ -50,20 +50,17 @@ namespace Sumi.Regole.Test
         public void Aspetta(float secondi) { for (uint i = Tempo.Istanti(secondi); i > 0; i--) Passo(); }
 
         /// <summary>A lancia la spell con questo numero, mettendola al primo posto (o all'ultimo se è un'ultimate).</summary>
-        public void Lancia(int id, bool tieni = false)
+        public void Lancia(int id)
         {
             Spell spell = Schede.Trova(id);
             int posto = spell.Ultimate ? 7 : 1;
             if (spell.Ultimate) a.set.s7 = id; else a.set.s1 = id;
             a.a.risorsa = 100f;
             a.a.ImpostaPronta(posto, 0);
+            a.a.azione = 0;
             var c = Verso(a, b);
             c.spell = posto;
-            c.tenuta = posto;
             Passo(c);
-            if (!tieni) return;
-            c.spell = 0;
-            for (uint i = Tempo.Istanti(Spell.CaricaMassima) + 1; i > 0; i--) Passo(c);
         }
     }
 }

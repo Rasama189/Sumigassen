@@ -30,6 +30,8 @@ namespace Sumi.Interfaccia
             pickingMode = PickingMode.Ignore;
         }
 
+        public void ImpostaTasto(string nome) => tasto.Scrivi(nome);
+
         /// <summary>Ricarica va da 0, pronta, a 1, appena usata.</summary>
         public void Imposta(string quale, Color c, float frazione, float mancano, string quantoCosta, bool sbiadita, bool evidenziata)
         {

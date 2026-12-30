@@ -21,8 +21,8 @@ namespace Sumi.Rete
         public InputEvent para;
         public InputEvent schiva;
         public InputEvent spell1, spell2, spell3, spell4, spell5, spell6, spell7;
-        /// <summary>Posto della spell tenuta premuta, per quelle con carica. Zero se nessuna.</summary>
-        public int tenuta;
+        /// <summary>Rinuncia alla spell che sta castando.</summary>
+        public InputEvent annulla;
 
         /// <summary>Numero di rete dell'avversario agganciato, zero se non c'è.</summary>
         public int bersaglio;
