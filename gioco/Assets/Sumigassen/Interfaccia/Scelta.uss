@@ -55,3 +55,6 @@
 .pronto:disabled { opacity: 0.4; }
 
 .scelta .dettagli-titolo.attesa { color: #D3222F; }
+
+.carta.bloccata { opacity: 0.42; }
+.personaggio:disabled { opacity: 0.3; }

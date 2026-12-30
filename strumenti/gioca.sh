@@ -11,5 +11,6 @@ case $1 in
   foto) unity command $(D $3) capture game_view --width 1600 --height 900 --overlay true --output-path "$2" </dev/null 2>&1 | grep -iE 'error|path' | head -3;;
   dici) unity command $(D $3) script eval --caller plugin --skill unity-pipeline "$2" --auto-import --result-only </dev/null 2>&1 | head -${RIGHE:-40};;
   stato) unity command $(D $2) script eval --caller plugin --skill unity-pipeline --file "$G/../strumenti/unity/Stato.cs" --result-only </dev/null 2>&1 | sed 's/\\n/\n/g;s/"//g';;
+  torneo) unity command $(D $2) script eval --caller plugin --skill unity-pipeline --file "$G/../strumenti/unity/StatoTorneo.cs" --result-only </dev/null 2>&1 | sed 's/\\n/\n/g;s/"//g';;
   errori) unity command $(D $2) console get --level warn --tail 12 </dev/null 2>&1 | cut -c1-400 | head -40;;
 esac

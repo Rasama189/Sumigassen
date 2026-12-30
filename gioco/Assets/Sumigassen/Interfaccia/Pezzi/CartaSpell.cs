@@ -11,6 +11,8 @@ namespace Sumi.Interfaccia
         public readonly Spell spell;
         readonly Label tasto = new();
         readonly VisualElement icona = new();
+        readonly Label sotto;
+        readonly string riga;
         bool presa;
 
         public CartaSpell(Spell spell)
@@ -28,7 +30,8 @@ namespace Sumi.Interfaccia
             var nome = new Label(spell.nome) { pickingMode = PickingMode.Ignore };
             nome.AddToClassList("carta-nome");
             testi.Add(nome);
-            var sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
+            sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
+            riga = sotto.text;
             sotto.AddToClassList("carta-sotto");
             testi.Add(sotto);
             Add(testi);
@@ -37,6 +40,13 @@ namespace Sumi.Interfaccia
             tasto.pickingMode = PickingMode.Ignore;
             Add(tasto);
             Imposta("");
+        }
+
+        /// <summary>Durante il torneo: perché non si può ancora scegliere. Vuoto se è libera.</summary>
+        public void Blocca(string motivo)
+        {
+            sotto.Scrivi(motivo.Length > 0 ? motivo : riga);
+            EnableInClassList("bloccata", motivo.Length > 0);
         }
 
         /// <summary>Il tasto assegnato, vuoto se la spell non è stata presa.</summary>

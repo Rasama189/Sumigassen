@@ -43,6 +43,17 @@ namespace Sumi.Interfaccia
         float avvisoFino;
         /// <summary>Vero dopo Pronto, mentre l'avversario sceglie ancora: non si tocca nulla finché non si torna indietro.</summary>
         bool aperta, aspetta;
+        VisualElement gruppi, sezioneAvversario;
+
+        // ---------- le regole del torneo, quando se ne gioca uno ----------
+
+        static TorneoInRete Torneo => TorneoInRete.Attuale;
+        /// <summary>Il turno per cui si sta scegliendo.</summary>
+        static int Turno => Torneo.Fase == FaseTorneo.Scelta ? 1 : Mathf.Min(Tabellone.Turni, Torneo.Stato.turno + 1);
+        Cammino Cammino => RegoleTorneo.Ripulisci(io.CamminoScelto, io.CamminoConfermato, Turno);
+        bool VintoBene => (Torneo.Stato.vintoBene >> Mathf.Max(0, Torneo.PostoDi(io)) & 1) != 0;
+        int Concesse => Torneo == null || io == null ? Scelta.Normali : RegoleTorneo.NormaliConcesse(Turno, Cammino);
+        bool SiPuo(Spell s) => Torneo == null || io == null || RegoleTorneo.Disponibile(s, Turno, Cammino, VintoBene);
 
         void OnEnable()
         {
@@ -144,16 +155,18 @@ namespace Sumi.Interfaccia
                 }
             }
 
-            Dentro(scelteASinistra, new Label("Parti da un gruppo pronto"), "scelta-sezione");
-            var riga = Dentro(scelteASinistra, new VisualElement { pickingMode = PickingMode.Ignore }, "riga");
+            gruppi = Dentro(scelteASinistra, new VisualElement { pickingMode = PickingMode.Ignore }, "gruppi");
+            Dentro(gruppi, new Label("Parti da un gruppo pronto"), "scelta-sezione");
+            var riga = Dentro(gruppi, new VisualElement { pickingMode = PickingMode.Ignore }, "riga");
             Dentro(riga, Bottone("Di base", () => Cambia(new Scelta(scelta.sottoclasse, Schede.SetIniziale(scelta.sottoclasse)))), "piccolo-bottone");
             Dentro(riga, Bottone("Avanzato", () => Cambia(new Scelta(scelta.sottoclasse, Schede.SetAvanzato(scelta.sottoclasse)))), "piccolo-bottone");
             Dentro(riga, Bottone("Svuota", () => Cambia(new Scelta(scelta.sottoclasse, default))), "piccolo-bottone");
 
             Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "spinge");
-            Dentro(colonna, new Label("Avversario"), "scelta-sezione");
-            avversario = Dentro(colonna, new Label(), "scelta-avversario");
-            computer = Dentro(colonna, Bottone("", () => AvvioSessione.Attuale.Ordina(Ordine.Computer)), "piccolo-bottone");
+            sezioneAvversario = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "gruppi");
+            Dentro(sezioneAvversario, new Label("Avversario"), "scelta-sezione");
+            avversario = Dentro(sezioneAvversario, new Label(), "scelta-avversario");
+            computer = Dentro(sezioneAvversario, Bottone("", () => AvvioSessione.Attuale.Ordina(Ordine.Computer)), "piccolo-bottone");
         }
 
         void CostruisciTitolo()
@@ -215,6 +228,8 @@ namespace Sumi.Interfaccia
 
         void Tocca(Spell s)
         {
+            if (!SiPuo(s)) { Avvisa(s.superiore ? "L'ultimate superiore si prende in anticipo prima dei quarti, oppure come potenziamento prima della finale." : $"{s.nome} si sblocca più avanti: {Tabellone.NomeTurno(s.turno).ToLowerInvariant()}."); return; }
+            if (!s.Ultimate && scelta.PostoDi(s.id) == 0 && scelta.QuanteNormali >= Concesse && (postoAttivo == 0 || scelta.set[postoAttivo] == 0)) { Avvisa($"Per questo turno puoi portarne {Concesse}: togline una per cambiarla."); return; }
             if (postoAttivo != 0 && !s.Ultimate) { Cambia(scelta.Metti(s.id, postoAttivo)); return; }
             Scelta nuova = scelta.Commuta(s.id);
             if (nuova.Equals(scelta)) Avvisa("Hai già sei spell: togline una, oppure clicca prima il tasto a cui assegnarla.");
@@ -237,7 +252,8 @@ namespace Sumi.Interfaccia
             scelta = nuova;
             postoAttivo = 0;
             avvisoFino = 0f;
-            OpzioniGioco.UltimaScelta = scelta;
+            // Le scelte del torneo non toccano il set salvato per i duelli.
+            if (Torneo == null) OpzioniGioco.UltimaScelta = scelta;
             if (io != null) io.Scelta = scelta;
             if (altroPersonaggio)
             {
@@ -250,6 +266,12 @@ namespace Sumi.Interfaccia
 
         void Conferma()
         {
+            if (io != null && Torneo != null)
+            {
+                io.ProntoPer = Torneo.Stato.scelta;
+                Menu.SceglieSpell = false;
+                return;
+            }
             if (io == null || IncontroInRete.Attuale == null) return;
             bool giaPronto = io.ProntoPer == IncontroInRete.Attuale.Stato.scelta;
             io.ProntoPer = giaPronto || !scelta.Completa ? 0 : IncontroInRete.Attuale.Stato.scelta;
@@ -261,6 +283,17 @@ namespace Sumi.Interfaccia
             avvisoFino = Time.unscaledTime + 3f;
         }
 
+        // All'apertura: al primo turno si parte dall'ultimo personaggio usato, poi da ciò che si portava.
+        void PreparaPerIlTorneo()
+        {
+            Sottoclasse chi = Turno == 1 ? (io.ProntoPer == Torneo.Stato.scelta ? scelta.sottoclasse : OpzioniGioco.UltimaScelta.sottoclasse) : io.Sottoclasse;
+            Scelta tenuta = scelta.sottoclasse == chi ? scelta : new Scelta(chi, default);
+            for (int posto = 1; posto <= SetSpell.Posti; posto++) { Spell s = Schede.Trova(tenuta.set[posto]); if (s != null && !SiPuo(s)) tenuta = tenuta.Togli(s.id); }
+            for (int posto = Scelta.Normali; posto >= 1 && tenuta.QuanteNormali > Concesse; posto--) if (tenuta.set[posto] != 0) tenuta = tenuta.Togli(tenuta.set[posto]);
+            if (tenuta.set.s7 == 0) foreach (Spell s in Schede.Di(chi)) if (s.Ultimate && SiPuo(s)) tenuta = tenuta.PostoDi(s.id) == 0 ? tenuta.Commuta(s.id) : tenuta;
+            Cambia(tenuta);
+        }
+
         // Con il mouse su una spell, il suo nuovo tasto si sceglie premendolo.
         void Tastiera()
         {
@@ -268,7 +301,12 @@ namespace Sumi.Interfaccia
             if (k == null || sottoMouse == null || sottoMouse.Ultimate) return;
             KeyControl[] tasti = { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.qKey, k.eKey };
             for (int i = 0; i < tasti.Length; i++)
-                if (tasti[i].wasPressedThisFrame) { Cambia(scelta.Metti(sottoMouse.id, i + 1)); return; }
+                if (tasti[i].wasPressedThisFrame)
+                {
+                    Scelta nuova = scelta.Metti(sottoMouse.id, i + 1);
+                    if (SiPuo(sottoMouse) && nuova.QuanteNormali <= Concesse) Cambia(nuova);
+                    return;
+                }
         }
 
         // ---------- aggiornamento ----------
@@ -285,16 +323,17 @@ namespace Sumi.Interfaccia
             bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;
             bool apri = io != null && io.Bot == null && incontro != null && incontro.Stato.scelta > 0
                 && (incontro.Fase == Fase.Scelta || incontro.Fase == Fase.Attesa && !confermato);
+            if (Torneo != null) apri = io != null && Menu.SceglieSpell;
             if (io != null) io.ComandiSospesi = apri || Menu.Aperto;
             if (apri != aperta) ApriOChiudi(apri);
             if (!aperta) return;
 
-            aspetta = confermato && incontro.Fase == Fase.Scelta;
+            aspetta = Torneo == null && confermato && incontro.Fase == Fase.Scelta;
             if (!aspetta && !Menu.Aperto) Tastiera();
             scelteASinistra.SetEnabled(!aspetta);
             griglia.SetEnabled(!aspetta);
             ultimate.SetEnabled(!aspetta);
-            AggiornaIncontro(incontro);
+            if (Torneo != null) AggiornaPerIlTorneo(); else AggiornaIncontro(incontro);
             AggiornaDettagli();
         }
 
@@ -305,6 +344,7 @@ namespace Sumi.Interfaccia
             Mostra(schermo, apri);
             postoAttivo = 0;
             sottoMouse = null;
+            if (apri && Torneo != null) PreparaPerIlTorneo();
             if (apri) { ritratto.Mostra(scelta.sottoclasse); Aggiorna(); }
             else { ritratto.Spegni(); PlayerPrefs.Save(); }
         }
@@ -315,15 +355,17 @@ namespace Sumi.Interfaccia
             nome.text = Schede.NomeDi(scelta.sottoclasse);
             nome.EnableInClassList("lungo", nome.text.Length > 11);
             ruolo.text = Schede.RuoloDi(scelta.sottoclasse);
-            conto.text = $"{scelta.QuanteNormali} di {Scelta.Normali} spell" + (scelta.set.s7 != 0 ? " + ultimate" : ", manca l'ultimate");
+            conto.text = $"{scelta.QuanteNormali} di {Concesse} spell" + (scelta.set.s7 != 0 ? " + ultimate" : ", manca l'ultimate");
             foreach (CartaSpell c in carte)
             {
                 int posto = scelta.PostoDi(c.spell.id);
                 c.Imposta(posto == 0 ? "" : Tasti[posto - 1]);
+                c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : "Da: " + Tabellone.NomeTurno(c.spell.turno).ToLowerInvariant());
             }
             foreach (var (chi, b) in personaggi)
             {
                 b.EnableInClassList("presa", chi == scelta.sottoclasse);
+                b.SetEnabled(Torneo == null || io == null || Turno == 1 || chi == scelta.sottoclasse);
             }
             Color colore = Tavolozza.Di(Schede.ElementoDi(scelta.sottoclasse));
             for (int i = 0; i < posti.Length; i++)
@@ -333,8 +375,22 @@ namespace Sumi.Interfaccia
             }
         }
 
+        void AggiornaPerIlTorneo()
+        {
+            Mostra(sezioneAvversario, false);
+            Mostra(gruppi, false);
+            int secondi = Mathf.CeilToInt(Tempo.Mancano(Torneo.Stato.fine, AnimaFigura.OraDi(io)));
+            bool conTempo = Torneo.Stato.fine != 0;
+            Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
+            tempo.EnableInClassList("fretta", conTempo && secondi <= 10);
+            Scrivi(pronto, Turno == 1 ? "Pronto" : "Fatto");
+            pronto.SetEnabled(scelta.QuanteNormali == Concesse && scelta.set.s7 != 0);
+        }
+
         void AggiornaIncontro(IncontroInRete incontro)
         {
+            Mostra(sezioneAvversario, true);
+            Mostra(gruppi, true);
             PersonaggioInRete altro = null;
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p)) altro = p;
             bool colComputer = altro != null && altro.Proprietario == Stanza.Computer;
@@ -381,7 +437,7 @@ namespace Sumi.Interfaccia
                 return;
             }
             Scrivi(titoloDettagli, s.nome);
-            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\n{Costo(s)} e si ricarica in {s.ricarica:0} secondi.");
+            Scrivi(testoDettagli, $"{s.descrizione}.\n{ComeSiMira(s)}{(s.conCarica ? " Tieni premuto per caricarla." : "")}\n{Costo(s)} e si ricarica in {Azioni.RicaricaDi(s, scelta.set, default):0} secondi.");
         }
 
         static string Costo(Spell s) => Schede.RisorsaDi(s.sottoclasse) == Risorsa.Potere

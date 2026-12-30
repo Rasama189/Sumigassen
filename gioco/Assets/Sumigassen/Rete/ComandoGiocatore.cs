@@ -39,6 +39,8 @@ namespace Sumi.Rete
         public int prontoPer;
         /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>
         public int continuaPer;
+        /// <summary>I talenti scelti nel torneo, nella forma di Cammino.Codice. Il server li controlla.</summary>
+        public int cammino;
 
         public int SpellPremuta()
         {

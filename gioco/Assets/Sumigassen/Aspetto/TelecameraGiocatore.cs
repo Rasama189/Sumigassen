@@ -1,5 +1,6 @@
 using Sumi.Rete;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine.InputSystem;
 
 namespace Sumi.Aspetto
@@ -8,6 +9,7 @@ namespace Sumi.Aspetto
     /// Sta sul perno che la telecamera segue. Gira con il mouse, insegue il personaggio di questo PC
     /// e gli dice in che direzione si sta guardando.
     /// </summary>
+    [NoAutoStaticsCleanup]
     [DefaultExecutionOrder(-10)]
     public class TelecameraGiocatore : MonoBehaviour
     {
@@ -50,14 +52,21 @@ namespace Sumi.Aspetto
 
         void Update()
         {
-            seguito = PersonaggioInRete.Locale;
+            seguito = Vista.Protagonista;
+            spettatore = seguito != PersonaggioInRete.Locale;
             // Con una schermata aperta il mouse serve a cliccare, non a guardarsi attorno.
-            bool gioca = seguito != null && !seguito.ComandiSospesi;
+            PersonaggioInRete mio = PersonaggioInRete.Locale;
+            bool gioca = seguito != null && (spettatore ? !SchermataAperta : mio.Incontro != 0 && !mio.ComandiSospesi);
             CursorLockMode voluto = gioca ? CursorLockMode.Locked : CursorLockMode.None;
             if (voluto != cursore) Cursor.lockState = cursore = voluto;
             if (!gioca) return;
 
             Vector2 mouse = guarda.ReadValue<Vector2>() * (sensibilita * OpzioniGioco.Mouse);
+            if (spettatore)
+            {
+                GuardaLIncontro(mouse);
+                return;
+            }
             seguito.AngoloVista = Mathf.Repeat(seguito.AngoloVista + mouse.x, 360f);
             verticale = Mathf.Clamp(verticale - mouse.y, angoloMinimo, angoloMassimo);
 
@@ -65,7 +74,39 @@ namespace Sumi.Aspetto
             if (mouse.sqrMagnitude > 0.0001f) ultimoMouse = Time.unscaledTime;
             else if (inquadrato != null && Time.unscaledTime - ultimoMouse > attesaRitorno) TornaSullAvversario();
 
-            transform.rotation = Quaternion.Euler(verticale, seguito.AngoloVista, 0f);
+            transform.rotation = Quaternion.Euler(verticale, seguito.AngoloVista, 0f) * Ubriaca();
+        }
+
+        /// <summary>Vero mentre chi guarda ha davanti il tabellone: il mouse serve a cliccare.</summary>
+        public static bool SchermataAperta { get; set; }
+
+        bool spettatore;
+        float angoloSpettatore;
+
+        // Da spettatori la telecamera sta dietro a chi si segue e tiene l'altro in vista; il mouse la sposta di lato.
+        void GuardaLIncontro(Vector2 mouse)
+        {
+            if (mouse.sqrMagnitude > 0.0001f) { ultimoMouse = Time.unscaledTime; angoloSpettatore += mouse.x; verticale = Mathf.Clamp(verticale - mouse.y, angoloMinimo, angoloMassimo); }
+            else if (Time.unscaledTime - ultimoMouse > attesaRitorno)
+            {
+                foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+                {
+                    if (!seguito.Contro(p)) continue;
+                    Vector3 d = p.transform.position - seguito.transform.position;
+                    if (new Vector2(d.x, d.z).magnitude > 0.5f) angoloSpettatore = Mathf.SmoothDampAngle(angoloSpettatore, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, ref velocitaOrizzontale, tempoRitorno * 3f);
+                    verticale = Mathf.SmoothDamp(verticale, VerticaleDiBase, ref velocitaVerticale, tempoRitorno * 3f);
+                    break;
+                }
+            }
+            transform.rotation = Quaternion.Euler(verticale, angoloSpettatore, 0f);
+        }
+
+        // La visione distorta fa ondeggiare lo sguardo. Con i lampi ridotti resta ferma.
+        Quaternion Ubriaca()
+        {
+            if (OpzioniGioco.RiduciLampi || !seguito.Combattente.Ha(Sumi.Regole.Stato.Distorto, AnimaFigura.OraDi(seguito))) return Quaternion.identity;
+            float t = Time.unscaledTime;
+            return Quaternion.Euler(Mathf.Sin(t * 1.9f) * 3f, Mathf.Sin(t * 2.3f) * 5f, Mathf.Sin(t * 1.4f) * 13f);
         }
 
         void TornaSullAvversario()

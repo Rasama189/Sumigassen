@@ -41,6 +41,7 @@ namespace Sumi.Rete
         GhostField<uint> assenza;
         GhostField<Riepilogo> riepilogo;
         GhostField<Doti> doti;
+        GhostField<int> cammino;
 
         CharacterController controller;
         GhostObject fantasma;
@@ -64,6 +65,8 @@ namespace Sumi.Rete
         public Scelta Scelta { get; set; }
         /// <summary>Il numero della scelta confermata con Pronto, zero se si sta ancora scegliendo.</summary>
         public int ProntoPer { get; set; }
+        /// <summary>I talenti scelti finora nel torneo, da confermare al prossimo turno.</summary>
+        public Cammino CamminoScelto { get; set; }
         /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>
         public int ContinuaPer { get; set; }
         /// <summary>Vero mentre è aperta una schermata: il personaggio non riceve comandi e il mouse è libero.</summary>
@@ -93,6 +96,8 @@ namespace Sumi.Rete
         /// <summary>Se ha perso la connessione, l'istante entro cui deve rientrare. Altrimenti zero.</summary>
         public uint Assente => assenza.Value;
         public Riepilogo Riepilogo => riepilogo.Value;
+        /// <summary>Le scelte del torneo che il server ha confermato.</summary>
+        public Cammino CamminoConfermato => Cammino.Da(cammino.Value);
         /// <summary>I vantaggi presi con i talenti.</summary>
         public Doti Doti => doti.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
@@ -104,6 +109,7 @@ namespace Sumi.Rete
         public Scelta SceltaChiesta { get; private set; }
         public int ProntoChiesto { get; private set; }
         public int ContinuaChiesto { get; private set; }
+        public Cammino CamminoChiesto { get; private set; }
 
         public override void OnGhostSpawn()
         {
@@ -134,6 +140,7 @@ namespace Sumi.Rete
             set.Value = scelta.set;
         }
 
+        public void ImpostaCammino(Cammino c) => cammino.Value = c.Codice;
         public void ImpostaDoti(Doti d) => doti.Value = d;
         public void ImpostaPronto(bool si) => pronto.Value = si;
 
@@ -145,6 +152,15 @@ namespace Sumi.Rete
         {
             incontro.Value = numero;
             partenza.Value = posizione;
+            if (numero != 0) TornaAllaPartenza();
+        }
+
+        /// <summary>Esce dal foglio e aspetta il prossimo incontro.</summary>
+        public void TogliDiScena()
+        {
+            incontro.Value = 0;
+            transform.position = Stanza.FuoriScena(Mathf.Abs(Proprietario) % 32);
+            corsa.Value = default;
         }
 
         /// <summary>Riporta il personaggio al punto di partenza, come nuovo.</summary>
@@ -191,6 +207,7 @@ namespace Sumi.Rete
             nuovo.sceltaSpell = Scelta.Codice;
             nuovo.prontoPer = ProntoPer;
             nuovo.continuaPer = ContinuaPer;
+            nuovo.cammino = CamminoScelto.Codice;
             nuovo.vista = AngoloVista;
             nuovo.angolo = AngoloAttacco;
             if (!ComandiSospesi) RaccogliMosse(ref nuovo);
@@ -281,7 +298,10 @@ namespace Sumi.Rete
                 SceltaChiesta = Scelta.Da(c.sceltaSottoclasse, c.sceltaSpell);
                 ProntoChiesto = c.prontoPer;
                 ContinuaChiesto = c.continuaPer;
+                CamminoChiesto = Cammino.Da(c.cammino);
             }
+            // Fuori dagli incontri non c'è niente da calcolare, nemmeno la caduta.
+            if (incontro.Value == 0) return;
             // Chi ha perso la connessione resta fermo: i suoi ultimi comandi non valgono più.
             if (assenza.Value != 0) { richiesta = default; ordine = default; }
             if (Bot != null) IncontroInRete.Trova(Incontro)?.FaiDecidere(this, ora, ref richiesta, ref ordine, ref scelto);

@@ -24,6 +24,7 @@ namespace Sumi.Rete
 
         [SerializeField] GameObject prefabGiocatore;
         [SerializeField] GameObject prefabIncontro;
+        [SerializeField] GameObject prefabTorneo;
 
         public sealed class Partecipante
         {
@@ -39,6 +40,10 @@ namespace Sumi.Rete
         readonly List<Partecipante> partecipanti = new();
         readonly Dictionary<int, float> daPresentare = new();
         IncontroInRete incontro;
+        TorneoInRete torneo;
+
+        // I posti vuoti del torneo vanno a computer dichiarati: il nome lo dice subito.
+        static readonly string[] NomiComputer = { "Pennino", "Macchia", "Sfumino", "Gomma", "Righello", "Compasso", "Grafite", "Tempera", "Pastello", "Calamaio", "Ritaglio", "Bozza", "Scarabeo", "Cornice", "Velina", "Puntina" };
 
         public Modo Modo { get; private set; }
         public int ArenaScelta { get; private set; }
@@ -46,7 +51,7 @@ namespace Sumi.Rete
         public GameObject PrefabIncontro => prefabIncontro;
 
         /// <summary>Vero mentre i posti sono fissati: chi cade può solo rientrare, nessun altro può entrare.</summary>
-        bool InGioco => incontro != null && incontro.Fase is Fase.ContoAllaRovescia or Fase.InCorso;
+        bool InGioco => Modo == Modo.Torneo ? torneo != null && torneo.Fase != FaseTorneo.Iscrizione : incontro != null && incontro.Fase is Fase.ContoAllaRovescia or Fase.InCorso;
 
         void OnEnable() => Netcode.OnConnectionEvent += QuandoCambiaUnaConnessione;
         void OnDisable() => Netcode.OnConnectionEvent -= QuandoCambiaUnaConnessione;
@@ -54,7 +59,7 @@ namespace Sumi.Rete
         public void Apri(Modo modo)
         {
             Modo = modo;
-            ArenaScelta = 0;
+            ArenaScelta = Random.Range(0, Arene.Tutte.Count);
             partecipanti.Clear();
             daPresentare.Clear();
         }
@@ -78,6 +83,9 @@ namespace Sumi.Rete
                 // Chi si collega e non dice chi è non può restare a occupare la porta.
                 if (daPresentare.TryGetValue(c.NetworkId.Value, out float da) && Time.unscaledTime - da > SecondiPerPresentarsi) c.RequestDisconnect();
             }
+            // Se chi ha aperto il torneo se ne va, comanda il prossimo entrato.
+            Partecipante capo = partecipanti.Find(p => p.Umano);
+            if (torneo != null && capo?.personaggio != null && torneo.Stato.capo != capo.personaggio.Numero) torneo.ImpostaCapo(capo.personaggio.Numero);
             // Finito il match, chi non è rientrato lascia il posto.
             if (Modo == Modo.Duello && !InGioco)
                 for (int i = partecipanti.Count - 1; i >= 0; i--) if (partecipanti[i].connessione == 0) Togli(partecipanti[i]);
@@ -101,7 +109,7 @@ namespace Sumi.Rete
                 return;
             }
 
-            Rifiuto motivo = p.versione != Versione ? Rifiuto.VersioneDiversa : PostiLiberi() ? Rifiuto.Nessuno : Rifiuto.StanzaPiena;
+            Rifiuto motivo = p.versione != Versione ? Rifiuto.VersioneDiversa : PostiLiberi() ? Rifiuto.Nessuno : Modo == Modo.Torneo && InGioco ? Rifiuto.TorneoCominciato : Rifiuto.StanzaPiena;
             if (motivo != Rifiuto.Nessuno) { Rifiuta(connessione, motivo); return; }
 
             string nome = Ripulisci(p.nome.ToString());
@@ -115,7 +123,7 @@ namespace Sumi.Rete
             if (InGioco) return false;
             int umani = 0;
             foreach (Partecipante p in partecipanti) if (p.Umano) umani++;
-            return umani < 2;
+            return umani < (Modo == Modo.Torneo ? Tabellone.Partecipanti : 2);
         }
 
         static void Rifiuta(Connection c, Rifiuto motivo) => Netcode.RPC.Invoke(new Diniego { motivo = (int)motivo }, c);
@@ -138,22 +146,36 @@ namespace Sumi.Rete
             // Il personaggio resta lì, fermo, e può essere colpito.
             p.connessione = 0;
             p.personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = Computer - 100 };
-            p.personaggio.ImpostaAssenza(Netcode.Tick.TickIndexForValidTick + Tempo.Istanti(SecondiPerRientrare));
+            // Nel torneo, tra un incontro e l'altro, si può rientrare con calma: il conto parte quando tocca a lui.
+            if (p.personaggio.Incontro != 0) p.personaggio.ImpostaAssenza(Netcode.Tick.TickIndexForValidTick + Tempo.Istanti(SecondiPerRientrare));
         }
+
+        /// <summary>Vero se è il personaggio di un giocatore che ora non è collegato.</summary>
+        public bool Scollegato(PersonaggioInRete p) => partecipanti.Exists(x => x.personaggio == p && x.Umano && x.connessione == 0);
 
         Partecipante Metti(int connessione, ulong identita, string nome)
         {
+            int posto = PrimoPostoLibero();
+            var nuovo = new Partecipante { connessione = connessione, identita = identita, nome = nome, posto = posto };
+            partecipanti.Add(nuovo);
+            if (Modo == Modo.Torneo)
+            {
+                if (torneo == null) { torneo = Instantiate(prefabTorneo).GetComponent<TorneoInRete>(); torneo.Prepara(this, 0); }
+                // In attesa sta fuori scena: entra in campo quando comincia il suo incontro.
+                nuovo.personaggio = Crea(nome, 0, FuoriScena(posto));
+                return nuovo;
+            }
             if (incontro == null)
             {
                 incontro = Instantiate(prefabIncontro).GetComponent<IncontroInRete>();
                 incontro.Prepara(1, ArenaScelta, daSolo: true);
             }
-            int posto = PrimoPostoLibero();
-            var nuovo = new Partecipante { connessione = connessione, identita = identita, nome = nome, posto = posto };
             nuovo.personaggio = Crea(nome, 1, incontro.Partenza(posto));
-            partecipanti.Add(nuovo);
             return nuovo;
         }
+
+        /// <summary>Dove aspetta chi non sta giocando: lontano da ogni foglio.</summary>
+        public static Vector3 FuoriScena(int posto) => new(posto * 3f, -300f, 0f);
 
         PersonaggioInRete Crea(string nome, int quale, Vector3 partenza)
         {
@@ -186,6 +208,31 @@ namespace Sumi.Rete
             Partecipante capo = partecipanti.Find(p => p.Umano);
             if (capo == null || capo.connessione != connessione) return;
             if (ordine == Ordine.Computer) CambiaComputer();
+            if (ordine == Ordine.CominciaTorneo && Modo == Modo.Torneo && torneo != null) CominciaTorneo();
+        }
+
+        // Riempie i posti vuoti con il computer e parte. Se il torneo è finito, lo stesso ordine riapre le iscrizioni.
+        void CominciaTorneo()
+        {
+            if (torneo.Fase == FaseTorneo.Finito)
+            {
+                for (int i = partecipanti.Count - 1; i >= 0; i--) if (partecipanti[i].connessione <= 0) Togli(partecipanti[i]);
+                ArenaScelta = Random.Range(0, Arene.Tutte.Count);
+                torneo.Ricomincia();
+                return;
+            }
+            if (torneo.Fase != FaseTorneo.Iscrizione) return;
+            var caso = new System.Random();
+            var nomi = new List<string>(NomiComputer);
+            for (int n = 1; partecipanti.Count < Tabellone.Partecipanti; n++)
+            {
+                int quale = caso.Next(nomi.Count);
+                Partecipante bot = Metti(-n, 0, "Bot " + nomi[quale]);
+                nomi.RemoveAt(quale);
+                bot.personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = -n };
+                bot.personaggio.Bot = new Bot(0.35f + 0.35f * (float)caso.NextDouble(), caso.Next());
+            }
+            torneo.Comincia(partecipanti.ConvertAll(p => p.personaggio), Netcode.Tick.TickIndexForValidTick);
         }
 
         /// <summary>Chiama o manda via l'avversario di prova.</summary>

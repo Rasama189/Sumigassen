@@ -25,6 +25,8 @@ namespace Sumi.Aspetto
             this.velo = velo;
         }
 
+        public void Spegni() { foreach (Transform t in pezzi.Values) if (t.gameObject.activeSelf) t.gameObject.SetActive(false); }
+
         public void Distruggi() { foreach (Material m in materiali) Object.Destroy(m); }
 
         Material Velato(Color c, float bordo, float onda = 0f)

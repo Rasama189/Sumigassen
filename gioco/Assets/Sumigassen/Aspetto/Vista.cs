@@ -1,12 +1,35 @@
 using Sumi.Regole;
 using Sumi.Rete;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Sumi.Aspetto
 {
     /// <summary>Chi si vede da questo PC. Le stesse regole valgono per la scena, la minimappa, l'aggancio e la mira.</summary>
+    [NoAutoStaticsCleanup]
     public static class Vista
     {
+        /// <summary>Chi guarda da spettatore segue uno dei due combattenti: il primo o il secondo.</summary>
+        public static int Seguito { get; set; }
+
+        /// <summary>Il personaggio al centro dello schermo: il proprio, oppure quello che si sta guardando.</summary>
+        public static PersonaggioInRete Protagonista
+        {
+            get
+            {
+                if (IncontroInRete.Osservato == 0) return PersonaggioInRete.Locale;
+                PersonaggioInRete primo = null, scelto = null;
+                int n = 0;
+                foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
+                {
+                    if (p.Incontro != IncontroInRete.Osservato) continue;
+                    primo ??= p;
+                    if (n++ == (Seguito & 1)) scelto = p;
+                }
+                return scelto != null ? scelto : primo;
+            }
+        }
+
         /// <summary>Falso se è invisibile, nel fumo, troppo lontano nel buio, o se chi gioca è accecato.</summary>
         public static bool SiVede(PersonaggioInRete chi)
         {

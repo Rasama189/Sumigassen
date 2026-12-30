@@ -18,6 +18,7 @@ namespace Sumi.Simulatore
             "controlli" => Controlli(a.Length > 1 ? a[1] : ""),
             "equilibrio" => Equilibrio.Tutte(a),
             "tara" => Equilibrio.Tara(a),
+            "tornei" => Tornei.Gioca(a),
             _ => Errore()
         };
 

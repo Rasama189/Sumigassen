@@ -56,6 +56,9 @@ namespace Sumi.Aspetto
 
         void LateUpdate()
         {
+            // Si disegna solo chi sta sul foglio che si guarda: in un torneo gli altri quattordici non servono.
+            IncontroInRete guardato = IncontroInRete.Attuale;
+            if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; } bolla?.Spegni(); return; }
             if (io.Combattente.vita <= 0f && io.Azione.risorsa <= 0f && figura == null) return;
             if (figura == null || vestito != io.Sottoclasse) Vesti();
 
@@ -79,7 +82,7 @@ namespace Sumi.Aspetto
             velocita = Vector3.Lerp(velocita, (transform.position - precedente) / dt, 1f - Mathf.Exp(-14f * dt));
             precedente = transform.position;
 
-            (Posa voluta, float rapidita) = Scegli(s, a, ora);
+            (Posa voluta, float rapidita) = Scegli(s, a, ora, guardato);
             attuale = Posa.Tra(attuale, voluta, 1f - Mathf.Exp(-rapidita * dt));
             attuale.Applica(figura);
         }
@@ -126,13 +129,13 @@ namespace Sumi.Aspetto
 
         // ---------- scelta della posa ----------
 
-        (Posa, float) Scegli(in StatoCombattente s, in StatoAzione a, uint ora)
+        (Posa, float) Scegli(in StatoCombattente s, in StatoAzione a, uint ora, IncontroInRete guardato)
         {
             bool lancia = stile.mosse != Mosse.Pugni;
             if (s.vita <= 0f) return (Posa.ATerra, 9f);
             if (s.Ha(Stato.Sospeso, ora)) return (Posa.InAria(-1f), 6f);
             if (ora < s.congelatoFino) return (attuale, 0f);
-            if (ora < s.storditoFino || ora < s.scopertoFino && IncontroInRete.Attuale != null && IncontroInRete.Attuale.Fase == Fase.InCorso) return (Posa.Stordito(Time.time), 12f);
+            if (ora < s.storditoFino || ora < s.scopertoFino && guardato.Fase == Fase.InCorso) return (Posa.Stordito(Time.time), 12f);
             if (ora < s.bozzoloFino) return (Posa.DiSpell(Posa.Gesto.SuDiSe).carica, 14f);
             if (ora < s.inAriaFino) return (Posa.ColpitoForte, 14f);
 

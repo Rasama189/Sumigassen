@@ -35,6 +35,7 @@ namespace Sumi.Interfaccia
         Mappa mappa;
         InputAction[] premute;
 
+        bool aiutoAperto = true;
         float gridoFino;
         readonly Dictionary<PersonaggioInRete, uint> ultimiColpi = new();
         readonly List<(Label testo, Vector3 dove, float nato)> volanti = new();
@@ -117,9 +118,10 @@ namespace Sumi.Interfaccia
 
         void Update()
         {
-            PersonaggioInRete io = PersonaggioInRete.Locale;
-            // Mentre si sceglie si vede solo la schermata di scelta.
-            bool sceglie = io != null && io.ComandiSospesi;
+            // Da spettatori si vede tutto con gli occhi di chi si segue.
+            PersonaggioInRete io = Vista.Protagonista;
+            bool spettatore = io != PersonaggioInRete.Locale;
+            bool sceglie = spettatore ? TelecameraGiocatore.SchermataAperta : io != null && (io.ComandiSospesi || io.Incontro == 0);
             Mostra(hud, !sceglie);
             if (sceglie) return;
             Tastiera();
@@ -136,7 +138,9 @@ namespace Sumi.Interfaccia
             AggiornaIncontro(io, ora);
             AggiornaRete(io, ora);
             AggiornaNumeri();
-            AvvisaSeImpedito(io, ora);
+            if (!spettatore) AvvisaSeImpedito(io, ora);
+            Mostra(mirino, !spettatore);
+            Mostra(aiuto, aiutoAperto && !spettatore && TorneoInRete.Attuale == null);
 
             foglioMappa.style.display = OpzioniGioco.Minimappa ? DisplayStyle.Flex : DisplayStyle.None;
             if (OpzioniGioco.Minimappa) mappa.Aggiorna();
@@ -147,7 +151,7 @@ namespace Sumi.Interfaccia
         {
             Keyboard k = Keyboard.current;
             if (k == null) return;
-            if (k.hKey.wasPressedThisFrame) aiuto.style.display = aiuto.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
+            if (k.hKey.wasPressedThisFrame) aiutoAperto = !aiutoAperto;
             if (PersonaggioInRete.Locale == null || IncontroInRete.Attuale == null) return;
             if (k.bKey.wasPressedThisFrame && IncontroInRete.Attuale.Fase == Fase.Attesa) AvvioSessione.Attuale.Ordina(Ordine.Computer);
             if (!k.cKey.wasPressedThisFrame) return;
@@ -182,9 +186,11 @@ namespace Sumi.Interfaccia
             for (int i = 0; i < SetSpell.Posti; i++)
             {
                 Spell x = Schede.Trova(io.Set[i + 1]);
+                // All'inizio del torneo si hanno solo tre spell: i posti vuoti non si mostrano.
+                Mostra(spell[i], x != null);
                 if (x == null) continue;
-                float mancano = Tempo.Mancano(a.Pronta(i + 1), ora);
-                spell[i].Imposta(Icone.Di(x), colore, mancano / x.ricarica, mancano, x.costo > 0f ? Intero(Azioni.CostoOra(x, a)) : "", a.risorsa < Azioni.CostoOra(x, a) || s.SenzaSpell(ora) && !x.sempre || io.FuoriPortata(i + 1), a.azione == x.id);
+                float mancano = Tempo.Mancano(a.Pronta(i + 1), ora), ricarica = Azioni.RicaricaDi(x, io.Set, io.Doti);
+                spell[i].Imposta(Icone.Di(x), colore, mancano / ricarica, mancano, x.costo > 0f ? Intero(Azioni.CostoOra(x, a)) : "", a.risorsa < Azioni.CostoOra(x, a) || s.SenzaSpell(ora) && !x.sempre || io.FuoriPortata(i + 1), a.azione == x.id);
             }
 
             ParametriMovimento p = ParametriMovimento.Base;
@@ -197,7 +203,7 @@ namespace Sumi.Interfaccia
 
         void AggiornaNemico(PersonaggioInRete io)
         {
-            PersonaggioInRete n = aggancio.Bersaglio;
+            PersonaggioInRete n = io == PersonaggioInRete.Locale ? aggancio.Bersaglio : null;
             if (n == null)
                 foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
                     if (io.Contro(x) && (n == null || Vector3.Distance(x.transform.position, io.transform.position) < Vector3.Distance(n.transform.position, io.transform.position))) n = x;
@@ -292,6 +298,8 @@ namespace Sumi.Interfaccia
             string a = i.Fase switch
             {
                 Fase.ContoAllaRovescia => Mathf.CeilToInt(mancano).ToString(),
+                // Nel torneo non c'è una schermata di fine: basta la scritta, poi si torna al tabellone.
+                Fase.Finito when TorneoInRete.Attuale != null => i.Stato.vincitore == io.Numero ? "Vittoria" : "Sconfitta",
                 Fase.InCorso when mancano > Numeri.DurataMatch - 0.8f => "Via!",
                 _ => ""
             };

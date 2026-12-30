@@ -70,9 +70,9 @@ namespace Sumi.Interfaccia
             }
 
             foreach (PersonaggioInRete x in PersonaggioInRete.Tutti)
-                if (x != PersonaggioInRete.Locale && Vista.SiVede(x) && x.Incontro == incontro.Stato.numero && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
+                if (x != Vista.Protagonista && Vista.SiVede(x) && x.Incontro == incontro.Stato.numero && x.Combattente.vita > 0f) Tondo(p, Punto(x.transform.position), 8f, Tavolozza.Sigillo, true);
 
-            PersonaggioInRete io = PersonaggioInRete.Locale;
+            PersonaggioInRete io = Vista.Protagonista;
             if (io == null || io.Incontro != incontro.Stato.numero) return;
             Vector2 qui = Punto(io.transform.position);
             float r = io.AngoloVista * Mathf.Deg2Rad;

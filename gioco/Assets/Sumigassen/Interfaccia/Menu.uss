@@ -4,9 +4,9 @@
 .menu-velo { background-color: rgba(21, 22, 28, 0.55); align-items: center; justify-content: center; }
 .menu-foglio { position: absolute; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
 .menu-macchia { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.menu-colonna { position: absolute; left: 150px; top: 150px; width: 620px; }
+.menu-colonna { position: absolute; left: 150px; top: 110px; width: 620px; }
 .menu .menu-titolo { font-size: 118px; -unity-font-style: bold; margin-left: -6px; }
-.menu .menu-sotto { font-size: 24px; margin: 0 0 40px 4px; }
+.menu .menu-sotto { font-size: 24px; margin: 0 0 30px 4px; }
 .menu .menu-etichetta { font-size: 20px; -unity-font-style: bold; margin: 0 0 6px 4px; }
 .menu-riga { flex-direction: row; align-items: center; }
 .menu-campo { height: 56px; margin: 0 0 22px 0; flex-grow: 1; font-size: 26px; }
@@ -53,3 +53,32 @@
 .stanza-codice { position: absolute; left: 60px; top: 50px; padding: 12px 22px; align-items: flex-start; }
 .menu .codice-grande { font-size: 40px; -unity-font-style: bold; letter-spacing: 4px; }
 .rientro { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(21, 22, 28, 0.6); }
+
+.menu .torneo-titolo { position: absolute; left: 60px; top: 34px; font-size: 52px; -unity-font-style: bold; }
+.menu .torneo-sotto { position: absolute; left: 62px; top: 100px; font-size: 21px; color: #4B4C55; }
+.menu .torneo-tempo { position: absolute; right: 60px; top: 28px; font-size: 76px; -unity-font-style: bold; }
+.menu .torneo-tempo.fretta { color: #D3222F; }
+.torneo-nome { position: absolute; width: 198px; height: 38px; font-size: 16px; padding: 0 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: #15161C; -unity-text-align: middle-left; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.torneo-nome.mio { background-color: #15161C; color: white; -unity-font-style: bold; }
+.torneo-nome.perso { opacity: 0.45; }
+.torneo-nome.vivo { background-color: #D3222F; color: white; width: 104px; -unity-font-style: bold; -unity-text-align: middle-center; opacity: 1; }
+.torneo-nome.vivo:hover { background-color: #15161C; }
+.torneo-destra { position: absolute; left: 1230px; top: 150px; width: 630px; bottom: 60px; }
+.torneo-piede { position: absolute; bottom: 0; right: 0; }
+.torneo-piede .menu-bottone { height: 56px; font-size: 22px; margin: 0; }
+.menu .torneo-sezione { font-size: 28px; -unity-font-style: bold; margin: 2px 0 10px 4px; white-space: normal; }
+.menu .torneo-iscritto { font-size: 23px; margin: 0 0 4px 4px; }
+.menu .torneo-campione { font-size: 62px; -unity-font-style: bold; color: #D3222F; white-space: normal; margin-bottom: 8px; }
+.menu .torneo-bene { font-size: 21px; -unity-font-style: bold; color: #B37B00; white-space: normal; margin: 0 0 12px 4px; }
+.torneo-destra > .menu-etichetta { margin-top: 10px; }
+.torneo-destra > .menu-nota { margin: 0 0 16px 4px; font-size: 21px; }
+.torneo-destra > .menu-bottone { margin-top: 12px; }
+.torneo-talenti { flex-direction: row; margin-bottom: 10px; }
+.talento { flex-grow: 1; flex-basis: 0; min-height: 124px; margin: 0 8px 0 0; padding: 10px 14px; background-color: #ECEBE6; color: #15161C; border-width: 3px; border-color: rgba(21, 22, 28, 0); border-radius: 6px 14px 7px 12px; -unity-text-align: upper-left; white-space: normal; }
+.talento:hover { border-color: #15161C; }
+.talento:focus { border-color: #FF2B8A; }
+.talento.preso { background-color: #15161C; color: white; }
+.menu .talento-nome { font-size: 21px; -unity-font-style: bold; white-space: normal; }
+.menu .talento-effetto { font-size: 17px; white-space: normal; margin-top: 4px; }
+.guarda-barra { position: absolute; left: 0; right: 0; bottom: 18px; -unity-text-align: middle-center; font-size: 21px; -unity-font-style: bold; }
+.menu .guarda-testo { background-color: #FBFAF5; padding: 6px 18px; border-radius: 6px; align-self: center; font-size: 21px; -unity-font-style: bold; position: absolute; bottom: 14px; }

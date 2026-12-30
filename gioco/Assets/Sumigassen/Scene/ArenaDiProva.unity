@@ -1146,6 +1146,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sumi.Rete::Sumi.Rete.GeneratoreGiocatori
   prefabGiocatore: {fileID: 7112029775530608769, guid: 0574414a41d0a3e4cb5263cb15f954b7, type: 3}
   prefabIncontro: {fileID: 69283713155399807, guid: d9c50824adb862a4db4bd0620e83fd38, type: 3}
+  prefabTorneo: {fileID: 69283713155399807, guid: 3c7e108c56dea3f4ea69868ef227fb77, type: 3}
 --- !u!4 &2064014571
 Transform:
   m_ObjectHideFlags: 0

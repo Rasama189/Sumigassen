@@ -334,6 +334,7 @@ namespace Sumi.Rete
         /// <summary>Rimette tutti al posto di partenza e fa partire il conto alla rovescia.</summary>
         public void Via(uint ora)
         {
+            Monta();
             Allinea();
             arena.Ricomincia();
             foreach (var (p, c) in combattenti) { p.TornaAllaPartenza(); p.Scrivi(c); }
