@@ -63,7 +63,8 @@ namespace Sumi.Interfaccia
             }
             bool aspetta = io.ContinuaPer == s.ripresa;
             avanti.SetEnabled(!aspetta);
-            avanti.Scrivi((aspetta ? "Aspettiamo l'altro" : "Rivincita") + $" ({Mathf.CeilToInt(Tempo.Mancano(s.fine, ora))})");
+            bool solo = altro == null || altro.Assente != 0;
+            avanti.Scrivi((aspetta ? "Aspettiamo l'altro" : solo ? "Continua" : "Rivincita") + $" ({Mathf.CeilToInt(Tempo.Mancano(s.fine, ora))})");
         }
     }
 }

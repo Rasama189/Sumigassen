@@ -53,6 +53,12 @@ namespace Sumi.Rete
         /// <summary>Vero mentre i posti sono fissati: chi cade può solo rientrare, nessun altro può entrare.</summary>
         bool InGioco => Modo == Modo.Torneo ? torneo != null && torneo.Fase != FaseTorneo.Iscrizione : incontro != null && incontro.Fase is Fase.ContoAllaRovescia or Fase.InCorso;
 
+        /// <summary>
+        /// Vero finché il posto di chi è caduto va tenuto. Nel duello dura anche per la schermata finale: se il personaggio sparisse subito,
+        /// chi è rimasto non vedrebbe di aver vinto.
+        /// </summary>
+        bool PostiTenuti => InGioco || Modo == Modo.Duello && incontro != null && incontro.Fase == Fase.Finito;
+
         void OnEnable() => Netcode.OnConnectionEvent += QuandoCambiaUnaConnessione;
         void OnDisable() => Netcode.OnConnectionEvent -= QuandoCambiaUnaConnessione;
 
@@ -86,8 +92,8 @@ namespace Sumi.Rete
             // Se chi ha aperto il torneo se ne va, comanda il prossimo entrato.
             Partecipante capo = partecipanti.Find(p => p.Umano);
             if (torneo != null && capo?.personaggio != null && torneo.Stato.capo != capo.personaggio.Numero) torneo.ImpostaCapo(capo.personaggio.Numero);
-            // Finito il match, chi non è rientrato lascia il posto.
-            if (Modo == Modo.Duello && !InGioco)
+            // Chiusa la schermata finale, chi non è rientrato lascia il posto.
+            if (Modo == Modo.Duello && !PostiTenuti)
                 for (int i = partecipanti.Count - 1; i >= 0; i--) if (partecipanti[i].connessione == 0) Togli(partecipanti[i]);
         }
 
@@ -151,7 +157,7 @@ namespace Sumi.Rete
             daPresentare.Remove(connessione);
             Partecipante p = partecipanti.Find(x => x.connessione == connessione && x.Umano);
             if (p == null) return;
-            if (!InGioco) { Togli(p); return; }
+            if (!PostiTenuti) { Togli(p); return; }
             // Il personaggio resta lì, fermo, e può essere colpito.
             p.connessione = 0;
             p.personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = Computer - 100 };
