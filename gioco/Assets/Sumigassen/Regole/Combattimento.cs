@@ -76,11 +76,35 @@ namespace Sumi.Regole
         public uint Ora { get; private set; }
         /// <summary>Il centro dell'arena nel mondo.</summary>
         public Vector3 centro;
+        /// <summary>Applica la taratura delle sottoclassi. I controlli sui numeri del documento la spengono.</summary>
+        public bool tarato = true;
 
         public event Action<Entita> Nata;
         public event Action<Entita> Finita;
         /// <summary>Danno inflitto: autore, vittima, quantità, numero dell'azione (zero per il danno nel tempo).</summary>
         public event Action<Combattente, Combattente, float, int> Danneggiato;
+
+        /// <summary>
+        /// Scorre le entità anche se nel frattempo ne nascono altre: un colpo può far esplodere una copia, e l'esplosione è un'entità nuova.
+        /// Quelle finite si tolgono solo in TogliFinite.
+        /// </summary>
+        readonly struct Elenco
+        {
+            readonly List<Entita> lista;
+            public Elenco(List<Entita> lista) => this.lista = lista;
+            public Scorri GetEnumerator() => new(lista);
+
+            public struct Scorri
+            {
+                readonly List<Entita> lista;
+                int i;
+                public Scorri(List<Entita> lista) { this.lista = lista; i = -1; }
+                public bool MoveNext() => ++i < lista.Count;
+                public readonly Entita Current => lista[i];
+            }
+        }
+
+        Elenco Tutte => new(entita);
 
         public Combattimento(IMondo mondo) => this.mondo = mondo;
 
@@ -98,7 +122,7 @@ namespace Sumi.Regole
             sospesi.RemoveAll(x => x.autore == c || x.vittima == c);
             annunci.RemoveAll(x => x.autore == c || x.vittima == c);
             slanci.RemoveAll(x => x.autore == c);
-            foreach (Entita e in entita) if (e.autore == c) e.finita = true;
+            foreach (Entita e in Tutte) if (e.autore == c) e.finita = true;
         }
 
         /// <summary>Toglie dall'arena ciò che le spell ci hanno lasciato.</summary>
@@ -108,7 +132,7 @@ namespace Sumi.Regole
             annunci.Clear();
             slanci.Clear();
             programma.Clear();
-            foreach (Entita e in entita) { e.finita = true; e.allaFine = null; }
+            foreach (Entita e in Tutte) { e.finita = true; e.allaFine = null; }
             TogliFinite();
         }
 
@@ -210,7 +234,7 @@ namespace Sumi.Regole
             if (!Mischia(c, portata, Numeri.AngoloBase, effetti, Azioni.AttaccoBase, c.a.inizio, null)) SpezzaCatena(c);
 
             // Le copie d'argilla ripetono i colpi di chi le ha fatte.
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
                 if (e.bestia?.aspetto == AspettoCreatura.DoppioDArgilla && e.autore == c && !e.finita)
                     foreach (Combattente v in combattenti)
                         if (Nemico(c, v) && Distanza(v.posizione, e.posizione) < 2.8f) Infliggi(c, v, effetti.danno * 0.6f, false, 0);
@@ -264,7 +288,7 @@ namespace Sumi.Regole
                 Sospendi(autore, v, effetti, azione, istanza, autore.posizione, true, poi);
                 colpito = true;
             }
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
             {
                 if (!Abbattibile(e, autore)) continue;
                 Vector3 d = e.posizione - autore.posizione;
@@ -285,7 +309,7 @@ namespace Sumi.Regole
                 Sospendi(autore, v, effetti, azione, istanza, da, false, poi);
                 colpito = true;
             }
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
                 if (Abbattibile(e, autore) && NellaLinea(e.posizione, da, verso, lunga, mezzaLarga + e.dati.raggio)) ColpisciBestia(e, autore, effetti.danno, azione);
             return colpito;
         }
@@ -318,7 +342,7 @@ namespace Sumi.Regole
 
         internal bool MuroInMezzo(Combattente autore, Vector3 da, Vector3 a)
         {
-            foreach (Entita e in entita) if (e.autore != autore && !e.finita && e.Ferma(da, a)) return true;
+            foreach (Entita e in Tutte) if (e.autore != autore && !e.finita && e.Ferma(da, a)) return true;
             return false;
         }
 
@@ -454,7 +478,9 @@ namespace Sumi.Regole
         {
             if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return;
 
-            danno *= Schede.TaraturaDi(autore.sottoclasse) * (1f + autore.doti.danno);
+            // L'attacco base è uguale per tutti: la taratura tocca solo le spell.
+            if (tarato && azione != Azioni.AttaccoBase) danno *= Schede.TaraturaDi(autore.sottoclasse);
+            danno *= 1f + autore.doti.danno;
             if (Schede.Batte(autore.Elemento, v.Elemento) && !v.doti.senzaDebolezza) danno *= 1f + Numeri.VantaggioElementale;
             if (autore.s.Ha(Stato.Potenziato, Ora)) danno *= 1.25f;
             if (autore.s.Ha(Stato.Debole, Ora)) danno *= 0.65f;
@@ -532,7 +558,7 @@ namespace Sumi.Regole
         {
             if (!c.Vivo || c.s.Ha(Stato.NienteCure, Ora) || quanto <= 0f) return;
             quanto *= 1f + c.doti.cura;
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
                 if (e.suolo?.cureDeboli == true && e.autore != c && e.Contiene(c.posizione, Ora)) quanto *= 0.5f;
             float prima = c.s.vita;
             c.s.vita = Mathf.Min(c.VitaMassima, prima + quanto);
@@ -588,10 +614,14 @@ namespace Sumi.Regole
         internal void Lanciati(Combattente autore, Spell spell, uint istanza, float metri, float secondi, float raggio, Effetti effetti, bool trapassa, Action<Combattente> poi, Action manca)
         {
             Vector3 verso = Quaternion.Euler(0f, autore.a.angolo, 0f) * Vector3.forward;
+            // Una corsa si ferma prima del margine: buttarsi fuori da soli non deve essere un incidente.
+            while (metri > 0.5f && VicinoAlMargine(autore.posizione + verso * metri)) metri -= 0.5f;
             autore.s.spinta = verso * (metri / secondi);
             autore.s.spintaFino = Ora + Tempo.Istanti(secondi);
             slanci.Add(new Slancio { autore = autore, spell = spell, istanza = istanza, effetti = effetti, raggio = raggio, trapassa = trapassa, poi = poi, manca = manca, fino = autore.s.spintaFino });
         }
+
+        bool VicinoAlMargine(Vector3 p) => Mathf.Max(Mathf.Abs(p.x - centro.x), Mathf.Abs(p.z - centro.z)) > Arena.MezzoLato - 1f;
 
         bool AvanzaSlancio(Slancio x)
         {

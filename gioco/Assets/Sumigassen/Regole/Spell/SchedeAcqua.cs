@@ -131,7 +131,7 @@ namespace Sumi.Regole
                 nome = "Serpente d'acqua", descrizione = "Combatte al tuo comando per 8 secondi",
                 genere = Genere.Potenziamento, mira = ModoMira.SuDiSe, costo = 25, ricarica = 17, preparazione = 0.45f,
                 quando = (io, altro, d, ora) => d < 14,
-                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 0.9f, new Bestia { aspetto = AspettoCreatura.Serpente, vita = 95, durata = 8, velocita = 5.2f, portata = 2.4f, ogni = 1.6f, morso = new Effetti { danno = 21 } }); }
+                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 0.9f, new Bestia { aspetto = AspettoCreatura.Serpente, vita = 95, durata = 8, velocita = 5.2f, portata = 2.4f, ogni = 1.6f, morso = new Effetti { danno = 26 } }); }
             },
             new Spell
             {
@@ -141,7 +141,7 @@ namespace Sumi.Regole
                 {
                     l.CongedaGrandi();
                     l.Evoca(l.Punto, 1.6f, new Bestia { aspetto = AspettoCreatura.Kraken, vita = 0, ferma = true, velocita = 0, durata = 2.6f });
-                    l.Area(l.Punto, 4.2f, new Effetti { danno = 90, controllo = Controllo.LanciaInAria, controlloPer = 1.1f, reazione = Reazione.Pesante }, v => l.Dopo(1.1f, () => l.Colpisci(v, new Effetti { danno = 115, reazione = Reazione.Pesante }, 2.5f)));
+                    l.Area(l.Punto, 4.2f, new Effetti { danno = 90, controllo = Controllo.LanciaInAria, controlloPer = 1.1f, reazione = Reazione.Pesante }, v => l.Dopo(1.1f, () => l.Colpisci(v, new Effetti { danno = 135, reazione = Reazione.Pesante }, 2.5f)));
                 }
             },
             new Spell
@@ -177,7 +177,7 @@ namespace Sumi.Regole
                 nome = "Squalo bianco", descrizione = "Una creatura grande che caccia per 10 secondi",
                 genere = Genere.Potenziamento, turno = 4, mira = ModoMira.SuDiSe, costo = 30, ricarica = 22, preparazione = 0.5f,
                 quando = (io, altro, d, ora) => d < 16,
-                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 1.1f, new Bestia { aspetto = AspettoCreatura.SqualoBianco, vita = 130, durata = 10, velocita = 6, portata = 2.6f, ogni = 1.7f, morso = new Effetti { danno = 27, reazione = Reazione.Pesante } }); }
+                effetto = l => { l.CongedaGrandi(); l.Evoca(l.Qui + l.Verso * 2, 1.1f, new Bestia { aspetto = AspettoCreatura.SqualoBianco, vita = 130, durata = 10, velocita = 6, portata = 2.6f, ogni = 1.7f, morso = new Effetti { danno = 22, reazione = Reazione.Pesante } }); }
             },
             new Spell
             {
@@ -188,7 +188,7 @@ namespace Sumi.Regole
                     // Emerge dove l'avversario sta andando, non dove è: chi cambia direzione lo evita.
                     Combattente v = l.Avversario;
                     if (v == null) return;
-                    l.CadeDallAlto(l.SulFoglio(v.posizione + v.passo * 28), 3.1f, 0.8f, new Effetti { danno = 78, reazione = Reazione.Pesante }, variante: (int)AspettoCreatura.Leviatano);
+                    l.CadeDallAlto(l.SulFoglio(v.posizione + v.passo * 28), 3.1f, 0.8f, new Effetti { danno = 62, reazione = Reazione.Pesante }, variante: (int)AspettoCreatura.Leviatano);
                 })
             },
         };

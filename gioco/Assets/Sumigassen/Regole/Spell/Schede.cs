@@ -32,29 +32,30 @@ namespace Sumi.Regole
                 {
                     spell[i].id = primo + i + 1;
                     spell[i].sottoclasse = s;
+                    if (r == Risorsa.Potere) spell[i].ricarica = MathF.Round(spell[i].ricarica * Numeri.RicaricaPotere);
                     perNumero[spell[i].id] = spell[i];
                 }
                 tutti[(int)s] = new Chi { nome = nome, elemento = e, risorsa = r, mischia = mischia, taratura = taratura, ruolo = ruolo, spell = spell };
             }
 
-            Metti(Sottoclasse.Lava, "Lava", Elemento.Fuoco, Risorsa.Energia, true, 1f, "Resiste in mischia: muri, pozze e armature di roccia fusa", SchedeLava.Tutte());
-            Metti(Sottoclasse.Plasma, "Plasma", Elemento.Fuoco, Risorsa.Mana, false, 1f, "Danno puro: una massa incandescente che cambia forma", SchedePlasma.Tutte());
-            Metti(Sottoclasse.Cenere, "Cenere", Elemento.Fuoco, Risorsa.Mana, false, 1f, "Nasconde nel fumo e consuma poco alla volta", SchedeCenere.Tutte());
-            Metti(Sottoclasse.Ghiaccio, "Ghiaccio", Elemento.Acqua, Risorsa.Mana, false, 1f, "Congela e rallenta da lontano", SchedeGhiaccio.Tutte());
-            Metti(Sottoclasse.ProfonditaMarine, "Profondità marine", Elemento.Acqua, Risorsa.Mana, false, 1f, "Pressione, correnti e annegamento", SchedeProfonditaMarine.Tutte());
-            Metti(Sottoclasse.BestieMarine, "Bestie marine", Elemento.Acqua, Risorsa.Mana, false, 1f, "Evoca creature del mare, una sola grande alla volta", SchedeBestieMarine.Tutte());
-            Metti(Sottoclasse.Fulmine, "Fulmine", Elemento.Aria, Risorsa.Mana, false, 1f, "Danno istantaneo a distanza", SchedeFulmine.Tutte());
-            Metti(Sottoclasse.LamaDelVento, "Lama del vento", Elemento.Aria, Risorsa.Energia, true, 1f, "Mischia velocissima, tagli e contrattacchi", SchedeLamaDelVento.Tutte());
-            Metti(Sottoclasse.Vuoto, "Vuoto", Elemento.Aria, Risorsa.Mana, false, 1f, "Soffoca e silenzia chi lancia spell", SchedeVuoto.Tutte());
-            Metti(Sottoclasse.Fango, "Fango", Elemento.Terra, Risorsa.Energia, true, 1f, "Impantana e trattiene, poi colpisce da vicino", SchedeFango.Tutte());
-            Metti(Sottoclasse.Modellatore, "Modellatore", Elemento.Terra, Risorsa.Mana, false, 1f, "Trasforma il campo di gioco con la roccia", SchedeModellatore.Tutte());
-            Metti(Sottoclasse.Ossidiana, "Ossidiana", Elemento.Terra, Risorsa.Energia, true, 1f, "Guerriero pesante: conficca schegge e le fa esplodere", SchedeOssidiana.Tutte());
-            Metti(Sottoclasse.Warlock, "Warlock", Elemento.Oscurita, Risorsa.Potere, false, 1f, "Evoca non morti e demoni che caricano il suo potere", SchedeWarlock.Tutte());
-            Metti(Sottoclasse.Maledizioni, "Maledizioni", Elemento.Oscurita, Risorsa.Potere, false, 1f, "Attacca la mente: paura, incubi, comandi invertiti", SchedeMaledizioni.Tutte());
-            Metti(Sottoclasse.Ombra, "Ombra", Elemento.Oscurita, Risorsa.Energia, true, 1f, "Assassino che sparisce e colpisce alle spalle", SchedeOmbra.Tutte());
-            Metti(Sottoclasse.Sacerdote, "Sacerdote", Elemento.Luce, Risorsa.Potere, false, 1f, "Si cura e si protegge, poi punisce", SchedeSacerdote.Tutte());
-            Metti(Sottoclasse.Prisma, "Prisma", Elemento.Luce, Risorsa.Potere, false, 1f, "Ingannatore: raggi che rimbalzano, riflessi e copie", SchedePrisma.Tutte());
-            Metti(Sottoclasse.PaladinoDelSole, "Paladino del sole", Elemento.Luce, Risorsa.Energia, true, 1f, "Mischia, stelle e costellazioni che esplodono", SchedePaladinoDelSole.Tutte());
+            Metti(Sottoclasse.Lava, "Lava", Elemento.Fuoco, Risorsa.Energia, true, 1.31f, "Resiste in mischia: muri, pozze e armature di roccia fusa", SchedeLava.Tutte());
+            Metti(Sottoclasse.Plasma, "Plasma", Elemento.Fuoco, Risorsa.Mana, false, 0.92f, "Danno puro: una massa incandescente che cambia forma", SchedePlasma.Tutte());
+            Metti(Sottoclasse.Cenere, "Cenere", Elemento.Fuoco, Risorsa.Mana, false, 0.71f, "Nasconde nel fumo e consuma poco alla volta", SchedeCenere.Tutte());
+            Metti(Sottoclasse.Ghiaccio, "Ghiaccio", Elemento.Acqua, Risorsa.Mana, false, 1.39f, "Congela e rallenta da lontano", SchedeGhiaccio.Tutte());
+            Metti(Sottoclasse.ProfonditaMarine, "Profondità marine", Elemento.Acqua, Risorsa.Mana, false, 0.71f, "Pressione, correnti e annegamento", SchedeProfonditaMarine.Tutte());
+            Metti(Sottoclasse.BestieMarine, "Bestie marine", Elemento.Acqua, Risorsa.Mana, false, 0.66f, "Evoca creature del mare, una sola grande alla volta", SchedeBestieMarine.Tutte());
+            Metti(Sottoclasse.Fulmine, "Fulmine", Elemento.Aria, Risorsa.Mana, false, 0.81f, "Danno istantaneo a distanza", SchedeFulmine.Tutte());
+            Metti(Sottoclasse.LamaDelVento, "Lama del vento", Elemento.Aria, Risorsa.Energia, true, 1.21f, "Mischia velocissima, tagli e contrattacchi", SchedeLamaDelVento.Tutte());
+            Metti(Sottoclasse.Vuoto, "Vuoto", Elemento.Aria, Risorsa.Mana, false, 0.74f, "Soffoca e silenzia chi lancia spell", SchedeVuoto.Tutte());
+            Metti(Sottoclasse.Fango, "Fango", Elemento.Terra, Risorsa.Energia, true, 1.03f, "Impantana e trattiene, poi colpisce da vicino", SchedeFango.Tutte());
+            Metti(Sottoclasse.Modellatore, "Modellatore", Elemento.Terra, Risorsa.Mana, false, 0.60f, "Trasforma il campo di gioco con la roccia", SchedeModellatore.Tutte());
+            Metti(Sottoclasse.Ossidiana, "Ossidiana", Elemento.Terra, Risorsa.Energia, true, 1.09f, "Guerriero pesante: conficca schegge e le fa esplodere", SchedeOssidiana.Tutte());
+            Metti(Sottoclasse.Warlock, "Warlock", Elemento.Oscurita, Risorsa.Potere, false, 0.51f, "Evoca non morti e demoni che caricano il suo potere", SchedeWarlock.Tutte());
+            Metti(Sottoclasse.Maledizioni, "Maledizioni", Elemento.Oscurita, Risorsa.Potere, false, 0.45f, "Attacca la mente: paura, incubi, comandi invertiti", SchedeMaledizioni.Tutte());
+            Metti(Sottoclasse.Ombra, "Ombra", Elemento.Oscurita, Risorsa.Energia, true, 1.20f, "Assassino che sparisce e colpisce alle spalle", SchedeOmbra.Tutte());
+            Metti(Sottoclasse.Sacerdote, "Sacerdote", Elemento.Luce, Risorsa.Potere, false, 0.50f, "Si cura e si protegge, poi punisce", SchedeSacerdote.Tutte());
+            Metti(Sottoclasse.Prisma, "Prisma", Elemento.Luce, Risorsa.Potere, false, 0.45f, "Ingannatore: raggi che rimbalzano, riflessi e copie", SchedePrisma.Tutte());
+            Metti(Sottoclasse.PaladinoDelSole, "Paladino del sole", Elemento.Luce, Risorsa.Energia, true, 1.13f, "Mischia, stelle e costellazioni che esplodono", SchedePaladinoDelSole.Tutte());
         }
 
         public static Spell Trova(int id) => perNumero.TryGetValue(id, out Spell s) ? s : null;

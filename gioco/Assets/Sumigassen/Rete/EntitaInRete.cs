@@ -26,6 +26,16 @@ namespace Sumi.Rete
         }
 
         public override void OnGhostSpawn() => tutte.Add(this);
+
+        // Un muro solido deve fermare le persone sul server e su ogni PC, altrimenti la previsione dei movimenti sbaglierebbe.
+        void Start()
+        {
+            DatiEntita d = dati.Value;
+            if (!d.solido) return;
+            var b = gameObject.AddComponent<BoxCollider>();
+            b.size = new Vector3(d.larghezza, d.altezza, 0.9f);
+            b.center = Vector3.up * d.altezza / 2f;
+        }
         public override void OnGhostDespawn() => tutte.Remove(this);
         void OnDestroy() => tutte.Remove(this);
     }

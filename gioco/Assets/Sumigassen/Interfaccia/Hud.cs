@@ -308,7 +308,7 @@ namespace Sumi.Interfaccia
             for (int i = 0; i < premute.Length; i++)
             {
                 if (!premute[i].WasPressedThisFrame()) continue;
-                string motivo = Azioni.Impedimento(io.Azione, io.Set, i + 1, ora) ?? (io.FuoriPortata(i + 1) ? "Troppo lontano" : null);
+                string motivo = Azioni.Impedimento(io.Azione, io.Combattente, io.Set, i + 1, ora) ?? (io.FuoriPortata(i + 1) ? "Troppo lontano" : null);
                 if (motivo != null && io.Azione.azione != io.Set[i + 1]) Grida(motivo, 0.9f);
                 else if (motivo == null) Grida(Schede.Trova(io.Set[i + 1]).nome);
             }

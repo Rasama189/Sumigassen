@@ -94,6 +94,7 @@ namespace Sumi.Rete
             if (!IsServer) return;
             arena = new Combattimento(new MondoUnity());
             arena.Nata += e => daMostrare.Add(e);
+            arena.Cambiata += e => { if (inScena.TryGetValue(e, out EntitaInRete vista) && vista != null) vista.Imposta(e.dati, stato.Value.numero); };
             arena.Finita += e =>
             {
                 if (!daMostrare.Remove(e) && inScena.Remove(e, out EntitaInRete vista)) daTogliere.Add(vista);

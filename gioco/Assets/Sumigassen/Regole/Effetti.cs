@@ -70,6 +70,9 @@ namespace Sumi.Regole
         public Action<Vector3> finisce;
         /// <summary>Un colpo a parte: si para da solo, anche se la stessa spell ne lancia altri.</summary>
         public bool istanzaPropria;
+        /// <summary>Quanti proiettili dello stesso lancio possono colpire la stessa persona. Zero: tutti.</summary>
+        public int alMassimo;
+        internal readonly System.Collections.Generic.Dictionary<int, int> presi = new();
     }
 
     /// <summary>Cosa fa un'area a terra a chi ci sta dentro.</summary>

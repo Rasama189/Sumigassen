@@ -78,7 +78,7 @@ namespace Sumi.Regole
                 {
                     var mie = l.Mie();
                     foreach (Entita e in mie) l.Sparisci(e);
-                    l.Cura(35 + 45 * Mathf.Min(3, mie.Count));
+                    l.Cura(25 + 35 * Mathf.Min(3, mie.Count));
                 }
             },
             new Spell
@@ -201,7 +201,7 @@ namespace Sumi.Regole
                 {
                     int n = 0;
                     foreach (Combattente v in l.Avversari()) n += l.Maledizioni(v);
-                    l.Cura(30 + 35 * n);
+                    l.Cura(25 + 28 * n);
                 }
             },
             new Spell
@@ -242,7 +242,7 @@ namespace Sumi.Regole
             {
                 nome = "Pugnale d'ombra", descrizione = "Fa più male se colpisce alle spalle",
                 genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 2.8f, costo = 15, ricarica = 6, preparazione = 0.4f, raggioMinaccia = 2.8f,
-                effetto = l => l.Mischia(2.8f, 120, new Effetti { danno = 46, bonus = DaDietro, reazione = Reazione.Pancia })
+                effetto = l => l.Mischia(2.8f, 120, new Effetti { danno = 52, bonus = DaDietro, reazione = Reazione.Pancia })
             },
             new Spell
             {
@@ -299,7 +299,7 @@ namespace Sumi.Regole
                     foreach (Combattente v in l.Avversari())
                     {
                         l.Su(v, Stato.NelBuio, 5);
-                        for (int i = 0; i < 6; i++) l.Annuncia(v, 0.5f + i * 0.72f, new Effetti { danno = 42, reazione = i % 2 == 0 ? Reazione.Testa : Reazione.Pancia }, () => true, x => l.Lampo(x.posizione, 1.2f));
+                        for (int i = 0; i < 6; i++) l.Annuncia(v, 0.5f + i * 0.72f, new Effetti { danno = 50, reazione = i % 2 == 0 ? Reazione.Testa : Reazione.Pancia }, () => true, x => l.Lampo(x.posizione, 1.2f));
                     }
                     l.Riuscita();
                 }
@@ -340,7 +340,7 @@ namespace Sumi.Regole
                 genere = Genere.Ultimate, superiore = true, turno = 4, mira = ModoMira.SuDiSe, costo = 40, ricarica = 45, preparazione = 0.6f,
                 effetto = l =>
                 {
-                    l.Zona(l.Centro, 24, 8, new Suolo { ovunque = true, stato = Stato.NelBuio, dannoAlSecondo = 17 });
+                    l.Zona(l.Centro, 24, 8, new Suolo { ovunque = true, stato = Stato.NelBuio, dannoAlSecondo = 9 });
                     l.Io(Stato.Invisibile, 8);
                     l.Io(Stato.Potenziato, 8);
                     l.Veloce(8);

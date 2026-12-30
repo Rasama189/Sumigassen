@@ -276,14 +276,14 @@ namespace Sumi.Regole
 
         bool SullaPropriaLava(Combattente c)
         {
-            foreach (Entita e in entita) if (e.Lava && e.autore == c && e.Contiene(c.posizione, Ora, 0.3f)) return true;
+            foreach (Entita e in Tutte) if (e.Lava && e.autore == c && e.Contiene(c.posizione, Ora, 0.3f)) return true;
             return false;
         }
 
         /// <summary>Vero se è infangato o cammina su un terreno infangato da qualcuno.</summary>
         internal bool SulFango(Combattente c)
         {
-            foreach (Entita e in entita) if (e.autore.sottoclasse == Sottoclasse.Fango && e.suolo != null && e.Contiene(c.posizione, Ora, 0.3f)) return true;
+            foreach (Entita e in Tutte) if (e.autore.sottoclasse == Sottoclasse.Fango && e.suolo != null && e.Contiene(c.posizione, Ora, 0.3f)) return true;
             return false;
         }
     }

@@ -123,8 +123,11 @@ namespace Sumi.Regole
             if (r.spinto)
             {
                 if (stato.inArrampicata) FinisciArrampicata(ref stato, p, istante);
-                stato.velocita = r.spinta.y != 0f ? r.spinta : new Vector3(r.spinta.x, stato.aTerra ? SpintaATerra : stato.velocita.y - p.gravita * tempo, r.spinta.z);
-                return stato.velocita * tempo;
+                Vector3 v = r.spinta.y != 0f ? r.spinta : new Vector3(r.spinta.x, stato.aTerra ? SpintaATerra : stato.velocita.y - p.gravita * tempo, r.spinta.z);
+                // Finita la spinta resta al massimo la velocità di una corsa: altrimenti si scivolerebbe per altri dieci metri, spesso fuori dal foglio.
+                Vector3 dopo = Vector3.ClampMagnitude(new Vector3(v.x, 0f, v.z), p.velocita);
+                stato.velocita = new Vector3(dopo.x, v.y, dopo.z);
+                return v * tempo;
             }
 
             p.velocita *= Mathf.Clamp(1f - r.rallentamento, 0.1f, 1.6f);

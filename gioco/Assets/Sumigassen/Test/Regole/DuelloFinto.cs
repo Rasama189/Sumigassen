@@ -13,7 +13,7 @@ namespace Sumi.Regole.Test
     /// <summary>Due combattenti fermi uno di fronte all'altro, con i comandi decisi dalla prova.</summary>
     public sealed class DuelloFinto
     {
-        public readonly Combattimento arena = new(new MondoPiatto());
+        public readonly Combattimento arena = new(new MondoPiatto()) { tarato = false };
         public readonly Combattente a, b;
         public uint ora = 1000;
         public float dannoAB, dannoBA;
@@ -36,11 +36,16 @@ namespace Sumi.Regole.Test
 
         public void Passo(ComandoCombattimento? ca = null, ComandoCombattimento? cb = null)
         {
+            // Le corse in avanti spostano davvero chi le fa, altrimenti non arriverebbero mai.
+            if (ora < a.s.spintaFino) a.posizione += new Vector3(a.s.spinta.x, 0f, a.s.spinta.z) * Tempo.Istante;
             ora++;
-            Azioni.Avanza(ref a.a, a.s, ca ?? Verso(a, b), a.sottoclasse, a.set, ora);
-            Azioni.Avanza(ref b.a, b.s, cb ?? Verso(b, a), b.sottoclasse, b.set, ora);
+            Azioni.Avanza(ref a.a, a.s, ca ?? Verso(a, b), a.sottoclasse, a.set, ora, a.doti);
+            Azioni.Avanza(ref b.a, b.s, cb ?? Verso(b, a), b.sottoclasse, b.set, ora, b.doti);
             arena.Avanza(ora);
         }
+
+        /// <summary>A continua a mirare a B, come chi tiene premuta una spell che si orienta.</summary>
+        public ComandoCombattimento TieniMira() => Verso(a, b);
 
         public void Aspetta(float secondi) { for (uint i = Tempo.Istanti(secondi); i > 0; i--) Passo(); }
 

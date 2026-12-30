@@ -14,7 +14,7 @@ namespace Sumi.Regole
             {
                 nome = "Raggio sacro", descrizione = "Ferisce un avversario; una parte della luce ti cura",
                 genere = Genere.Danno, mira = ModoMira.Bersaglio, portata = 17, ricarica = 6, raggioMinaccia = 17,
-                effetto = l => l.ColpisciBersaglio(new Effetti { danno = 42, rubaVita = 0.25f, reazione = Reazione.Testa })
+                effetto = l => l.ColpisciBersaglio(new Effetti { danno = 46, rubaVita = 0.12f, reazione = Reazione.Testa })
             },
             new Spell
             {
@@ -26,14 +26,14 @@ namespace Sumi.Regole
             {
                 nome = "Preghiera", descrizione = "Ti restituisce vita poco alla volta",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 14, preparazione = 0.3f,
-                effetto = l => { l.Io(Stato.Rigenera, 6); l.CuraNelTempo(80, 6, 12); }
+                effetto = l => { l.Io(Stato.Rigenera, 6); l.CuraNelTempo(42, 6, 12); }
             },
             new Spell
             {
                 nome = "Purificazione", descrizione = "Toglie un effetto negativo",
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 10, preparazione = 0.15f, sempre = true,
                 quando = (io, altro, d, ora) => io.s.radicatoFino > ora || io.s.bruciaFino > ora || io.s.Ha(Stato.Silenziato, ora) || io.s.Ha(Stato.Maledetto, ora),
-                effetto = l => { l.Purifica(); l.Cura(20); }
+                effetto = l => { l.Purifica(); l.Cura(15); }
             },
             new Spell
             {
@@ -41,15 +41,15 @@ namespace Sumi.Regole
                 genere = Genere.Difesa, mira = ModoMira.SuDiSe, ricarica = 15, preparazione = 0.2f,
                 effetto = l =>
                 {
-                    l.Scudo(95, 5.1f);
-                    l.Dopo(5, () => { float resto = l.Autore.s.scudo; l.Autore.s.scudo = 0; l.Cura(resto * 0.6f); });
+                    l.Scudo(65, 5.1f);
+                    l.Dopo(5, () => { float resto = l.Autore.s.scudo; l.Autore.s.scudo = 0; l.Cura(resto * 0.5f); });
                 }
             },
             new Spell
             {
                 nome = "Miracolo", descrizione = "Una colonna di luce ferisce gli avversari e ti cura molto",
                 genere = Genere.Ultimate, mira = ModoMira.Punto, portata = 14, costo = 100, ricarica = 20, preparazione = 0.75f, raggioMinaccia = 4, minacciaNelPunto = true,
-                effetto = l => l.Area(l.Punto, 4, new Effetti { danno = 150, reazione = Reazione.Pesante }, _ => l.Cura(110))
+                effetto = l => l.Area(l.Punto, 4, new Effetti { danno = 150, reazione = Reazione.Pesante }, _ => l.Cura(60))
             },
             new Spell
             {
@@ -81,7 +81,7 @@ namespace Sumi.Regole
                 nome = "Luce salvifica", descrizione = "Restituisce molta vita",
                 genere = Genere.Difesa, turno = 4, mira = ModoMira.SuDiSe, ricarica = 20, conCarica = true, preparazione = 0.3f,
                 quando = (io, altro, d, ora) => io.s.vita < Numeri.Vita * 0.6f && d > 4,
-                effetto = l => l.Cura(60 + 75 * l.Carica)
+                effetto = l => l.Cura(35 + 45 * l.Carica)
             },
             new Spell
             {
@@ -91,7 +91,7 @@ namespace Sumi.Regole
                 {
                     l.Io(Stato.Angelo, 6);
                     l.Io(Stato.Indurito, 6);
-                    l.CuraNelTempo(80, 6, 12);
+                    l.CuraNelTempo(45, 6, 12);
                     l.Evoca(l.Qui, 0.6f, new Bestia { aspetto = AspettoCreatura.Angelo, vita = 0, durata = 6, velocita = 6, portata = 9, ogni = 1.15f, morso = new Effetti { danno = 42, reazione = Reazione.Testa } });
                 }
             },
@@ -158,7 +158,7 @@ namespace Sumi.Regole
             {
                 nome = "Ventaglio di raggi", descrizione = "Sette raggi si aprono davanti a te",
                 genere = Genere.Danno, turno = 2, mira = ModoMira.Direzione, portata = 18, ricarica = 10,
-                effetto = l => l.Proiettile(32, 0.32f, new Effetti { danno = 34, reazione = Reazione.Pancia }, 7, 0f, 24, new Volo { luce = true, rimbalzi = 1 })
+                effetto = l => l.Proiettile(32, 0.32f, new Effetti { danno = 34, reazione = Reazione.Pancia }, 7, 0f, 24, new Volo { luce = true, rimbalzi = 1, alMassimo = 2 })
             },
             new Spell
             {

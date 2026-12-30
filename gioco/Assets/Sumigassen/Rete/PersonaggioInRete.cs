@@ -40,6 +40,7 @@ namespace Sumi.Rete
         GhostField<FixedString32Bytes> nome;
         GhostField<uint> assenza;
         GhostField<Riepilogo> riepilogo;
+        GhostField<Doti> doti;
 
         CharacterController controller;
         GhostObject fantasma;
@@ -92,6 +93,8 @@ namespace Sumi.Rete
         /// <summary>Se ha perso la connessione, l'istante entro cui deve rientrare. Altrimenti zero.</summary>
         public uint Assente => assenza.Value;
         public Riepilogo Riepilogo => riepilogo.Value;
+        /// <summary>I vantaggi presi con i talenti.</summary>
+        public Doti Doti => doti.Value;
         GhostObject Fantasma => fantasma != null ? fantasma : fantasma = GetComponent<GhostObject>();
 
         /// <summary>Se è impostato, sul server il personaggio obbedisce al computer invece che al giocatore.</summary>
@@ -127,6 +130,7 @@ namespace Sumi.Rete
             set.Value = scelta.set;
         }
 
+        public void ImpostaDoti(Doti d) => doti.Value = d;
         public void ImpostaPronto(bool si) => pronto.Value = si;
 
         public void ImpostaNome(string n) => nome.Value = new FixedString32Bytes(n);
@@ -157,6 +161,7 @@ namespace Sumi.Rete
             c.posizione = transform.position;
             c.fronte = transform.forward;
             c.bersaglio = bersaglio.Value;
+            c.doti = doti.Value;
         }
 
         /// <summary>Riceve dall'arbitro lo stato deciso.</summary>
@@ -165,6 +170,10 @@ namespace Sumi.Rete
             azione.Value = c.a;
             combattente.Value = c.s;
             riepilogo.Value = c.r;
+            if (c.teletrasporto is not { } dove) return;
+            c.teletrasporto = null;
+            transform.position = dove;
+            Physics.SyncTransforms();
         }
 
         // ---------- comandi: gira solo sul PC di chi comanda questo personaggio ----------
@@ -280,7 +289,7 @@ namespace Sumi.Rete
             richiesta.fronte = transform.forward;
             Vector3 cerca = richiesta.direzione.sqrMagnitude > 0.01f ? richiesta.direzione.normalized : transform.forward;
             richiesta.pareteDavanti = richiesta.siAggrappa && PareteDavanti(cerca);
-            Sumi.Regole.Azioni.Vincola(ref richiesta, a, s, ora);
+            Sumi.Regole.Azioni.Vincola(ref richiesta, a, s, ora, doti.Value);
 
             Vector3 spostamento = Movimento.Avanza(ref m, richiesta, parametri, ora, Tempo.Istante);
             m.aTerra = (controller.Move(spostamento) & CollisionFlags.Below) != 0;
@@ -292,7 +301,7 @@ namespace Sumi.Rete
         }
 
         void EseguiAzioni(ref StatoAzione a, in StatoCombattente s, ComandoCombattimento ordine, uint ora) =>
-            Sumi.Regole.Azioni.Avanza(ref a, s, ordine, Sottoclasse, set.Value, ora);
+            Sumi.Regole.Azioni.Avanza(ref a, s, ordine, Sottoclasse, set.Value, ora, doti.Value);
 
         void Gira(in StatoAzione a, in StatoCombattente s, Vector3 direzione, uint ora)
         {

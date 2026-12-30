@@ -140,6 +140,12 @@ namespace Sumi.Regole
                 if (DistanzaDalTratto(v.Petto, prima, e.posizione) > e.dati.raggio + RaggioCorpo) continue;
                 if (v.s.Ha(Stato.Deviazione, Ora) && e.spell?.Ultimate != true) { Lampo(v, e.posizione, 0.8f, 0); e.finita = true; return; }
                 e.giaColpiti.Add(v.id);
+                if (volo.alMassimo > 0)
+                {
+                    volo.presi.TryGetValue(v.id, out int gia);
+                    if (gia >= volo.alMassimo) { e.finita = true; return; }
+                    volo.presi[v.id] = gia + 1;
+                }
                 Effetti colpo = volo.cresce > 0f && e.rimbalzi > 0 ? e.effetti.Con(1f + volo.cresce * e.rimbalzi) : e.effetti;
                 if (e.autore.sottoclasse == Sottoclasse.Prisma) CaricaPotere(e.autore, 5f + 7f * e.rimbalzi);
                 Sospendi(e.autore, v, colpo, e.dati.spell, e.istanza, e.origine, false, volo.colpito);
@@ -147,7 +153,7 @@ namespace Sumi.Regole
                 Scoppia(e);
                 return;
             }
-            foreach (Entita x in entita)
+            foreach (Entita x in Tutte)
             {
                 if (volo.luce && x.bestia?.aspetto == AspettoCreatura.Cristallo && x.autore == e.autore && !e.tornando && DistanzaDalTratto(x.posizione + Vector3.up, prima, e.posizione) < 1.1f) { Dividi(e, x); return; }
                 if (!Abbattibile(x, e.autore) || DistanzaDalTratto(x.posizione + Vector3.up, prima, e.posizione) > e.dati.raggio + x.dati.raggio) continue;
@@ -255,7 +261,7 @@ namespace Sumi.Regole
         internal int CancellaProiettili(Combattente c, float raggio)
         {
             int n = 0;
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
             {
                 if (e.dati.genere != (int)GenereEntita.Proiettile || e.autore == c || e.finita || Vector3.Distance(e.posizione, c.Petto) > raggio) continue;
                 e.finita = true;
@@ -266,7 +272,7 @@ namespace Sumi.Regole
 
         bool AltriDellaStessaSerie(Entita e)
         {
-            foreach (Entita x in entita) if (x != e && !x.finita && x.istanza == e.istanza && x.dati.genere == e.dati.genere) return true;
+            foreach (Entita x in Tutte) if (x != e && !x.finita && x.istanza == e.istanza && x.dati.genere == e.dati.genere) return true;
             foreach (ColpoInSospeso c in sospesi) if (c.istanza == e.istanza) return true;
             return false;
         }
@@ -295,7 +301,7 @@ namespace Sumi.Regole
                 e.giaColpiti.Add(v.id);
                 ApplicaEffetti(c, v, e.effetti, e.dati.spell, e.istanza, e.verso, false);
             }
-            foreach (Entita x in entita)
+            foreach (Entita x in Tutte)
                 if (Abbattibile(x, c) && NellaLinea(x.posizione, e.posizione, e.verso, e.dati.lunghezza, e.dati.larghezza / 2f + x.dati.raggio)) ColpisciBestia(x, c, e.effetti.danno, e.dati.spell);
         }
 
@@ -402,7 +408,7 @@ namespace Sumi.Regole
                     if (Nemico(v, autore) && autore.a.azione != 0 && autore.a.impatto > Ora && Minaccia(autore, v))
                         Proponi(autore.a.inizio, autore.a.impatto + (uint)v.ritardo, autore.a.azione, autore.posizione);
 
-                foreach (Entita e in entita)
+                foreach (Entita e in Tutte)
                     if (e.dati.genere == (int)GenereEntita.Proiettile && e.autore != v && !e.finita && !e.giaColpiti.Contains(v.id) && ArrivaTra(e, v, out float secondi))
                         Proponi(e.istanza, Ora + Tempo.Istanti(secondi) + (uint)v.ritardo, e.dati.spell, e.posizione);
             }
@@ -448,7 +454,7 @@ namespace Sumi.Regole
         internal bool VicinoAlGhiaccio(Combattente autore, Combattente v, float raggio)
         {
             if (Ora < v.s.congelatoFino) return true;
-            foreach (Entita e in entita)
+            foreach (Entita e in Tutte)
                 if (e.Ghiaccio && e.autore == autore && e.Contiene(v.posizione, Ora, raggio)) return true;
             return false;
         }

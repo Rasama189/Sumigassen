@@ -44,6 +44,7 @@ namespace Sumi.Regole
         public const float CatenaLunga = 3.2f;        // (p) quanto ci si allontana da incatenati
         public const float VistaNelBuio = 5.5f;       // (p)
         public const float UltimateFallita = 3f;      // chi usa il potere resta senza forze
+        public const float RicaricaPotere = 1.7f;   // (p) le spell che non costano nulla si ricaricano più piano
         public const float PotereDaMaledizione = 5f;  // al secondo, per ogni maledizione attiva: 20 secondi per riempirla
         public const float PotereDaCreatura = 0.32f;  // (p) per ogni punto di danno di non morti e demoni
         public const float PreparazioneMorso = 0.5f;  // (p) l'avviso prima del morso di una creatura
