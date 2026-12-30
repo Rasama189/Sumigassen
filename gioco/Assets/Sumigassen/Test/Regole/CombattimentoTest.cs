@@ -144,6 +144,16 @@ namespace Sumi.Regole.Test
             }
         }
 
+        [Test] public void IlNumeroMostratoEIlDannoVero()
+        {
+            var d = new DuelloFinto(Sottoclasse.Ghiaccio, Sottoclasse.Lava);
+            d.Passo(Attacca(d));
+            d.Aspetta(0.6f);
+            Assert.That(d.dannoAB, Is.EqualTo(11.5f).Within(0.01f), "dieci più il vantaggio dell'acqua sul fuoco");
+            Assert.That(d.b.s.colpitoDanno, Is.EqualTo(d.dannoAB).Within(0.01f));
+            Assert.That(d.b.s.vita, Is.EqualTo(Numeri.Vita - d.dannoAB).Within(0.01f));
+        }
+
         [Test] public void LAcquaFaIlQuindiciPerCentoInPiuAlFuoco()
         {
             var acqua = new DuelloFinto(Sottoclasse.Ghiaccio, Sottoclasse.Lava);

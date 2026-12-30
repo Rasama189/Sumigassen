@@ -245,7 +245,7 @@ namespace Sumi.Interfaccia
             Aggiorna();
         }
 
-        void Cambia(Scelta nuova)
+        void Cambia(Scelta nuova, bool salva = true)
         {
             if (aspetta) return;
             bool altroPersonaggio = nuova.sottoclasse != scelta.sottoclasse || carte.Count == 0;
@@ -253,7 +253,7 @@ namespace Sumi.Interfaccia
             postoAttivo = 0;
             avvisoFino = 0f;
             // Le scelte del torneo non toccano il set salvato per i duelli.
-            if (Torneo == null) OpzioniGioco.UltimaScelta = scelta;
+            if (salva && Torneo == null) OpzioniGioco.UltimaScelta = scelta;
             if (io != null) io.Scelta = scelta;
             if (altroPersonaggio)
             {
@@ -318,7 +318,7 @@ namespace Sumi.Interfaccia
             {
                 io = PersonaggioInRete.Locale;
                 // Dopo un rientro si riparte da ciò che si era già scelto.
-                if (io != null) Cambia(io.Scelta.QuanteNormali > 0 ? io.Scelta : Torneo != null ? new Scelta(OpzioniGioco.UltimaScelta.sottoclasse, default) : OpzioniGioco.UltimaScelta);
+                if (io != null) Cambia(io.Scelta.QuanteNormali > 0 ? io.Scelta : Torneo != null ? new Scelta(OpzioniGioco.UltimaScelta.sottoclasse, default) : OpzioniGioco.UltimaScelta, salva: false);
             }
 
             bool confermato = io != null && incontro != null && io.ProntoPer == incontro.Stato.scelta;

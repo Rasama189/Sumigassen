@@ -396,8 +396,8 @@ namespace Sumi.Regole
                 float quota = (spell?.Ultimate == true ? Numeri.DannoParatoUltimate : Numeri.DannoParato) * (1f - v.doti.parata);
                 v.r.parate++;
                 if (difesa == Difesa.Perfetta) v.r.perfette++;
-                Infliggi(autore, v, c.effetti.danno * quota, true, c.azione, c.effetti);
-                Reagisci(v, c.effetti.danno * quota, Reazione.Parata, verso);
+                float passato = Infliggi(autore, v, c.effetti.danno * quota, true, c.azione, c.effetti);
+                Reagisci(v, passato, Reazione.Parata, verso);
                 if (v.s.Ha(Stato.EgidaSolare, Ora)) Cura(v, 45f);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore);
                 if (difesa == Difesa.Perfetta && !autore.s.Inarrestabile(Ora))
@@ -444,7 +444,8 @@ namespace Sumi.Regole
             // Chi scappa per la paura si riprende appena viene colpito.
             if (danno > 0f && v.s.Ha(Stato.Terrorizzato, Ora)) v.s.stati[Stato.Terrorizzato] = 0;
 
-            Infliggi(autore, v, danno, true, azione, e);
+            // Da qui in poi conta il danno vero, con vantaggi e riduzioni: è quello che si vede a schermo.
+            danno = Infliggi(autore, v, danno, true, azione, e);
             Reagisci(v, danno, e.reazione, verso);
             if (!v.Vivo) return;
 
@@ -475,9 +476,10 @@ namespace Sumi.Regole
 
         // ---------- danno ----------
 
-        internal void Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione, Effetti e = null)
+        /// <summary>Toglie vita, o scudo, e restituisce il danno vero dopo vantaggi e riduzioni.</summary>
+        internal float Infliggi(Combattente autore, Combattente v, float danno, bool diretto, int azione, Effetti e = null)
         {
-            if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return;
+            if (danno <= 0f || !v.Vivo || Ora < v.s.bozzoloFino) return 0f;
 
             // L'attacco base è uguale per tutti: la taratura tocca solo le spell.
             if (tarato && azione != Azioni.AttaccoBase) danno *= Schede.TaraturaDi(autore.sottoclasse);
@@ -530,6 +532,7 @@ namespace Sumi.Regole
             autore.r.danni += danno;
             v.r.subiti += danno;
             Danneggiato?.Invoke(autore, v, danno, azione);
+            return danno;
         }
 
         // Le difese che fanno pagare ogni colpo a chi lo dà.
