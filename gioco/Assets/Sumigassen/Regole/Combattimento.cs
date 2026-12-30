@@ -438,7 +438,7 @@ namespace Sumi.Regole
             if (difesa == Difesa.Schivata)
             {
                 v.r.schivate++;
-                Reagisci(v, 0f, Reazione.Schivata, verso);
+                Reagisci(v, 0f, Reazione.Schivata, verso, c.azione);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore); else AzzeraSerie(autore);
                 if (spell?.Ultimate == true) UltimateFallita(autore);
                 return;
@@ -450,7 +450,7 @@ namespace Sumi.Regole
                 v.r.parate++;
                 if (difesa == Difesa.Perfetta) v.r.perfette++;
                 float passato = Infliggi(autore, v, c.effetti.danno * quota, true, c.azione, c.effetti);
-                Reagisci(v, passato, Reazione.Parata, verso);
+                Reagisci(v, passato, Reazione.Parata, verso, c.azione);
                 if (v.s.Ha(Stato.EgidaSolare, Ora)) Cura(v, 45f);
                 if (c.azione == Azioni.AttaccoBase) SpezzaCatena(autore);
                 if (difesa == Difesa.Perfetta && !autore.s.Inarrestabile(Ora))
@@ -499,7 +499,7 @@ namespace Sumi.Regole
 
             // Da qui in poi conta il danno vero, con vantaggi e riduzioni: è quello che si vede a schermo.
             danno = Infliggi(autore, v, danno, true, azione, e);
-            Reagisci(v, danno, e.reazione, verso);
+            Reagisci(v, danno, e.reazione, verso, azione);
             if (!v.Vivo) return;
 
             if (inMischia)
@@ -633,8 +633,9 @@ namespace Sumi.Regole
             rotto?.Invoke(c);
         }
 
-        void Reagisci(Combattente v, float danno, Reazione reazione, Vector3 verso)
+        void Reagisci(Combattente v, float danno, Reazione reazione, Vector3 verso, int azione = 0)
         {
+            v.s.colpitoSpell = azione;
             v.s.colpitoIstante = Ora;
             v.s.colpitoDanno = danno;
             v.s.colpitoReazione = (int)reazione;

@@ -58,9 +58,33 @@
 .lancio { flex-direction: row; align-items: center; justify-content: space-between; }
 .lancio.mio { width: 420px; height: 34px; margin-bottom: 8px; }
 .lancio.avversario { width: 560px; height: 40px; margin-top: 8px; }
-.lancio.sopra { position: absolute; width: 150px; height: 20px; }
+.lancio.sopra { width: 232px; height: 28px; margin-bottom: 5px; }
 .lancio-nome { color: white; -unity-font-style: bold; font-size: 20px; margin: 0 0 0 42px; padding: 0; text-shadow: 0 0 3px #15161C; }
 .lancio-tempo { color: white; -unity-font-style: bold; font-size: 19px; margin: 0 12px 0 0; padding: 0; text-shadow: 0 0 3px #15161C; }
 .avversario .lancio-nome { font-size: 24px; margin-left: 50px; }
-.sopra .lancio-nome { font-size: 14px; margin-left: 24px; }
-.sopra .lancio-tempo { font-size: 14px; margin-right: 6px; }
+.sopra .lancio-nome { font-size: 16px; margin-left: 32px; }
+.sopra .lancio-tempo { font-size: 15px; margin-right: 8px; }
+
+.targa { position: absolute; width: 232px; translate: 0 -100%; transform-origin: 50% 100%; align-items: stretch; }
+.targa-nome { font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; margin: 0; padding: 0; text-shadow: 0 0 4px #FBFAF5; -unity-text-outline-width: 0.4px; -unity-text-outline-color: #FBFAF5; }
+.targa .barra { border-width: 2px; border-color: #15161C; }
+.targa .vita { height: 25px; }
+.targa .vita .barra-testo { font-size: 17px; margin: 0 7px; }
+.targa .risorsa { height: 12px; margin-top: 2px; }
+.targa .risorsa .barra-testo { display: none; }
+.targa .riga { margin-top: 3px; }
+.targa .stagger { height: 7px; margin: 0 1px; border-width: 1px; border-color: #15161C; }
+.targa .effetti { justify-content: center; margin-bottom: 3px; }
+.targa .effetto { font-size: 13px; padding: 0 6px; margin: 0 2px 2px 2px; border-radius: 4px; }
+.slot-lancio { position: absolute; left: 6px; bottom: 3px; font-size: 14px; -unity-font-style: bold; margin: 0; padding: 0; color: #4B4C55; }
+.grande .slot-lancio { left: 22px; bottom: 18px; }
+.pennellata { position: absolute; left: 0; width: 640px; top: 250px; height: 128px; justify-content: center; align-items: center; }
+.pennellata-nome { font-size: 58px; -unity-font-style: bold; color: white; margin: 0; padding: 0; letter-spacing: 3px; text-shadow: 0 3px 6px rgba(21, 22, 28, 0.8); }
+.pennellata-chi { position: absolute; left: 40px; top: 20px; font-size: 18px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.spiegazioni { position: absolute; left: 50%; width: 1060px; margin-left: -530px; bottom: 190px; padding: 18px 26px; }
+.riga-spell { flex-direction: row; align-items: center; min-height: 58px; border-bottom-width: 2px; border-color: #D9D7CE; }
+.riga-tasto { width: 64px; background-color: #15161C; color: white; -unity-font-style: bold; font-size: 20px; border-radius: 6px; padding: 3px 4px; margin: 0 16px 0 0; -unity-text-align: middle-center; }
+.riga-icona { width: 40px; height: 40px; margin-right: 16px; }
+.riga-nome { width: 230px; font-size: 21px; -unity-font-style: bold; margin: 0; padding: 0; white-space: normal; }
+.riga-testo { flex-grow: 1; flex-basis: 0; font-size: 19px; margin: 0 14px 0 0; padding: 0; white-space: normal; }
+.riga-tempi { width: 190px; font-size: 17px; -unity-text-align: middle-right; margin: 0; padding: 0; color: #4B4C55; white-space: normal; }

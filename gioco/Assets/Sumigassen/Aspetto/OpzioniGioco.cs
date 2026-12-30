@@ -15,6 +15,9 @@ namespace Sumi.Aspetto
         public static bool Minimappa { get => Leggi("mappa", true); set => Scrivi("mappa", value); }
         public static bool NumeriDanno { get => Leggi("numeri", true); set => Scrivi("numeri", value); }
         public static bool NomiSpell { get => Leggi("nomi", true); set => Scrivi("nomi", value); }
+        /// <summary>Le barre grandi in basso e in alto, oltre a quelle sopra la testa.</summary>
+        public static bool BarreFisse { get => Leggi("fisse", false); set => Scrivi("fisse", value); }
+        public static float Volume { get => PlayerPrefs.GetFloat("sumi.volume", 0.8f); set => PlayerPrefs.SetFloat("sumi.volume", Mathf.Clamp01(value)); }
         public static bool RiduciLampi { get => Leggi("lampi", false); set => Scrivi("lampi", value); }
         /// <summary>Moltiplica la velocità con cui il mouse gira la telecamera.</summary>
         public static float Mouse { get => PlayerPrefs.GetFloat("sumi.mouse", 1f); set => PlayerPrefs.SetFloat("sumi.mouse", Mathf.Clamp(value, 0.3f, 2.5f)); }

@@ -13,6 +13,7 @@ Shader "Sumi/Materia"
         _Freddo ("Quanto è fredda", Range(0, 1)) = 0
         _Centro ("Centro e raggio", Vector) = (0, 0, 0, 2)
         _Scorre ("Tempo dello scorrimento", Float) = 0
+        _Grana ("Quanto è fitto il disegno", Float) = 1
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "Sumi/Materia"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _Chiaro, _Scuro, _Roccia, _RocciaOmbra, _Contorno;
             float4 _Centro;
-            float _Spessore, _Freddo, _Scorre;
+            float _Spessore, _Freddo, _Scorre, _Grana;
         CBUFFER_END
 
         float3 Caso3(float3 p)
@@ -103,7 +104,7 @@ Shader "Sumi/Materia"
                 half gradino = smoothstep(0.47, 0.5, luce) * smoothstep(0.4, 0.6, sole.shadowAttenuation);
 
                 // Liquida: bande larghe che scorrono piano, come miele incandescente.
-                float3 q = i.mondo * float3(1.1, 1.6, 1.1) + float3(_Scorre * 0.35, -_Scorre * 0.5, _Scorre * 0.2);
+                float3 q = i.mondo * float3(1.1, 1.6, 1.1) * _Grana + float3(_Scorre * 0.35, -_Scorre * 0.5, _Scorre * 0.2);
                 float bande = Rumore(q + Rumore(q * 1.7) * 1.6);
                 half3 liquido = lerp(_Scuro.rgb, _BaseColor.rgb, max(gradino, step(0.42, bande)));
                 liquido = lerp(liquido, _Chiaro.rgb, step(0.64, bande));

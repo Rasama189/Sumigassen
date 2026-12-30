@@ -7,12 +7,12 @@ namespace Sumi.Interfaccia
     /// <summary>Il riquadro di una spell o di una mossa: icona, tasto, costo e ricarica.</summary>
     public class Slot : VisualElement
     {
-        readonly Label tasto = new(), costo = new(), secondi = new();
+        readonly Label tasto = new(), costo = new(), secondi = new(), lancio = new();
         readonly bool tondo;
         string icona = "";
         Color colore = Tavolozza.China;
         float ricarica;
-        bool spenta, accesa;
+        bool spenta, accesa, istantanea;
 
         public Slot(string testoTasto, string classe, bool tondo = false)
         {
@@ -26,11 +26,23 @@ namespace Sumi.Interfaccia
             Add(secondi);
             Add(costo);
             Add(tasto);
+            lancio.AddToClassList("slot-lancio");
+            Add(lancio);
             generateVisualContent += Disegna;
             pickingMode = PickingMode.Ignore;
         }
 
         public void ImpostaTasto(string nome) => tasto.Scrivi(nome);
+
+        /// <summary>Un fulmine se la spell parte subito, i secondi di lancio se si casta.</summary>
+        public void ImpostaLancio(Sumi.Regole.Spell s)
+        {
+            lancio.Scrivi(s == null || !s.Castata ? "" : s.cast.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + "s");
+            bool subito = s != null && !s.Castata;
+            if (istantanea == subito) return;
+            istantanea = subito;
+            MarkDirtyRepaint();
+        }
 
         /// <summary>Ricarica va da 0, pronta, a 1, appena usata.</summary>
         public void Imposta(string quale, Color c, float frazione, float mancano, string quantoCosta, bool sbiadita, bool evidenziata)
@@ -62,6 +74,8 @@ namespace Sumi.Interfaccia
 
             float lato = w * (tondo ? 0.56f : 0.6f);
             Icone.Disegna(p, icona, new Rect(centro.x - lato / 2f, centro.y - lato / 2f, lato, lato), spenta ? colore.ConAlfa(0.28f) : colore, 2.4f);
+
+            if (istantanea) Icone.Disegna(p, Icone.Fulmineo, tondo ? new Rect(w * 0.2f, h * 0.72f, w * 0.16f, w * 0.16f) : new Rect(6f, h - 23f, 17f, 17f), Tavolozza.Oro);
 
             if (ricarica > 0.001f)
             {

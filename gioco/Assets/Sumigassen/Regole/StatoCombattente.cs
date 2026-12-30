@@ -95,6 +95,8 @@ namespace Sumi.Regole
         public uint colpitoIstante;
         public float colpitoDanno;
         public int colpitoReazione;
+        /// <summary>Il numero della spell che ha colpito, zero per gli effetti che durano, -1 per l'attacco base.</summary>
+        public int colpitoSpell;
         public Vector3 colpitoDa;
 
         public readonly bool Ha(Stato s, uint ora) => ora < stati[s];

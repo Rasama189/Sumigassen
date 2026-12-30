@@ -17,7 +17,10 @@ Il server decide tutto. Le regole stanno in `gioco/Assets/Sumigassen/Regole` e n
 | Corpi delle creature | `Aspetto/Bestiario.cs` |
 | Aspetto e pose del personaggio | `Aspetto/Figura.cs`, `Aspetto/Posa.cs` |
 | Effetti delle spell | `Aspetto/AspettoEntita.cs` |
-| HUD | `Interfaccia/Hud.cs` e `Interfaccia/Hud.uss` |
+| Ciò che si vede mentre si casta, si lancia o si viene interrotti | `Aspetto/Raccolta.cs`, segno a terra in `Shader/Segno.shader` |
+| Icone delle spell | `Interfaccia/Pezzi/IconeSpell.cs`; chi non ne ha una usa quella del suo tipo |
+| Suoni | cartella `Suoni`; come sono mescolati in `strumenti/unity/MescolaSuoni.cs` |
+| HUD | `Interfaccia/Hud.cs` e `Interfaccia/Hud.uss`; le barre sopra la testa in `Interfaccia/Pezzi/Targa.cs` |
 | Schermata di scelta | `Interfaccia/SchermataScelta.cs` e `Interfaccia/Scelta.uss`; le sue regole stanno in `Regole/Scelta.cs` |
 
 ## Provare dopo ogni modifica

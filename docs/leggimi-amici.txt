@@ -9,7 +9,7 @@ SUMIGASSEN, versione di prova
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,
 clic sinistro attacca, clic destro para, Ctrl schiva, da 1 a 6 le spell, R l'ultimate,
-X annulla il lancio, Esc le opzioni. I tasti si cambiano in Opzioni, Tasti.
+X annulla il lancio, Alt tenuto premuto spiega le spell, Esc le opzioni. I tasti si cambiano in Opzioni, Tasti.
 
 Certe spell partono subito, altre si castano: vedi la barra riempirsi sopra l'avversario.
 Se il bordo della barra è magenta, para: la fermi e lui resta silenziato.

@@ -17,6 +17,8 @@ namespace Sumi.Aspetto
 
         [SerializeField] Shader inchiostro;
         [SerializeField] Shader velo;
+        [SerializeField] Shader materia;
+        [SerializeField] Shader segno;
 
         PersonaggioInRete io;
         Figura figura;
@@ -32,9 +34,16 @@ namespace Sumi.Aspetto
         Vector3 precedente;
         Vector3 velocita;
 
+        Raccolta raccolta;
+        uint controlloPrima, difesaPrima, fendentePrima;
+        float vitaPrima = -1f, curaDa;
+
         Transform scudo, gelo, bozzolo, presa, aura;
         Material materialeScudo, materialeGelo, materialePresa, materialeAura;
         ParticleSystem fiamme;
+
+        /// <summary>Appena sopra la testa: lì si appendono le barre. Segue chi vola o diventa un gigante.</summary>
+        public Vector3 SopraLaTesta => transform.position + Vector3.up * (2.12f * scala + alzata);
 
         public static AnimaFigura Di(PersonaggioInRete p) => p != null ? p.GetComponent<AnimaFigura>() : null;
 
@@ -51,6 +60,7 @@ namespace Sumi.Aspetto
         {
             figura?.Distruggi();
             bolla?.Distruggi();
+            raccolta?.Distruggi();
             foreach (Material m in new[] { materialeScudo, materialeGelo, materialePresa, materialeAura }) if (m != null) Destroy(m);
         }
 
@@ -58,7 +68,7 @@ namespace Sumi.Aspetto
         {
             // Si disegna solo chi sta sul foglio che si guarda: in un torneo gli altri quattordici non servono.
             IncontroInRete guardato = IncontroInRete.Attuale;
-            if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; } bolla?.Spegni(); return; }
+            if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; raccolta?.Distruggi(); raccolta = null; } bolla?.Spegni(); return; }
             if (io.Combattente.vita <= 0f && io.Azione.risorsa <= 0f && figura == null) return;
             if (figura == null || vestito != io.Sottoclasse) Vesti();
 
@@ -85,6 +95,43 @@ namespace Sumi.Aspetto
             (Posa voluta, float rapidita) = Scegli(s, a, ora, guardato);
             attuale = Posa.Tra(attuale, voluta, 1f - Mathf.Exp(-rapidita * dt));
             attuale.Applica(figura);
+            // Dopo la posa: la materia sta attaccata alle mani, e le mani si sono appena mosse.
+            raccolta?.Aggiorna(figura, a, s, ora, scala, siVede, io == PersonaggioInRete.Locale);
+            Accadimenti(s, a, ora, siVede);
+        }
+
+        // ---------- ciò che accade addosso ----------
+
+        // Blocchi, cure e parate si riconoscono a colpo d'occhio: una morsa che si chiude, scintille che salgono, un lampo di scudo.
+        void Accadimenti(in StatoCombattente s, in StatoAzione a, uint ora, bool siVede)
+        {
+            uint controllo = Mathf.Max((int)s.radicatoFino, (int)s.congelatoFino, (int)s.storditoFino, (int)s.inAriaFino) is int m && m > (int)ora ? (uint)m : 0;
+            if (controllo > controlloPrima && controllo > ora + 12 && siVede)
+            {
+                Color colore = Stili.DiSpell(s.colpitoSpell).effetto;
+                for (int i = 0; i < 26; i++)
+                {
+                    Vector3 fuori = Quaternion.Euler(0f, i * 360f / 26f, 0f) * Vector3.forward;
+                    Scintille.Goccia(transform.position + fuori * 1.5f + Vector3.up * (0.2f + i % 3 * 0.55f), -fuori * 6.5f, i % 3 == 0 ? Tavolozza.China : colore, 0.13f, 0.2f);
+                }
+                Suoni.Fai("blocco", transform.position, 0.8f);
+            }
+            controlloPrima = controllo;
+            if (a.azione == Azioni.AttaccoBase && a.inizio != fendentePrima && ora + 6 >= a.impatto) { fendentePrima = a.inizio; if (siVede) Suoni.Fai("fendente", transform.position, 0.45f, Random.Range(0.9f, 1.15f)); }
+
+            if (vitaPrima >= 0f && s.vita > vitaPrima + 0.05f && s.vita > 0f && siVede)
+            {
+                float cura = s.vita - vitaPrima;
+                for (int i = Mathf.Clamp(Mathf.RoundToInt(cura / 5f), 1, 22); i > 0; i--)
+                    Scintille.Goccia(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.1f, 1.2f), Random.Range(-0.5f, 0.5f)), Vector3.up * Random.Range(2.5f, 4.5f), Random.value < 0.6f ? Tavolozza.Cura : Color.white, Random.Range(0.07f, 0.14f), Random.Range(0.3f, 0.5f));
+                if (cura > 12f && Time.time - curaDa > 0.4f) { curaDa = Time.time; Suoni.Fai("cura", transform.position, 0.7f); }
+            }
+            vitaPrima = s.vita;
+
+            // Una parata si sente anche quando va a vuoto: chi la spreca deve accorgersene.
+            if (a.parataPronta > difesaPrima && difesaPrima != 0 && siVede)
+                Suoni.Fai(a.difesaIstanza != 0 && (Difesa)a.difesa is Difesa.Parata or Difesa.Perfetta or Difesa.Interrompe ? "parata" : "parata.vuoto", transform.position, 0.8f);
+            difesaPrima = a.parataPronta != 0 ? a.parataPronta : 1;
         }
 
         void Vesti()
@@ -93,6 +140,9 @@ namespace Sumi.Aspetto
             vestito = io.Sottoclasse;
             figura = new Figura(transform, inchiostro, vestito);
             stile = Stili.Di(vestito);
+            raccolta?.Distruggi();
+            raccolta = new Raccolta(transform, vestito, inchiostro, velo, materia, segno);
+            vitaPrima = -1f;
             attuale = Posa.Guardia(0f, stile.mosse != Mosse.Pugni);
             precedente = transform.position;
             ultimoColpo = io.Combattente.colpitoIstante;
@@ -110,7 +160,7 @@ namespace Sumi.Aspetto
             if (s.colpitoIstante == 0) return;
 
             reazione = (Reazione)s.colpitoReazione;
-            if (reazione == Reazione.Schivata) return;
+            if (reazione == Reazione.Schivata) { Suoni.Fai("schivata", transform.position, 0.7f); return; }
             reazioneInizio = Time.unscaledTime;
             // Ogni colpo appare un po' diverso.
             forzaReazione = Random.Range(0.85f, 1.15f) * (reazione == Reazione.Parata ? 0.4f : 1f);
@@ -124,7 +174,26 @@ namespace Sumi.Aspetto
             bool miRiguarda = io == PersonaggioInRete.Locale || PersonaggioInRete.Locale != null && Vector3.Distance(PersonaggioInRete.Locale.transform.position, transform.position) < 12f;
             if (miRiguarda) Scossa.Dai(Mathf.Lerp(0.05f, 0.32f, peso) * (io == PersonaggioInRete.Locale ? 1f : 0.55f));
 
-            Scintille.Urto(transform.position + Vector3.up * (reazione == Reazione.Testa ? 1.65f : 1.15f) - s.colpitoDa * 0.3f, s.colpitoDa, reazione == Reazione.Parata ? Tavolozza.Difesa : Tavolozza.Carta, peso);
+            Vector3 punto = transform.position + Vector3.up * (reazione == Reazione.Testa ? 1.65f : 1.15f) - s.colpitoDa * 0.3f;
+            Scintille.Urto(punto, s.colpitoDa, reazione == Reazione.Parata ? Tavolozza.Difesa : Tavolozza.Carta, peso);
+            Schizza(s, punto, peso);
+        }
+
+        // Ogni materia lascia il suo segno: la lava schizza e cola, il ghiaccio vola in schegge.
+        void Schizza(in StatoCombattente s, Vector3 punto, float peso)
+        {
+            Spell spell = Schede.Trova(s.colpitoSpell);
+            if (reazione == Reazione.Parata) { Suoni.Fai("parata", punto, 0.9f); return; }
+            if (spell == null) { Suoni.Fai(peso > 0.12f ? "colpo.forte" : "colpo", punto, 0.6f + peso * 0.4f, Random.Range(0.92f, 1.1f)); return; }
+            Stile suo = Stili.Di(spell.sottoclasse);
+            bool lava = spell.sottoclasse == Sottoclasse.Lava, duro = suo.materia is Materia.Cristallo or Materia.Roccia or Materia.Osso && !lava;
+            int quante = Mathf.RoundToInt(Mathf.Lerp(10f, 46f, peso));
+            for (int i = 0; i < quante; i++)
+            {
+                Vector3 v = (s.colpitoDa * 0.6f + Random.insideUnitSphere + Vector3.up * (duro ? 0.5f : 0.9f)) * Random.Range(2f, Mathf.Lerp(4f, 8.5f, peso));
+                Scintille.Goccia(punto, v, i % 5 == 0 ? Tavolozza.China : i % 2 == 0 ? suo.effetto : suo.chiaro, Random.Range(0.07f, Mathf.Lerp(0.12f, 0.24f, peso)), duro ? Random.Range(0.2f, 0.4f) : Random.Range(0.35f, 0.75f));
+            }
+            Suoni.Fai("impatto." + (lava ? "lava" : suo.materia.ToString().ToLowerInvariant()), punto, 0.6f + peso * 0.4f, Random.Range(0.94f, 1.06f));
         }
 
         // ---------- scelta della posa ----------
@@ -135,6 +204,8 @@ namespace Sumi.Aspetto
             if (s.vita <= 0f) return (Posa.ATerra, 9f);
             if (s.Ha(Stato.Sospeso, ora)) return (Posa.InAria(-1f), 6f);
             if (ora < s.congelatoFino) return (attuale, 0f);
+            // Fermato a metà di un lancio: il contraccolpo si deve vedere.
+            if (s.interrottoIstante != 0 && ora < s.interrottoIstante + 20) return (Posa.ColpitoTesta, 30f);
             if (ora < s.storditoFino || ora < s.scopertoFino && guardato.Fase == Fase.InCorso) return (Posa.Stordito(Time.time), 12f);
             if (ora < s.bozzoloFino) return (Posa.DiSpell(Posa.Gesto.SuDiSe).carica, 14f);
             if (ora < s.inAriaFino) return (Posa.ColpitoForte, 14f);
@@ -173,7 +244,7 @@ namespace Sumi.Aspetto
             return ora + 5 < a.impatto ? (carica, 16f) : (colpo, 46f);
         }
 
-        static Posa.Gesto GestoDi(Spell s)
+        internal static Posa.Gesto GestoDi(Spell s)
         {
             if (s == null) return Posa.Gesto.Lancia;
             if (s.mira == ModoMira.SuDiSe) return s.Ultimate ? Posa.Gesto.ATerra : Posa.Gesto.SuDiSe;
@@ -200,6 +271,7 @@ namespace Sumi.Aspetto
             else if (ora < s.cuoreDiMagmaFino) figura.Contorna(Tavolozza.Fuoco, ContornoNormale * 1.8f);
             else if (s.Ha(Stato.Potenziato, ora) || s.Ha(Stato.CorpoDiFulmine, ora)) figura.Contorna(Tavolozza.Oro, ContornoNormale * 1.8f);
             else if (s.Ha(Stato.Inarrestabile, ora) || s.Ha(Stato.DoppiaForma, ora)) figura.Contorna(stile.effetto, ContornoNormale * 1.8f);
+            else if (raccolta is { Quanto: > 0f }) figura.Contorna(Color.Lerp(Tavolozza.China, stile.effetto, raccolta.Quanto * 1.4f), ContornoNormale * (1f + 1.3f * raccolta.Quanto));
             else figura.Contorna(Tavolozza.China, ContornoNormale);
         }
 

@@ -372,6 +372,7 @@ namespace Sumi.Interfaccia
             {
                 Spell s = Schede.Trova(scelta.set[i + 1]);
                 posti[i].ImpostaTasto(TastoDi(i + 1));
+                posti[i].ImpostaLancio(s);
                 posti[i].Imposta(s != null ? Icone.Di(s) : Icone.Vuoto, s != null ? colore : Tavolozza.Grigio, 0f, 0f, "", false, postoAttivo == i + 1);
             }
         }

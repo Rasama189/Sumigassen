@@ -193,6 +193,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Spiega",
+                    "type": "Button",
+                    "id": "2dd2199d-493d-6182-fefd-227441252592",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -655,6 +664,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Aiuto",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e5a69127-e2b4-604f-102a-039541b16446",
+                    "path": "<Keyboard>/leftAlt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Spiega",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

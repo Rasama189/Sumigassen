@@ -15,7 +15,8 @@ namespace Sumi.Prototipo
     public class ProvaLava : MonoBehaviour
     {
         const float Dura = 20f, AltezzaMassima = 6f, Lontano = 18f;
-        const int Massime = 6, SenzaLimiti = 40;
+        /// <summary>Con le regole del gioco conta solo il tempo. Questo serve soltanto quando si toglie anche quello, per non riempire la memoria.</summary>
+        const int SenzaTempo = 100;
         static readonly Vector3 Mano = new(0.2f, 1.35f, 0.8f);
         static readonly string[] NomiForme = { "Pozza (1)", "Colonna (2)", "Muro (3)" };
 
@@ -103,21 +104,22 @@ namespace Sumi.Prototipo
             return m;
         }
 
-        // Sei colate una dopo l'altra: scrive quanto sono durati i fotogrammi e chiude.
+        // Tante colate una dopo l'altra, quante se ne riescono a fare: scrive quanto sono durati i fotogrammi e chiude.
         IEnumerator Misura(string dove)
         {
+            const int Prova = 30;
             QualitySettings.vSyncCount = 0;
             yield return new WaitForSecondsRealtime(2f);
             var tempi = new List<float>();
-            for (float inizio = Time.unscaledTime, prossima = 0f; Time.unscaledTime - inizio < 8f;)
+            for (float inizio = Time.unscaledTime, prossima = 0f; Time.unscaledTime - inizio < 22f;)
             {
                 float da = Time.unscaledTime - inizio;
-                if (lanci.Count < Massime && da >= prossima) { forma = (FormaLava)(lanci.Count % 3); Lancia(new Vector3(-10f + lanci.Count * 4f, 0f, 9f)); prossima = da + 0.62f; }
+                if (lanci.Count < Prova && da >= prossima) { forma = (FormaLava)(lanci.Count % 3); Lancia(new Vector3(-10f + lanci.Count % 6 * 4f, 0f, 4f + lanci.Count / 6 * 3f)); prossima = da + 0.62f; }
                 tempi.Add(Time.unscaledDeltaTime * 1000f);
                 yield return null;
             }
             tempi.Sort();
-            System.IO.File.WriteAllText(dove, $"mediana {tempi[tempi.Count / 2]:0.0} ms, peggiore 1% {tempi[(int)(tempi.Count * 0.99f)]:0.0} ms, {tempi.Count / 8} al secondo");
+            System.IO.File.WriteAllText(dove, $"mediana {tempi[tempi.Count / 2]:0.0} ms, peggiore 1% {tempi[(int)(tempi.Count * 0.99f)]:0.0} ms, {tempi.Count / 22} al secondo");
             Application.Quit();
         }
 
@@ -227,7 +229,7 @@ namespace Sumi.Prototipo
             float quanto = larghezza * (dove.y > 0.2f && forma == FormaLava.Pozza ? 0.75f : 1f);
             nuovo.colata = new Colata(materia, new Getto(DallaMano(), dove, tenuta), massa, Random.value, forma, quanto, p => Suolo(new Vector3(p.x, dove.y + 2.2f, p.z), out _));
             lanci.Add(nuovo);
-            while (lanci.Count > (limiti ? Massime : SenzaLimiti)) Crolla(lanci[0]);
+            while (!limiti && lanci.Count > SenzaTempo) Crolla(lanci[0]);
         }
 
         Vector3 DallaMano() => chi.transform.TransformPoint(Mano);
@@ -358,7 +360,7 @@ namespace Sumi.Prototipo
             attuale.Applica(mago);
             Posa.Guardia(ora + 0.7f, true).Applica(bersaglio);
             mirino.position = mira;
-            if (Time.frameCount % 6 == 0) stato.text = (ultimo == null ? "Clicca per lanciare" : Racconta(ultimo)) + $"\nPezzi: {lanci.Count}{(limiti ? " di " + Massime : "")}";
+            if (Time.frameCount % 6 == 0) stato.text = (ultimo == null ? "Clicca per lanciare" : Racconta(ultimo)) + $"\nPezzi: {lanci.Count}";
         }
 
         static string Racconta(Lancio l)
@@ -467,7 +469,7 @@ namespace Sumi.Prototipo
         void Colora()
         {
             for (int i = 0; i < 3; i++) scelte[i].style.backgroundColor = (int)forma == i ? Tavolozza.Sigillo : Tavolozza.China;
-            regole.text = limiti ? "Limiti: 6 pezzi, 20 secondi" : "Limiti: nessuno";
+            regole.text = limiti ? "Ogni pezzo dura 20 secondi" : "I pezzi non spariscono";
         }
 
         static Label Testo(VisualElement dove, string testo, int grande, bool forte)

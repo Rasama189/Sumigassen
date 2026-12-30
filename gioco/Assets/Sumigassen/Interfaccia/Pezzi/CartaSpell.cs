@@ -30,7 +30,7 @@ namespace Sumi.Interfaccia
             var nome = new Label(spell.nome) { pickingMode = PickingMode.Ignore };
             nome.AddToClassList("carta-nome");
             testi.Add(nome);
-            sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
+            sotto = new Label($"{(spell.Ultimate ? spell.superiore ? "Ultimate superiore" : "Ultimate" : spell.genere.ToString())}{(spell.Castata ? $" · cast {spell.cast:0.#} s" : " · istantanea")}{(spell.costo > 0f ? $" · costo {spell.costo:0}" : "")} · torna in {spell.ricarica:0} s") { pickingMode = PickingMode.Ignore };
             riga = sotto.text;
             sotto.AddToClassList("carta-sotto");
             testi.Add(sotto);

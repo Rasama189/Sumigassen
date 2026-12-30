@@ -23,6 +23,7 @@ namespace Sumi.Interfaccia
         public const string Difesa = "M12 2L20 5V12Q20 19 12 22Q4 19 4 12V5Z";
         public const string Potenziamento = "|M4 13L12 5L20 13M4 20L12 12L20 20";
         public const string Ultimate = "M12 1L14.6 8.2L22 6L17.2 12L22 18L14.6 15.8L12 23L9.4 15.8L2 18L6.8 12L2 6L9.4 8.2Z";
+        public const string Fulmineo = "M14 1L4 13.5H11L9 23L20 9.5H12.5Z";
         public const string Vuoto = "|M5 12H19M12 5V19";
         public const string Scatto = "|M3 7H12M1 12H10M3 17H12M13 5L20 12L13 19";
         public const string Salto = "|M12 21V5M5 12L12 4L19 12";
@@ -31,7 +32,8 @@ namespace Sumi.Interfaccia
 
         static readonly Dictionary<string, List<(char c, float[] n)>> lette = new();
 
-        public static string Di(Spell s) => s.genere switch
+        /// <summary>L'icona propria della spell; finché non c'è, quella del suo tipo.</summary>
+        public static string Di(Spell s) => IconeSpell.Di(s.id) ?? s.genere switch
         {
             Genere.Danno => Danno, Genere.Controllo => Controllo, Genere.Terreno => Terreno, Genere.Difesa => Difesa,
             Genere.Potenziamento => Potenziamento, _ => Ultimate
@@ -54,7 +56,8 @@ namespace Sumi.Interfaccia
                 p.BeginPath();
                 Traccia(p, parti[0], dove.position, scala);
                 p.fillColor = colore;
-                p.Fill();
+                // Con la regola pari-dispari un contorno dentro l'altro diventa un buco.
+                p.Fill(FillRule.OddEven);
             }
             if (parti.Length < 2) return;
             p.BeginPath();

@@ -51,5 +51,5 @@
 - Movimento approvato. Più lava e chiazza più larga: massa di base da 0,72 a 0,95, larghezza 1,25.
 - Chiesta la roccia impilabile già nel prototipo. La lava misura il terreno quando tocca, segue i dislivelli piccoli, si ferma e cola dai bordi alti.
 - Tre forme per costruire: pozza (0,6 m), colonna (2,8 m), muro (2,5 m). Nel gioco vero corrispondono a Pozza ardente, Eruzione e Muro di lava.
-- Limiti scelti da Leo: sei pezzi, 20 secondi, 6 metri. Se cede il pezzo sotto, crolla anche quello che regge.
+- Limiti scelti da Leo: 20 secondi e 6 metri, senza tetto al numero di pezzi. Se cede il pezzo sotto, crolla anche quello che regge.
 - Per ora l'impilamento vive nella scena di prova. Nel passaggio 4 passa in `Regole/`, deciso dal server.

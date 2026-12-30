@@ -30,9 +30,11 @@ namespace Sumi.Interfaccia
 
             b.Dentro(new Label("Sullo schermo"), "opzioni-sezione");
             Interruttore(b, "Minimappa", () => OpzioniGioco.Minimappa, v => OpzioniGioco.Minimappa = v);
+            Interruttore(b, "Barre anche ai bordi", () => OpzioniGioco.BarreFisse, v => OpzioniGioco.BarreFisse = v);
             Interruttore(b, "Numeri del danno", () => OpzioniGioco.NumeriDanno, v => OpzioniGioco.NumeriDanno = v);
             Interruttore(b, "Riduci lampi e deformazioni", () => OpzioniGioco.RiduciLampi, v => OpzioniGioco.RiduciLampi = v);
             Cursore(b, "Grandezza delle barre", 0.8f, 1.2f, OpzioniGioco.Grandezza, v => OpzioniGioco.Grandezza = v);
+            Cursore(a, "Volume dei suoni", 0f, 1f, OpzioniGioco.Volume, v => OpzioniGioco.Volume = v);
             Cursore(b, "Velocità del mouse", 0.3f, 2.5f, OpzioniGioco.Mouse, v => OpzioniGioco.Mouse = v);
 
             server = f.Dentro(new VisualElement(), "opzioni-server");

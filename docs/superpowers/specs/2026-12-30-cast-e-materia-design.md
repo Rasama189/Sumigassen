@@ -1,6 +1,6 @@
 # Cast, parata e materia: progetto
 
-Data: 30 dicembre 2026. Stato: **approvato da Leo**. Fatti il prototipo della lava e il passaggio 2 (cast, parata, silenzio, tasti).
+Data: 30 dicembre 2026. Stato: **approvato da Leo**. Fatti il prototipo della lava, il passaggio 2 (cast, parata, silenzio, tasti) e il passaggio 3 (icone, scritte, effetti, suoni).
 
 Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre vengono da ciò che Leo ha chiesto o scelto.
 
@@ -9,7 +9,7 @@ Le righe segnate **(p)** sono proposte di Claude: Leo può cambiarle. Le altre v
 - Contro istantanee e colpi base la parata funziona solo al momento giusto.
 - Una spell interrotta perde la risorsa e metà ricarica.
 - La propria lava non brucia e non salda chi l'ha lanciata.
-- Strutture: 20 secondi, 6 metri, sei pezzi per giocatore.
+- Strutture: 20 secondi, 6 metri, **nessun tetto al numero di pezzi** (cambiato da Leo dopo aver provato il prototipo: prima erano sei).
 - Quinta e sesta spell sui tasti 5 e 6.
 - Le altre 16 sottoclassi restano, convertite in automatico.
 - Suoni da pacchetti gratuiti: Claude propone fonte, licenza e peso, e scarica solo dopo un sì.
@@ -114,7 +114,9 @@ Tasti di base che cambiano:
 ## 4. Capire le spell
 
 - **Prima:** un'icona propria per ognuna delle 24 spell. Un piccolo segno distingue istantanee e castate. Tenendo premuto Alt sinistro **(p)** compaiono nome e spiegazione breve sopra ogni tasto.
-- **Durante:** barra di lancio con icona, nome e tempo. La propria sta al centro in basso, quella dell'avversario sotto la sua vita e anche sopra la sua testa **(p)**. Quando la parata è pronta, il bordo della barra avversaria è magenta.
+- **Durante:** barra di lancio con icona, nome e tempo. La propria sta al centro in basso, quella dell'avversario sopra la sua testa.
+- **Vita, risorsa, effetti e stagger stanno sopra la testa** di ogni personaggio (chiesto da Leo). Se l'avversario è fuori dallo schermo o nascosto, le sue barre compaiono in alto. Nelle opzioni si possono riavere anche quelle grandi ai bordi.
+- Quando la parata è pronta, il bordo della barra avversaria è magenta.
 - **Dopo:** scritte brevi sul bersaglio, come "Interrotto", "Silenziato 1,5 s", "Saldato 2 s". Danno, blocco e cura hanno impatti diversi.
 
 ## 5. Spettacolo del lancio
@@ -161,7 +163,7 @@ Finché è allungata brucia chi tocca tutto il corpo, non solo la testa **(p)**.
 | Eruzione | un blocco di 2 m e tre gradini |
 | Cataclisma | un altopiano di 1 m che divide l'arena |
 
-- **Limiti:** sei pezzi per giocatore, poi si sbriciola il più vecchio. Altezza massima 6 metri. Ogni pezzo si rompe con 120 danni, e i colpi pesanti ne fanno il doppio **(p)**. Se cede quello sotto, cadono in pezzi anche quelli sopra.
+- **Limiti:** solo il tempo, 20 secondi per pezzo. Nessun tetto al numero. Altezza massima 6 metri. Ogni pezzo si rompe con 120 danni, e i colpi pesanti ne fanno il doppio **(p)**. Se cede quello sotto, cadono in pezzi anche quelli sopra.
 - Nessun pezzo nasce fuori dal foglio o chiude un giocatore senza una via d'uscita.
 
 ### Le reazioni
@@ -207,5 +209,5 @@ Ogni passaggio si chiude con qualcosa che Leo può provare.
 - Una prova automatica per ogni regola: parata a inizio, metà e fine cast; finta; silenzio che interrompe; saldatura che lascia castare; pezzi impilati; crollo; ogni reazione.
 - In 1.000 duelli simulati tra Lava e Ghiaccio ognuna vince tra il 45% e il 55%, le castate sono almeno un terzo delle spell usate e tra il 20% e il 50% dei cast viene fermato **(p)**.
 - Con 100 millisecondi di ritardo una parata premuta in tempo sullo schermo vale sempre.
-- Un incontro con tutte le rocce possibili resta sopra i 60 fotogrammi al secondo su questo PC.
+- Un incontro con tutte le rocce che si riescono a lanciare in 20 secondi resta sopra i 60 fotogrammi al secondo su questo PC.
 - **La prova che conta:** Leo gioca e, senza leggere le descrizioni, sa dire quale spell sta arrivando e perché ha vinto o perso.

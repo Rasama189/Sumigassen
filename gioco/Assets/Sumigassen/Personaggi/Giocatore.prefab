@@ -134,3 +134,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sumi.Aspetto::Sumi.Aspetto.AnimaFigura
   inchiostro: {fileID: 4800000, guid: 2eceef5230e7b5f479c25b62463f5e97, type: 3}
   velo: {fileID: 4800000, guid: e8316ff80bbe1b9489d65b67aa1b3dcc, type: 3}
+  materia: {fileID: 4800000, guid: 717cda7fd21c9a74191b64dd54c5b25b, type: 3}
+  segno: {fileID: 4800000, guid: e0cf5f429527207409a4f5448948f179, type: 3}

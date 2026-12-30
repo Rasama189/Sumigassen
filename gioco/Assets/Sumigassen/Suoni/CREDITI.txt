@@ -1,0 +1,6 @@
+Suoni ricavati da tre pacchetti di rubberduck su opengameart.org, licenza CC0 (uso libero, senza obblighi):
+- 40 CC0 water / splash / slime SFX: https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- 80 CC0 RPG SFX: https://opengameart.org/content/80-cc0-rpg-sfx
+- 100 CC0 SFX #2: https://opengameart.org/content/100-cc0-sfx-2
+
+Mescolati e adattati con strumenti/unity/MescolaSuoni.cs. Scaricati il 30 dicembre 2026.
