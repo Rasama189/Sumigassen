@@ -36,6 +36,9 @@ namespace Sumi.Interfaccia
                 t += $"\n<b>Ora sei un artista di livello {p.livello}!</b>";
                 var nuovi = new List<string>();
                 foreach (int s in Artista.SbloccateTra(p.livelloPrima, p.livello)) if (Anagrafe.Attuale?.Io is not { } io || !io.Ha((Sottoclasse)s)) nuovi.Add(Schede.NomeDi((Sottoclasse)s));
+                var regali = new List<string>();
+                foreach (var (capo, quale) in Sblocchi.RegalatiTra(p.livelloPrima, p.livello)) regali.Add(Guardaroba.Nome(capo, quale));
+                if (regali.Count > 0) t += (regali.Count == 1 ? " Nel guardaroba c'è un regalo: " : " Nel guardaroba ci sono dei regali: ") + string.Join(", ", regali) + ".";
                 if (nuovi.Count > 0) t += " Puoi prendere " + string.Join(", ", nuovi) + ".";
             }
             if (string.IsNullOrEmpty(p.dopo)) return t;

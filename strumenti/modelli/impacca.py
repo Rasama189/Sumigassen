@@ -2,8 +2,8 @@
 import sys, os, glob, struct; QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI); sys.dont_write_bytecode = True
 import numpy as np, corpi, ossa
 RAD = os.path.normpath(os.path.join(QUI, '..', '..')); DA = os.path.join(RAD, 'modelli', 'pezzi'); G = os.path.join(RAD, 'gioco', 'Assets', 'Sumigassen'); FUORI = os.path.join(G, 'Modelli', 'Resources', 'Guardaroba'); os.makedirs(FUORI, exist_ok=True)
-RUOLI = ['pelle', 'sotto', 'primo', 'secondo', 'accento', 'scuro', 'chiaro', 'metallo', 'oro', 'cuoio', 'legno', 'paglia', 'pelo', 'osso', 'pietra', 'luce', 'capelli', 'verde', 'petalo', 'bianco', 'lucetta', 'pupilla', 'iride', 'iride2', 'ciglia', 'ciglio', 'bocca', 'lingua', 'segno', 'segno2', 'rossore', 'segno3']
-TIPI = ['espressioni', 'segni', 'capelli', 'cappello', 'armatura', 'spalle', 'guanti', 'gambali', 'stivali', 'mantello']; M = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], float); GR = 12000.0
+RUOLI = ['pelle', 'sotto', 'primo', 'secondo', 'accento', 'scuro', 'chiaro', 'metallo', 'oro', 'cuoio', 'legno', 'paglia', 'pelo', 'osso', 'pietra', 'luce', 'capelli', 'verde', 'petalo', 'bianco', 'lucetta', 'pupilla', 'iride', 'iride2', 'ciglia', 'ciglio', 'bocca', 'lingua', 'segno', 'segno2', 'rossore', 'segno3', 'legnochiaro']
+TIPI = ['espressioni', 'segni', 'capelli', 'cappello', 'armatura', 'spalle', 'guanti', 'gambali', 'stivali', 'mantello', 'armi', 'espressioni_legno', 'segni_legno', 'manichino']; M = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], float); GR = 12000.0
 def pos(P): q = np.round(np.asarray(P) @ M.T*GR); assert np.abs(q).max() < 32767; return q.astype('<i2').tobytes()
 def nor(N):
     N = np.array(N, float) @ M.T; vuote = np.linalg.norm(N, axis=1) < .5; N[vuote] = (0, 1, 0)   # un punto schiacciato può restare senza normale
@@ -41,6 +41,7 @@ for t in TIPI:
     tot[t] = (n, int(np.mean(tr)), max(tr), o//1024)
 print('ruoli', RUOLI == RUOLI, tot, 'corpo KB', os.path.getsize(os.path.join(FUORI, 'corpo.bytes'))//1024)
 s = lambda l: ', '.join('"' + x + '"' for x in l)
+armi = s(elenchi['armi'])
 righe = '\n'.join(f'            [Capo.{c}] = new[] {{ {s(elenchi[t])} }},' for c, t in zip(('Espressione', 'Segno', 'Capelli', 'Cappello', 'Armatura', 'Spalle', 'Guanti', 'Gambali', 'Stivali', 'Mantello'), TIPI))
 open(os.path.join(G, 'Regole', 'Progressi', 'NomiDeiPezzi.cs'), 'w', encoding='utf-8', newline='\n').write(f'''using System.Collections.Generic;
 
@@ -50,6 +51,7 @@ namespace Sumi.Regole
     public static partial class Guardaroba
     {{
         static readonly string[] corporature = {{ {s([q['nome'] for q in corpi.FORME])} }};
+        static readonly string[] armi = {{ {armi} }};
         static readonly Dictionary<Capo, string[]> nomi = new()
         {{
 {righe}

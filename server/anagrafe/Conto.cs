@@ -39,6 +39,10 @@ namespace Sumi.Anagrafe
         /// <summary>Quante volte si è presa ogni medaglia.</summary>
         public Dictionary<int, int> Medaglie { get; set; } = new();
         public List<int> Comprati { get; set; } = new();
+        /// <summary>I pezzi del guardaroba presi con le gocce, con i codici di Sblocchi.</summary>
+        public List<int> Pezzi { get; set; } = new();
+        /// <summary>L'abito scelto per ogni sottoclasse. Può contenere pezzi non propri, per provarli da soli: decide il server della partita cosa mostrare.</summary>
+        public Dictionary<int, string> Abiti { get; set; } = new();
         /// <summary>Cosa si usa in ogni posto.</summary>
         public Dictionary<Posto, int> Indossa { get; set; } = new();
 
@@ -69,6 +73,9 @@ namespace Sumi.Anagrafe
 
         public int InUso(Posto p) => Indossa.TryGetValue(p, out int id) && Negozio.Suo(id, Comprati) && Negozio.Trova(id).posto == p ? id : Negozio.DiBase(p).id;
 
+        /// <summary>Per sapere quali pezzi del guardaroba sono suoi.</summary>
+        public Possesso Possiede() => new() { livello = Artista.Livello(Esperienza), possedute = Artista.Insieme(Personaggi), pezzi = Pezzi, medaglie = Medaglie.Keys };
+
         /// <summary>Ciò che il proprietario vede di sé.</summary>
         public object Profilo() => new
         {
@@ -76,7 +83,7 @@ namespace Sumi.Anagrafe
             indossa = Enum.GetValues<Posto>().Select(InUso).ToArray(),
             medaglie = Medaglie.OrderBy(m => m.Key).Select(m => new { id = m.Key, quante = m.Value }).ToArray(),
             singolo = Descrivi(Singolo), squadre = Descrivi(Squadre),
-            esperienza = Esperienza, livello = Artista.Livello(Esperienza), possedute = Artista.Insieme(Personaggi), haRecupero = Recupero != null,
+            esperienza = Esperienza, livello = Artista.Livello(Esperienza), possedute = Artista.Insieme(Personaggi), pezzi = Pezzi.ToArray(), abiti = Enumerable.Range(0, Artista.Quante).Select(s => Abiti.GetValueOrDefault(s, "")).ToArray(), haRecupero = Recupero != null,
             partite = Partite, vittorie = Vittorie, tornei = Tornei, torneiVinti = TorneiVinti,
             bloccatoPer = Math.Max(0, (int)(BloccatoFino - DateTime.UtcNow).TotalSeconds)
         };

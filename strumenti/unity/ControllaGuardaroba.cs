@@ -29,15 +29,21 @@ public static class ControllaGuardaroba
         foreach (Capo c in Enum.GetValues(typeof(Capo)))
         {
             if (c is Capo.Corporatura or Capo.Pelle or Capo.Iride || Guardaroba.ETinta(c)) continue;
-            int nomi = Guardaroba.Quanti(c) - (Guardaroba.SiToglie(c) ? 1 : 0);
+            int nomi = c == Capo.Arma ? 36 : Guardaroba.Quanti(c) - (Guardaroba.SiToglie(c) ? 1 : 0);
             if (Sarto.NelFile(c) != nomi) r.Append($"{c}: {nomi} nomi ma {Sarto.NelFile(c)} pezzi. ");
             for (int i = 0; i < Guardaroba.Quanti(c); i++)
                 for (int corpo = 0; corpo < 6; corpo++)
                 {
-                    Mesh m = Sarto.Cuci(new Abito().Con(Capo.Corporatura, corpo).Con(c, i), stile).forma;
-                    if (Guaio(m) is { } g) r.Append($"{Guardaroba.Nome(c, i)} su {Guardaroba.Nome(Capo.Corporatura, corpo)}: {g}. ");
-                    Object.DestroyImmediate(m);
-                    cuciti++;
+                    // Le armi cambiano con la sottoclasse, e i segni e il viso si provano anche sul legno.
+                    for (int s = 0; s < (c == Capo.Arma && i > 0 ? Artista.Quante : 1); s++)
+                        foreach (bool legno in new[] { false, true })
+                        {
+                            if (legno && (corpo != 1 || c is not (Capo.Espressione or Capo.Segno))) continue;
+                            Mesh m = Sarto.Cuci(new Abito().Con(Capo.Corporatura, corpo).Con(c, i), stile, s, diLegno: legno).forma;
+                            if (Guaio(m) is { } g) r.Append($"{(c == Capo.Arma ? Guardaroba.NomeArma(s, i) : Guardaroba.Nome(c, i))} su {Guardaroba.Nome(Capo.Corporatura, corpo)}: {g}. ");
+                            Object.DestroyImmediate(m);
+                            cuciti++;
+                        }
                 }
         }
         var caso = new System.Random(1);
@@ -46,7 +52,7 @@ public static class ControllaGuardaroba
         var orologio = Stopwatch.StartNew();
         for (int i = 0; i < 100; i++)
         {
-            Mesh m = Sarto.Cuci(Guardaroba.ACaso(caso), stile).forma;
+            Mesh m = Sarto.Cuci(Guardaroba.ACaso(caso), stile, i % Artista.Quante).forma;
             int t = (int)m.GetIndexCount(0) / 3;
             triangoli += t;
             massimo = Mathf.Max(massimo, t);

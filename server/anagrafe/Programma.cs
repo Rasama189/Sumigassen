@@ -30,6 +30,8 @@ namespace Sumi.Anagrafe
         sealed record SoloArticolo(int Articolo);
         sealed record SoloModo(string Modo);
         sealed record PrimeDue(int Prima, int Seconda);
+        sealed record SoloPezzo(int Capo, int Quale, int Sottoclasse);
+        sealed record Vestito(int Sottoclasse, string Abito);
         sealed record Recupero(string Nome, string Codice, string Parola);
         sealed record Presenza(string Dove, string Codice);
         sealed record Invito(string Id, string Codice);
@@ -263,6 +265,30 @@ namespace Sumi.Anagrafe
                 return Results.Json(io.Profilo());
             }));
 
+            // ---------- guardaroba ----------
+            app.MapPost("/guardaroba/compra", (HttpContext http, SoloPezzo x) => Con(http, io =>
+            {
+                if (x == null || !Sblocchi.Esiste((Capo)x.Capo, x.Quale, x.Sottoclasse)) return No(404, "Non esiste.");
+                var capo = (Capo)x.Capo;
+                if (io.Possiede().Ha(capo, x.Quale, x.Sottoclasse)) return No(409, "Ce l'hai già.");
+                (Origine come, int quanto) = Sblocchi.Di(capo, x.Quale, x.Sottoclasse);
+                if (come == Origine.Livello) return No(403, $"Si riceve al livello artista {quanto}.");
+                if (come == Origine.Medaglia) return No(403, $"Si riceve con la medaglia {Medaglie.Trova(quanto).nome}.");
+                if (io.Crediti < quanto) return No(402, $"Ti mancano {quanto - io.Crediti} {Premi.Moneta}.");
+                io.Crediti -= quanto;
+                io.Pezzi.Add(Sblocchi.Codice(capo, x.Quale, x.Sottoclasse));
+                archivio.Salva(io);
+                return Results.Json(io.Profilo());
+            }));
+            app.MapPost("/guardaroba/abito", (HttpContext http, Vestito x) => Con(http, io =>
+            {
+                if (x == null || !Artista.Esiste(x.Sottoclasse)) return No(404, "Non esiste.");
+                Abito a = Abito.Da(x.Abito);
+                if (a.Fatto) io.Abiti[x.Sottoclasse] = a.ToString(); else io.Abiti.Remove(x.Sottoclasse);
+                archivio.Salva(io);
+                return Results.Json(io.Profilo());
+            }));
+
             // ---------- coda ----------
             app.MapPost("/coda", (HttpContext http, SoloModo x) => Con(http, io =>
             {
@@ -289,7 +315,7 @@ namespace Sumi.Anagrafe
                 {
                     if (!DalServer(http) && archivio.DaGettone(Gettone(http)) == null) return No(401, "Chi sei?");
                     if (x?.Biglietto == null || !biglietti.TryRemove(x.Biglietto, out var v) || v.fino < DateTime.UtcNow || archivio.Trova(v.id) is not { } c) return No(404, "Biglietto non valido.");
-                    return Results.Json(new { id = c.Id, nome = c.Nome, aspetto = c.InUso(Posto.Aspetto), possedute = Artista.Insieme(c.Personaggi), lega = c.Singolo.Nome });
+                    return Results.Json(new { id = c.Id, nome = c.Nome, aspetto = c.InUso(Posto.Aspetto), possedute = Artista.Insieme(c.Personaggi), livello = Artista.Livello(c.Esperienza), pezzi = c.Pezzi.ToArray(), medaglie = c.Medaglie.Keys.ToArray(), lega = c.Singolo.Nome });
                 }
             });
             app.MapPost("/partite", (HttpContext http, Partita p) =>

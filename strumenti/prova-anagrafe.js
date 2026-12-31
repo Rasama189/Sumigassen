@@ -133,6 +133,31 @@ const numero = () => 'partita-' + Math.random().toString(36).slice(2, 12);
     vero('sei acquisti insieme si pagano una volta', compere.filter(x => x.c === 200).length === 1 && dopoA.crediti === ioA.crediti - 150 && dopoA.possedute === (1 | 2 | 1 << 14), [ioA.crediti, dopoA.crediti, dopoA.possedute]);
     if (dopoA.crediti < 150) vero('senza gocce non si compra', (await chiama('POST', '/artista/compra', { articolo: 6 }, A)).c === 402);
 
+    // ---------- guardaroba ----------
+    // I posti sono numeri: 8 cappello, 10 busto, 11 la sua tinta, 22 arma. La fascia da ninja (7) è libera, la corona (11) chiede il torneo vinto, il cappello da mago (5) si compra.
+    const G = async (capo, quale, sottoclasse = 0) => await chiama('POST', '/guardaroba/compra', { capo, quale, sottoclasse }, A);
+    let ioG = (await chiama('GET', '/io', undefined, A)).j;
+    vero('il guardaroba nasce vuoto', ioG.pezzi.length === 0 && ioG.abiti.length === 18 && ioG.abiti.every(x => x === ''), ioG);
+    vero('ciò che è libero non si compra', (await G(8, 7)).c === 409);
+    vero('la corona è già sua: ha vinto un torneo', (await G(8, 11)).c === 409);
+    vero('un trofeo non si compra', /medaglia/.test((await G(8, 17)).j.motivo));
+    vero('un regalo di livello nemmeno', /livello artista/.test((await G(10, 5)).j?.motivo ?? '') || (await G(10, 7)).c === 403);
+    vero('ciò che non esiste no', (await G(8, 63)).c === 404 && (await G(99, 1)).c === 404 && (await G(-1, 1)).c === 404 && (await G(22, 1, 40)).c === 404);
+    // Si danno gocce ad Ada con una partita vera, poi si compra dieci volte insieme.
+    for (let i = 0; i < 12; i++) await chiama('POST', '/partite', partita({ modo: 'torneo', umani: 16 }, [{ id: idA, turno: 4, campione: true, medaglie: [36, 37] }]), null, chiave);
+    ioG = (await chiama('GET', '/io', undefined, A)).j;
+    const molti = await Promise.all([...Array(8)].map(() => G(8, 5)));
+    const dopoG = (await chiama('GET', '/io', undefined, A)).j;
+    vero('otto acquisti insieme si pagano una volta', molti.filter(x => x.c === 200).length === 1 && dopoG.crediti === ioG.crediti - 200 && dopoG.pezzi.join() === '8005', [ioG.crediti, dopoG.crediti, dopoG.pezzi]);
+    vero('una tinta vale per tutti i posti', (await G(17, 20)).c === 200 && (await G(11, 20)).c === 409);
+    vero('l\'arma si compra per una sottoclasse sola', (await G(22, 1, 3)).c === 200 && (await G(22, 1, 3)).c === 409 && (await G(22, 1, 4)).c === 200);
+    const abito = '80B000004018153A000000260040000A', salvato = await chiama('POST', '/guardaroba/abito', { sottoclasse: 6, abito }, A);
+    vero('l\'abito resta nel conto', salvato.c === 200 && salvato.j.abiti[6] === abito && salvato.j.abiti[5] === '', salvato.j.abiti);
+    vero('un abito senza senso torna quello di partenza', (await chiama('POST', '/guardaroba/abito', { sottoclasse: 6, abito: 'boh' }, A)).j.abiti[6] === '' && (await chiama('POST', '/guardaroba/abito', { sottoclasse: 77, abito }, A)).c === 404);
+    await chiama('POST', '/guardaroba/abito', { sottoclasse: 6, abito }, A);
+    const bG = (await chiama('POST', '/biglietto', undefined, A)).j.biglietto, vG = (await chiama('POST', '/partite/verifica', { biglietto: bG }, null, chiave)).j;
+    vero('il biglietto dice quali pezzi possiede', vG.pezzi.includes(8005) && vG.medaglie.includes(36) && vG.livello >= 3, vG);
+
     // ---------- codice di recupero ----------
     vero('alla nascita si riceve il codice', /^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/.test(ada.recupero), ada.recupero);
     const disco = () => fs.readdirSync(path.join(dati, 'conti')).map(f => fs.readFileSync(path.join(dati, 'conti', f), 'utf8')).join();
@@ -153,10 +178,10 @@ const numero = () => 'partita-' + Math.random().toString(36).slice(2, 12);
 
     // ---------- conti nati prima del livello artista ----------
     await spegni();
-    for (const f of fs.readdirSync(path.join(dati, 'conti'))) { const p = path.join(dati, 'conti', f), j = JSON.parse(fs.readFileSync(p, 'utf8')); if (j.Nome === 'Mia') { for (const k of ['Esperienza', 'Personaggi', 'Recupero', 'EsperienzaAmichevoli']) delete j[k]; fs.writeFileSync(p, JSON.stringify(j)); } }
+    for (const f of fs.readdirSync(path.join(dati, 'conti'))) { const p = path.join(dati, 'conti', f), j = JSON.parse(fs.readFileSync(p, 'utf8')); if (j.Nome === 'Mia') { for (const k of ['Esperienza', 'Personaggi', 'Recupero', 'EsperienzaAmichevoli', 'Pezzi', 'Abiti']) delete j[k]; fs.writeFileSync(p, JSON.stringify(j)); } }
     await accendi();
     const vecchia = (await chiama('GET', '/io', undefined, M)).j;
-    vero('un conto vecchio si apre al livello 1 con le sue gocce', vecchia.livello === 1 && vecchia.possedute === 0 && vecchia.crediti > 0 && !vecchia.haRecupero, vecchia);
+    vero('un conto vecchio si apre al livello 1 con le sue gocce', vecchia.livello === 1 && vecchia.possedute === 0 && vecchia.crediti > 0 && !vecchia.haRecupero && vecchia.pezzi.length === 0 && vecchia.abiti.length === 18, vecchia);
     vero('e si può entrare con un codice solo se ce l\'ha', (await chiama('POST', '/recupero', { nome: 'Mia', codice: '', parola: 'nuova-parola' })).c === 401);
     await chiama('POST', '/artista/inizia', { prima: 0, seconda: 1 }, L); await chiama('POST', '/artista/inizia', { prima: 0, seconda: 1 }, M);
 

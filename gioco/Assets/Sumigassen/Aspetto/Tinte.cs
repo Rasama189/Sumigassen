@@ -8,7 +8,7 @@ namespace Sumi.Aspetto
     public enum Ruolo : byte
     {
         Pelle, Sotto, Primo, Secondo, Accento, Scuro, Chiaro, Metallo, Oro, Cuoio, Legno, Paglia, Pelo, Osso, Pietra, Luce, Capelli, Verde, Petalo,
-        Bianco, Lucetta, Pupilla, Iride, Iride2, Ciglia, Ciglio, Bocca, Lingua, Segno, Segno2, Rossore, Segno3
+        Bianco, Lucetta, Pupilla, Iride, Iride2, Ciglia, Ciglio, Bocca, Lingua, Segno, Segno2, Rossore, Segno3, LegnoChiaro
     }
 
     /// <summary>Le tinte del guardaroba. La numero zero, dove c'è, sono i colori della sottoclasse.</summary>
@@ -59,6 +59,9 @@ namespace Sumi.Aspetto
             return (s.abito, secondo, s.vivo);
         }
 
+        // L'arma di una sottoclasse ha i colori della sua materia.
+        static (Color, Color, Color) DellArma(Stile s) => (s.materiale, Chiarezza(s.materiale) < 0.45f ? Color.Lerp(s.materiale, C(0xD8D4E4), 0.3f) : Color.Lerp(s.materiale, C(0x3A3550), 0.36f), s.vivo);
+
         static (Color, Color) Fisso(int c, int o) => (C(c), C(o));
 
         /// <summary>Colore e ombra di un ruolo, secondo il pezzo a cui appartiene e la tinta scelta.</summary>
@@ -71,9 +74,9 @@ namespace Sumi.Aspetto
                 {
                     // Un laccio nei capelli o la montatura degli occhiali seguono il vestito, non i capelli.
                     if (capo is Capo.Capelli or Capo.Segno) tinta = capo == Capo.Segno && tinta > 0 ? tinta : abito[Capo.TintaArmatura];
-                    (Color primo, Color secondo, Color accento) = Vestito(tinta, s);
+                    (Color primo, Color secondo, Color accento) = capo == Capo.Arma && tinta == 0 ? DellArma(s) : Vestito(tinta, s);
                     Color c = r == Ruolo.Primo ? primo : r == Ruolo.Secondo ? secondo : accento;
-                    return (c, r == Ruolo.Primo && tinta == 0 ? s.abitoOmbra : Ombra(c));
+                    return (c, r == Ruolo.Primo && tinta == 0 && capo != Capo.Arma ? s.abitoOmbra : Ombra(c));
                 }
                 case Ruolo.Pelle: { Color c = Pelle(abito[Capo.Pelle]); return (c, Chiarezza(c) > 0.45f && c.r > c.b ? C(0xD9A9A0) : C(0xB09AB0)); }
                 case Ruolo.Capelli: { Color c = Capelli(abito[Capo.TintaCapelli], s); return (c, Chiarezza(c) > 0.7f ? C(0xA9A3CC) : Ombra(c)); }
@@ -88,14 +91,14 @@ namespace Sumi.Aspetto
             {
                 Ruolo.Sotto => Fisso(0x3A3D4A, 0x9A94B4), Ruolo.Scuro => Fisso(0x23252F, 0x9A94B4), Ruolo.Chiaro => Fisso(0xF4EBD9, 0xC9BBC4), Ruolo.Metallo => Fisso(0xC3CAD8, 0x9AA0C4), Ruolo.Oro => Fisso(0xD6AE52, 0xB98C7C),
                 Ruolo.Cuoio => Fisso(0x6B4B3A, 0xA08494), Ruolo.Legno => Fisso(0xB98A5A, 0xB08C88), Ruolo.Paglia => Fisso(0xDDC183, 0xBE9A84), Ruolo.Pelo => Fisso(0xB59A7E, 0xA48C94), Ruolo.Osso => Fisso(0xEDE3C8, 0xBCA6A8),
-                Ruolo.Pietra => Fisso(0x7E7A80, 0x9C94B0), Ruolo.Luce => (Color.Lerp(s.chiaro, s.effetto, 0.25f), Color.white), Ruolo.Verde => Fisso(0x5F8F4E, 0x8C98A4), Ruolo.Petalo => Fisso(0xF2A9BE, 0xC893B0),
+                Ruolo.Pietra => Fisso(0x7E7A80, 0x9C94B0), Ruolo.Luce => (Color.Lerp(s.chiaro, s.effetto, 0.25f), Color.white), Ruolo.Verde => Fisso(0x5F8F4E, 0x8C98A4), Ruolo.Petalo => Fisso(0xF2A9BE, 0xC893B0), Ruolo.LegnoChiaro => (Color.Lerp(C(0xEBD3AC), Pelle(abito[Capo.Pelle]), abito[Capo.Pelle] == 1 ? 0f : 0.6f), C(0xD3B4A2)),
                 Ruolo.Pupilla => Fisso(0x14161C, 0xFFFFFF), Ruolo.Ciglia => Fisso(0x1B1C24, 0xFFFFFF), Ruolo.Bocca => Fisso(0x7A3B3B, 0xFFFFFF), Ruolo.Lingua => Fisso(0xE0707A, 0xFFFFFF), Ruolo.Segno3 => Fisso(0xFBF6EA, 0xFFFFFF),
                 _ => (Color.white, Color.white)
             };
         }
 
         /// <summary>Occhi, bocca e segni sono disegnati piatti sulla pelle: niente ombra e niente contorno.</summary>
-        public static bool Piatto(Ruolo r) => r >= Ruolo.Bianco;
+        public static bool Piatto(Ruolo r) => r is >= Ruolo.Bianco and <= Ruolo.Segno3;
 
         /// <summary>I colori da mostrare in un bottone per scegliere la tinta.</summary>
         public static Color[] Campioni(Capo tinta, int quale, Stile s)
@@ -104,7 +107,7 @@ namespace Sumi.Aspetto
             if (tinta == Capo.Iride) return new[] { Iride(quale, s) };
             if (tinta == Capo.TintaCapelli) return new[] { Capelli(quale, s) };
             if (tinta == Capo.TintaSegno && quale == 0) return new[] { C(0x1B1C24), C(0xC93A34) };
-            (Color primo, Color secondo, Color accento) = Vestito(quale, s);
+            (Color primo, Color secondo, Color accento) = tinta == Capo.TintaArma && quale == 0 ? DellArma(s) : Vestito(quale, s);
             return tinta == Capo.TintaSegno ? new[] { primo } : new[] { primo, secondo, accento };
         }
     }

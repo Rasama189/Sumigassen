@@ -9,7 +9,7 @@ import corpo as C, foto
 # Ogni parte ha il nome di un ruolo: il gioco lo colora con la tinta scelta. Qui servono solo per le fotografie.
 RUOLI = dict(primo=(0x343F6B, 0x8F88B8), secondo=(0x7C86A8, 0x9A94B8), accento=(0xD2452F, 0xA87088), scuro=(0x23252F, 0x9A94B4), chiaro=(0xF4EBD9, 0xC9BBC4), metallo=(0xC3CAD8, 0x9AA0C4), oro=(0xD6AE52, 0xB98C7C), cuoio=(0x6B4B3A, 0xA08494),
              legno=(0xB98A5A, 0xB08C88), paglia=(0xDDC183, 0xBE9A84), pelo=(0xB59A7E, 0xA48C94), osso=(0xEDE3C8, 0xBCA6A8), pietra=(0x7E7A80, 0x9C94B0), luce=(0x7FE3F2, 0xFFFFFF), capelli=(0xE9E6EC, 0xA9A3CC), verde=(0x5F8F4E, 0x8C98A4), petalo=(0xF2A9BE, 0xC893B0),
-             pelle=(0xF9DCC0, 0xD9A9A0), sotto=(0x3A3D4A, 0x9A94B4), palpebra=(0xEBC0A6, 0xD9A9A0))
+             pelle=(0xF9DCC0, 0xD9A9A0), sotto=(0x3A3D4A, 0x9A94B4), palpebra=(0xEBC0A6, 0xD9A9A0), legnochiaro=(0xEBD3AC, 0xD3B4A2))
 PIATTI = dict(bianco=0xFFFFFF, lucetta=0xFFFFFF, pupilla=0x14161C, iride=0x3FA7C9, iride2=0x1D4F70, ciglia=0x1B1C24, ciglio=0x8A8796, bocca=0x7A3B3B, lingua=0xE0707A, segno=0x1B1C24, segno2=0xC93A34, rossore=0xF2A79B, segno3=0xFBF6EA)
 def mat(n):
     if n in PIATTI: return foto.materiale(n, PIATTI[n], luce=1, contorno=False)

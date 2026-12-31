@@ -47,14 +47,14 @@ def pezzi():
 # Gli occhi si dipingono sull'uovo; la parrucca si appoggia alla stessa testa.
 uovo = pezzi()[0][1]
 
-def fai_manichino():
+def fai_manichino(quanto=1.0):
     """Restituisce [(oggetto, osso)], più asta e base che non seguono nessun osso."""
     r = []
     for nome, f, osso, scat, tri in pezzi():
-        if scat: r.append((maglia('M ' + nome, f, scat[0], scat[1], .0042, tri, True), osso)); continue
+        if scat: r.append((maglia('M ' + nome, f, scat[0], scat[1], .0042, int(tri*quanto), True), osso)); continue
         t = {'spalla': SPALLA, 'bracci': (SPALLA + GOMITO)/2, 'gomito': GOMITO, 'avambr': (GOMITO + POLSO)/2, 'polso.': POLSO, 'mano.S': POLSO + D*.08, 'anca.S': ANCA, 'coscia': (ANCA + GINOCCHIO)/2, 'ginocc': GINOCCHIO, 'gamba.': (GINOCCHIO + CAVIGLIA)/2, 'cavigl': CAVIGLIA, 'piede.': v(.105, -.03, .04)}[nome.replace('perno ', '')[:6]]
         m = {'coscia': (.09, .09, .22), 'gamba.': (.08, .09, .22), 'piede.': (.06, .13, .05), 'bracci': (.15, .07, .15), 'avambr': (.14, .07, .14), 'mano.S': (.09, .08, .09)}.get(nome[:6], (.075,)*3)
-        o = maglia('M ' + nome, f, t - v(m), t + v(m), .0036, tri); r.append((o, osso))
+        o = maglia('M ' + nome, f, t - v(m), t + v(m), .0036, int(tri*quanto)); r.append((o, osso))
         P = punti(o.data)*[-1, 1, 1]; k = da_punti('M ' + nome.replace('.S', '.D'), P, [tuple(reversed(q.vertices)) for q in o.data.polygons]); liscia(k.data, normali(sinistra(f), P)); r.append((k, osso.replace('.S', '.D')))
     base = solido((0, .10, -.105), (0, .10, -.025), (0, -1, 0), [(0, .285, .285), (.12, .300, .300), (.80, .300, .300), (1, .285, .285)], tappo=.012)
     r.append((maglia('M base', base, (0, -.23, -.115), (.32, .42, -.01), .006, 1400, True), None))

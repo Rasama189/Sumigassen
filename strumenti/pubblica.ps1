@@ -10,7 +10,8 @@ if (Test-Path $zip) { Remove-Item $zip }
 Get-ChildItem "$radice\pubblica\Sumigassen" | Where-Object Name -NotLike '*DoNotShip*' | Compress-Archive -DestinationPath $zip
 # I due servizi, per chi vuole account, coda e tornei su questo PC. I conti in pubblica/Server/dati non si toccano mai.
 foreach ($s in 'anagrafe', 'portineria') {
-    dotnet build "$radice\server\$s" -c Release -v q --nologo | Out-Null
+    dotnet build "$radice\server\$s" -c Release -v q --nologo | Select-String 'error' | Select-Object -First 3
+    if ($LASTEXITCODE -ne 0) { throw "Il servizio $s non si compila" }
     New-Item -ItemType Directory -Force "$radice\pubblica\Server\$s" | Out-Null
     Copy-Item "$radice\server\$s\bin\Release\net10.0\*" "$radice\pubblica\Server\$s" -Recurse -Force
 }

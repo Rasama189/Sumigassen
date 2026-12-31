@@ -6,6 +6,8 @@ a = sys.argv[sys.argv.index('--') + 1:]; TIPO = a[0]; quali = a[1] if len(a) > 1
 DOVE = os.path.normpath(os.path.join(QUI, '..', '..', 'modelli', 'pezzi')); Z = np.load(os.path.join(DOVE, 'corpo.npz')); t0 = time.time(); sk = ossa.armatura('Scheletro')
 def elenco(tipo):
     if tipo == 'espressioni': return [(n[0], lambda i=i: viso.espressione(i), {}) for i, n in enumerate(viso.ESPRESSIONI)]
+    if tipo == 'manichino': import manichino; return [('Manichino', lambda: [('metallo' if 'asta' in o.name else 'legnochiaro', o, {'rigido': q or 'Bacino'}) for o, q in manichino.fai_manichino(.55)], {'scopre': True})]
+    if tipo.endswith('_legno'): import manichino; return [(n[0], lambda i=i: (viso.espressione if tipo[0] == 'e' else viso.segno)(i, manichino.uovo), {'scopre': True}) for i, n in enumerate(viso.ESPRESSIONI if tipo[0] == 'e' else viso.SEGNI)]
     if tipo == 'segni': return [(n[0], lambda i=i: viso.segno(i), {}) for i, n in enumerate(viso.SEGNI)]
     return importlib.import_module('p_' + tipo).PEZZI
 def pelle(k):
@@ -43,9 +45,9 @@ else:
     foto.scena(); corpo_ = pelle(FORMA); s = [monta('viso', viso.espressione(0), sk)] if TIPO not in ('espressioni',) else []; tutti = corpo_ + s + [o for _, _, o, _ in fatti]
     if FORMA != 1:
         for o in s + [o for _, _, o, _ in fatti]: p, n = corpi.porta(FORMA, punti(o.data), normali_di(o.data)); o.data.vertices.foreach_set('co', p.astype(F).ravel()); liscia(o.data, n)
-    foto.con_contorno(tutti); pose.metti(sk, os.environ.get('POSA', 'riposo'), .4); testa = TIPO in ('espressioni', 'segni', 'capelli', 'cappello')
+    foto.con_contorno(tutti); pose.metti(sk, os.environ.get('POSA', 'guardia' if TIPO == 'armi' else 'riposo'), .4); testa = TIPO in ('espressioni', 'segni', 'capelli', 'cappello')
     VISTE = {'espressioni': [((-.5, -4, 1.66), (0, 0, 1.635), .30, (300, 300))], 'segni': [((1.6, -4, 1.72), (0, 0, 1.63), .34, (300, 300))], 'capelli': [((-1.8, -4, 1.9), (0, .02, 1.55), .74, (300, 380)), ((1.8, 4, 1.9), (0, .02, 1.42), 1.0, (300, 380))], 'cappello': [((-1.8, -4, 1.9), (0, .02, 1.68), .72, (330, 330))],
-             'guanti': [((3.0, -4, 1.3), (.24, 0, .97), .62, (250, 400))], 'stivali': [((2.6, -4, 1.4), (0, 0, .24), .66, (380, 400))], 'gambali': [((-2.2, -5, 1.2), (0, 0, .60), 1.30, (300, 420))], 'spalle': [((-1.8, -5, 1.9), (0, 0, 1.40), .85, (360, 300))], 'mantello': [((-1.8, -5, 1.4), (0, .05, 1.0), 2.1, (300, 420)), ((2.0, 5, 1.6), (0, .05, 1.0), 2.1, (300, 420))]}.get(TIPO, [((-2.2, -5, 1.3), (0, 0, 1.10), 1.40, (300, 420)), ((2.2, 5, 1.5), (0, 0, 1.10), 1.40, (300, 420))])
+             'guanti': [((3.0, -4, 1.3), (.24, 0, .97), .62, (250, 400))], 'stivali': [((2.6, -4, 1.4), (0, 0, .24), .66, (380, 400))], 'gambali': [((-2.2, -5, 1.2), (0, 0, .60), 1.30, (300, 420))], 'spalle': [((-1.8, -5, 1.9), (0, 0, 1.40), .85, (360, 300))], 'armi': [((-2.6, -4.2, 1.5), (0, 0, 1.10), 2.35, (420, 420))], 'mantello': [((-1.8, -5, 1.4), (0, .05, 1.0), 2.1, (300, 420)), ((2.0, 5, 1.6), (0, .05, 1.0), 2.1, (300, 420))]}.get(TIPO, [((-2.2, -5, 1.3), (0, 0, 1.10), 1.40, (300, 420)), ((2.2, 5, 1.5), (0, 0, 1.10), 1.40, (300, 420))])
     fs = []
     for q in bpy.data.objects:
         if q.type == 'MESH' and q not in tutti: q.hide_render = True

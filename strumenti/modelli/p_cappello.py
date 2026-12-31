@@ -101,6 +101,13 @@ def lupo():
         r += [('pelo', scheggia((.070*s, .010, 1.810), (.100*s, .030, 1.915), .038, 5, .3, .2, .5, (0, 1, 0)), T), ('luce', sfera((.044*s, -.125, 1.815), (.010, .007, .006), 6), T), ('chiaro', scheggia((.034*s, -.158, 1.770), (.036*s, -.160, 1.738), .007, 4), T)]
         for i in range(4): r.append(('pelo', ciocca('pelo', [(.104*s, .0 + i*.034, 1.720), (.122*s, .010 + i*.036, 1.665), (.120*s, .015 + i*.034, 1.600 - .01*i)], .040, .014, lambda p, s=s: _norm(np.array([s, .3, 0.])), 8), T))
     return r
+def alloro():
+    r = [('oro', tubo([(np.sin(a)*.114, .016 - np.cos(a)*.126, 1.735 + .022*(1 - np.cos(a))/2) for a in np.linspace(.35, 2*np.pi - .35, 19)], .0052, 5, 34), T)]
+    for i in range(11):
+        for s in (1, -1):
+            a = (.30 + .235*i)*s; b = np.array([np.sin(a)*.116, .016 - np.cos(a)*.128, 1.737 + .022*(1 - np.cos(a))/2]); f = _norm(np.array([np.sin(a), -np.cos(a), 0])); d = _norm(np.array([-np.cos(a)*s, -np.sin(a)*s, .0]))
+            r += [('oro', tubo([b, b + d*.026 + f*.012 + np.array([0, 0, .018*k]), b + d*.056 + f*.010 + np.array([0, 0, .030*k])], lambda t: .002 + .0125*np.sin(min(1, t**.85)*np.pi)**.9, 5, 6, piatto=.28, verso=f), T) for k in (1, -.35)]
+    return r + [('luce', sfera((0, -.116, 1.738), (.012, .008, .012), 10), T), ('oro', tornito((0, -.108, 1.738), (0, -.115, 1.738), [(0, 0), (0, .019), (1, .017), (1, 0)], 12), T)]
 PEZZI = [('Cappello di paglia', paglia, {'capelli': 1}), ('Elmo da samurai', kabuto, {'capelli': 1}), ('Elmo da soldato', elmo, {'capelli': 2}), ('Elmo con visiera', visiera, {'capelli': 2}), ('Cappello da mago', mago, {'capelli': 1}), ('Cappuccio', cappuccio, {'capelli': 2}), ('Fascia da ninja', fascia, {}),
   ('Maschera di volpe di lato', volpe, {}), ('Maschera di volpe', volpe_viso, {}), ('Maschera da oni', oni, {}), ('Corona', corona, {'capelli': 1}), ('Tricorno', tricorno, {'capelli': 1}), ('Basco', basco, {'capelli': 1}), ('Berretto di lana', berretto, {'capelli': 1}), ('Orecchie di gatto', gatto, {}), ('Corna', corna, {}), ('Aureola', aureola, {}),
-  ('Cilindro', cilindro, {'capelli': 1}), ('Turbante', turbante, {'capelli': 1}), ('Corona di fiori', fiori, {}), ('Occhialoni', occhialoni, {}), ('Cappello da cowboy', cowboy, {'capelli': 1}), ('Cuffie', cuffie, {}), ('Testa di lupo', lupo, {'capelli': 1})]
+  ('Cilindro', cilindro, {'capelli': 1}), ('Turbante', turbante, {'capelli': 1}), ('Corona di fiori', fiori, {}), ('Occhialoni', occhialoni, {}), ('Cappello da cowboy', cowboy, {'capelli': 1}), ('Cuffie', cuffie, {}), ('Testa di lupo', lupo, {'capelli': 1}), ('Alloro d\'oro', alloro, {'capelli': 1})]

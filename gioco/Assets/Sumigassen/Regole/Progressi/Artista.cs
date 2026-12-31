@@ -35,6 +35,9 @@ namespace Sumi.Regole
         /// <summary>I punti che servono per passare da un livello al successivo.</summary>
         public static int Serve(int livello) => livello >= LivelloMassimo ? 0 : 100 + 85 * (livello - 1);
 
+        /// <summary>Il titolo da mostrare, per chi è arrivato in fondo. Vuoto finché non lo si ha.</summary>
+        public static string Titolo(int livello) => livello >= LivelloMassimo ? "Maestro d'inchiostro" : "";
+
         public static int Livello(int esperienza)
         {
             int livello = 1;

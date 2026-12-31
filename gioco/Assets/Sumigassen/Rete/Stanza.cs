@@ -25,7 +25,7 @@ namespace Sumi.Rete
     public class Stanza : MonoBehaviour
     {
         /// <summary>Va aumentata quando due copie del gioco non possono più giocare insieme.</summary>
-        public const int Versione = 8;
+        public const int Versione = 9;
         public const float SecondiPerRientrare = 20f;
         /// <summary>Il computer occupa posti con numeri che nessuna connessione può avere: -1, -2 e così via.</summary>
         public const int Computer = -1;
@@ -48,6 +48,8 @@ namespace Sumi.Rete
             public string conto;
             /// <summary>Le sottoclassi che possiede, un bit per ognuna.</summary>
             public int possedute = Artista.SenzaConto;
+            /// <summary>I pezzi del guardaroba che possiede.</summary>
+            public Possesso guardaroba = Possesso.SenzaConto;
             public int posto;
             public PersonaggioInRete personaggio;
             public bool Umano => identita != 0;
@@ -114,10 +116,10 @@ namespace Sumi.Rete
         {
             if (string.IsNullOrEmpty(biglietto) || Anagrafe.Attuale == null) return;
             Anagrafe.Chi chi = await Anagrafe.Attuale.Verifica(biglietto);
-            if (this != null && chi != null) Riconosci(p, chi.id, chi.nome, chi.aspetto, chi.possedute);
+            if (this != null && chi != null) Riconosci(p, chi.id, chi.nome, chi.aspetto, chi.possedute, new Possesso { livello = chi.livello, possedute = chi.possedute, pezzi = chi.pezzi, medaglie = chi.medaglie });
         }
 
-        void Riconosci(Partecipante p, string conto, string nome, int aspetto, int possedute)
+        void Riconosci(Partecipante p, string conto, string nome, int aspetto, int possedute, Possesso guardaroba)
         {
             // Lo stesso conto non può prendere i premi due volte nella stessa stanza.
             if (!partecipanti.Contains(p) || p.personaggio == null || partecipanti.Exists(x => x != p && x.conto == conto)) return;
@@ -125,6 +127,7 @@ namespace Sumi.Rete
             p.nome = nome;
             p.personaggio.ImpostaNome(nome);
             p.personaggio.ImpostaAspetto(aspetto);
+            p.guardaroba = guardaroba;
             if (possedute != 0) p.possedute = possedute;
         }
 
@@ -132,7 +135,7 @@ namespace Sumi.Rete
         public void RiconosciOspite(int connessione)
         {
             Partecipante io = partecipanti.Find(p => p.connessione == connessione);
-            if (io != null && Anagrafe.Attuale?.Io is { } mio) Riconosci(io, mio.id, mio.nome, mio.InUso(Posto.Aspetto), mio.possedute);
+            if (io != null && Anagrafe.Attuale?.Io is { } mio) Riconosci(io, mio.id, mio.nome, mio.InUso(Posto.Aspetto), mio.possedute, mio.Possiede());
         }
 
         // Da soli contro il computer si provano tutte le sottoclassi. Appena c'è un'altra persona, o se la partita viene dalla coda, valgono solo le proprie.
@@ -141,7 +144,12 @@ namespace Sumi.Rete
             int umani = 0;
             foreach (Partecipante p in partecipanti) if (p.Umano) umani++;
             foreach (Partecipante p in partecipanti)
-                if (p.personaggio != null) p.personaggio.ImpostaPermessi(!p.Umano || umani == 1 && Attesi == 0 ? Artista.TutteQuante : p.possedute);
+            {
+                if (p.personaggio == null) continue;
+                bool prova = !p.Umano || umani == 1 && Attesi == 0;
+                p.personaggio.ImpostaPermessi(prova ? Artista.TutteQuante : p.possedute);
+                p.personaggio.Possiede = prova ? Possesso.Tutto : p.guardaroba;
+            }
         }
 
         /// <summary>Con una sottoclasse provata e non propria si gioca, ma non si guadagna.</summary>

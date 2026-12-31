@@ -94,17 +94,28 @@
 .menu .guardaroba-nome { font-size: 27px; -unity-font-style: bold; -unity-text-align: middle-center; width: 300px; }
 .guardaroba-freccia { width: 46px; height: 42px; font-size: 26px; background-color: #15161C; color: white; border-width: 0; border-radius: 6px 12px 7px 10px; margin: 0; padding: 0; -unity-font-style: bold; -unity-text-align: middle-center; }
 .guardaroba-freccia:hover { background-color: #D3222F; }
-.guardaroba-pezzi { height: 474px; margin-bottom: 8px; }
+.guardaroba-pezzi { height: 456px; margin-bottom: 6px; flex-shrink: 0; }
 .guardaroba-pezzi .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; }
 .guardaroba-pezzo { width: 126px; height: 150px; margin: 0 6px 8px 0; padding: 0; background-color: #F3EFE4; border-width: 3px; border-color: #D9D7CE; border-radius: 6px 14px 7px 12px; align-items: stretch; justify-content: flex-start; overflow: hidden; color: #15161C; }
 .guardaroba-pezzo:hover { border-color: #15161C; }
 .guardaroba-pezzo.scelto { border-color: #D3222F; background-color: white; }
 .guardaroba-figurina { height: 104px; }
 .menu .guardaroba-pezzo-nome { font-size: 15px; -unity-font-style: bold; white-space: normal; margin: 0 3px; height: 38px; -unity-text-align: middle-center; }
-.guardaroba-tinte { flex-direction: row; flex-wrap: wrap; min-height: 92px; }
+.guardaroba-tinte { flex-direction: row; flex-wrap: wrap; height: 92px; flex-shrink: 0; }
 .guardaroba-tinta { width: 40px; height: 40px; margin: 0 5px 6px 0; padding: 0; border-width: 3px; border-color: #D9D7CE; border-radius: 6px 12px 7px 10px; overflow: hidden; flex-direction: row; align-items: stretch; background-color: white; }
 .guardaroba-tinta:hover { border-color: #15161C; }
 .guardaroba-tinta.scelto { border-color: #D3222F; border-width: 4px; }
+.guardaroba-pezzo.chiuso .guardaroba-figurina { opacity: 0.5; }
+.guardaroba-tinta.chiuso { opacity: 0.45; }
+.menu .guardaroba-prezzo { position: absolute; right: 0; top: 0; font-size: 15px; -unity-font-style: bold; color: white; background-color: #15161C; padding: 1px 7px 2px 7px; border-bottom-left-radius: 8px; }
+.guardaroba-riga { flex-direction: row; align-items: center; justify-content: space-between; min-height: 34px; }
+.guardaroba-riga .studio-nota { margin: 0; flex-shrink: 1; }
+.guardaroba-riga .studio-link { margin: 0 14px 0 0; }
+.menu .guardaroba-avviso { font-size: 18px; min-height: 46px; flex-grow: 1; }
+.menu .guardaroba-gocce { font-size: 19px; -unity-text-align: middle-right; flex-grow: 1; margin-right: 14px; }
+.menu .studio-pagina-titolo.piccolo { font-size: 42px; margin-bottom: 6px; }
+.guardaroba-presa { position: absolute; left: 1250px; top: 0; width: 670px; height: 1080px; }
+.menu-bottone.guardaroba-salta { position: absolute; right: 60px; bottom: 50px; width: 200px; height: 60px; font-size: 24px; }
 .guardaroba-piede { flex-direction: row; justify-content: space-between; }
 .guardaroba-piede .menu-bottone { flex-grow: 1; flex-basis: 0; margin: 0 8px 0 0; height: 50px; font-size: 21px; }
 

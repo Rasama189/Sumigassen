@@ -89,7 +89,7 @@ namespace Sumi.Interfaccia
             {
                 figura = new Image { image = ritratto.Immagine, scaleMode = ScaleMode.ScaleToFit };
                 figura.AddToClassList("studio-figura");
-                SiGira(figura);
+                SiGira(figura, gradi => ritratto.Gira(gradi));
             }
             if (figura == null) return;
             if (figura.parent == null) Insert(0, figura);
@@ -102,9 +102,8 @@ namespace Sumi.Interfaccia
         {
             provato = 0;
             figura?.RemoveFromHierarchy();
-            if (ritratto == null) return;
-            ritratto.Inquadra(0);
-            ritratto.Spegni();
+            bozzaDi = null;
+            if (ritratto != null) ritratto.Spegni();
         }
     }
 }

@@ -136,6 +136,8 @@ namespace Sumi.Rete
         /// <summary>Solo sul server: ciò che il giocatore ha chiesto. Può essere incompleto o sbagliato: va sempre passato da Riempita.</summary>
         public Scelta SceltaChiesta { get; private set; }
         public Abito AbitoChiesto { get; private set; }
+        /// <summary>Solo sul server: i pezzi del guardaroba che può mostrare in questa stanza.</summary>
+        public Possesso Possiede { get; set; } = Possesso.SenzaConto;
         public int ProntoChiesto { get; private set; }
         public int ContinuaChiesto { get; private set; }
         public Cammino CamminoChiesto { get; private set; }
@@ -168,7 +170,7 @@ namespace Sumi.Rete
             sottoclasse.Value = (int)scelta.sottoclasse;
             set.Value = scelta.set;
             // Un computer ha sempre la stessa faccia per tutto il torneo. Chi cambia sottoclasse senza volerlo la trova vestita come nasce.
-            Abito a = Bot != null ? Guardaroba.DiComputer(scelta.sottoclasse, new System.Random(Numero * 7919 + (int)scelta.sottoclasse)) : SceltaChiesta.sottoclasse == scelta.sottoclasse ? AbitoChiesto.Pulito() : default;
+            Abito a = Bot != null ? Guardaroba.DiComputer(scelta.sottoclasse, new System.Random(Numero * 7919 + (int)scelta.sottoclasse)) : SceltaChiesta.sottoclasse == scelta.sottoclasse ? Sblocchi.Lecito(AbitoChiesto, (int)scelta.sottoclasse, Possiede) : default;
             (abitoA.Value, abitoB.Value) = (a.a, a.b);
         }
 

@@ -29,6 +29,8 @@ namespace Sumi.Rete
             public bool haRecupero;
             public int[] comprati = Array.Empty<int>(), indossa = Array.Empty<int>();
             public Presa[] medaglie = Array.Empty<Presa>();
+            public int[] pezzi = Array.Empty<int>();
+            public string[] abiti = Array.Empty<string>();
             public Posizione singolo = new(), squadre = new();
 
             public int InUso(Posto p) => (int)p < indossa.Length ? indossa[(int)p] : Negozio.DiBase(p).id;
@@ -36,9 +38,12 @@ namespace Sumi.Rete
             public bool DaIniziare => possedute == 0;
             public bool Ha(Sottoclasse s) => Artista.Ha(possedute, (int)s);
             public bool Suo(int articolo) => Negozio.Suo(articolo, comprati);
+            Possesso possesso;
+            /// <summary>Quali pezzi del guardaroba sono suoi.</summary>
+            public Possesso Possiede() => possesso ??= new Possesso { livello = livello, possedute = possedute, pezzi = pezzi, medaglie = Array.ConvertAll(medaglie, m => m.id) };
             public int Quante(int medaglia) { foreach (Presa m in medaglie) if (m.id == medaglia) return m.quante; return 0; }
         }
-        [Serializable] public class Chi { public string id, nome; public int aspetto, possedute; }
+        [Serializable] public class Chi { public string id, nome; public int aspetto, possedute, livello = 1; public int[] pezzi = Array.Empty<int>(), medaglie = Array.Empty<int>(); }
         [Serializable] public class Amico { public string id, nome, dove, lega; public bool inLinea; }
         [Serializable] public class Invito { public string da, nome, codice; }
         [Serializable] public class StatoCoda { public string modo, stanza, errore; public int secondi, insieme, posti; }
@@ -68,7 +73,7 @@ namespace Sumi.Rete
         [Serializable] public class Classifica { public InClassifica[] posti = Array.Empty<InClassifica>(); }
 
         [Serializable] class Accesso { public string gettone, recupero; public Profilo profilo; }
-        [Serializable] class Domanda { public string nome, parola, modo, id, codice, dove, biglietto; public int articolo, prima, seconda; }
+        [Serializable] class Domanda { public string nome, parola, modo, id, codice, dove, biglietto, abito; public int articolo, prima, seconda, capo, quale, sottoclasse; }
         [Serializable] class No { public string motivo; }
 
         const float OgniTanto = 5f, Spesso = 1f;
@@ -261,6 +266,19 @@ namespace Sumi.Rete
         /// <summary>Le prime due sottoclassi, scelte tra le sei semplici.</summary>
         public async void Inizia(Sottoclasse a, Sottoclasse b) { if (await Chiedi<Profilo>("POST", "/artista/inizia", new Domanda { prima = (int)a, seconda = (int)b }) is { } p) Io = p; }
         public async void Sblocca(Sottoclasse s) { if (await Chiedi<Profilo>("POST", "/artista/compra", new Domanda { articolo = (int)s }) is { } p) Io = p; }
+
+        /// <summary>Prende un pezzo del guardaroba con le gocce.</summary>
+        public async void CompraPezzo(Capo capo, int quale, Sottoclasse per) { if (await Chiedi<Profilo>("POST", "/guardaroba/compra", new Domanda { capo = (int)capo, quale = quale, sottoclasse = (int)per }) is { } p) Io = p; }
+        /// <summary>Salva nel conto come si veste una sottoclasse. Intanto vale già qui.</summary>
+        public async void SalvaAbito(Sottoclasse s, Abito a)
+        {
+            if (Io == null) return;
+            if ((int)s < Io.abiti.Length) Io.abiti[(int)s] = a.Fatto ? a.ToString() : "";
+            (int codice, Profilo p, string motivo) = await Chiama<Profilo>("POST", "/guardaroba/abito", new Domanda { sottoclasse = (int)s, abito = a.Fatto ? a.ToString() : "" });
+            if (this == null || Io == null) return;
+            if (codice == 200 && p != null) Io = p; else Avviso = motivo;
+            Versione++;
+        }
 
         public async void Cerca(Modo modo)
         {

@@ -66,6 +66,8 @@ namespace Sumi.Aspetto
         void OnDestroy()
         {
             eroe?.Distruggi();
+            manichino?.Distruggi();
+            SmettiDiDisegnare();
             foreach (Object o in daButtare) if (o != null) Destroy(o);
             foreach (var s in statuine.Values) foreach (Object o in s.pezzi) Destroy(o);
             if (Attuale == this) Attuale = null;
@@ -398,9 +400,16 @@ namespace Sumi.Aspetto
             entra = ora;
             bool siVede = acceso || entra;
             if (occhio.enabled != siVede) occhio.enabled = siVede;
-            if (!siVede) return;
+            if (!siVede) { occhioAcceso = false; return; }
 
-            if (entra) Entra(da, incontro.Stato.ingresso);
+            if (entra)
+            {
+                if (StaDisegnando) SmettiDiDisegnare();
+                occhio.fieldOfView = CampoLargo;
+                occhioAcceso = true;
+                Entra(da, incontro.Stato.ingresso);
+            }
+            else if (StaDisegnando) DisegnaIlPersonaggio();
             else Lavora();
             Arrivano();
             Meteo();
@@ -418,7 +427,7 @@ namespace Sumi.Aspetto
             busto.localRotation = Quaternion.Euler(Mathf.Sin(t * 0.9f) * 0.6f, Mathf.Sin(t * 0.37f) * 1.5f, 0f);
             testa.localRotation = Quaternion.Euler(22f + Mathf.Sin(t * 0.5f) * 2f, 9f + Mathf.Sin(t * 0.31f) * 5f, -5f);
             Vector3 respiro = new(Mathf.Sin(t * 0.21f) * 0.02f, Mathf.Sin(t * 0.33f) * 0.012f, 0f);
-            Guarda(Dietro + respiro, Avanti);
+            GuardaLaStanza(respiro);
         }
 
         void Muovi(Vector3 punta, float alza)

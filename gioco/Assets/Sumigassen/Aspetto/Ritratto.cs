@@ -20,7 +20,7 @@ namespace Sumi.Aspetto
         Sottoclasse vestito;
         int aspetto;
         Abito abito;
-        float gira, giraVoluto, vicino, vicinoVoluto, quota = 1f, quotaVoluta = 1f;
+        float gira, giraVoluto;
         Camera camera_;
 
         public RenderTexture Immagine { get; private set; }
@@ -67,13 +67,6 @@ namespace Sumi.Aspetto
         /// <summary>Gira il personaggio di tanti gradi, come se si trascinasse con il mouse.</summary>
         public void Gira(float gradi) => giraVoluto += gradi;
 
-        /// <summary>Che cosa guardare da vicino: 0 tutto il corpo, 1 il viso, 2 il busto, 3 le gambe, 4 la schiena.</summary>
-        public void Inquadra(int cosa)
-        {
-            (vicinoVoluto, quotaVoluta) = cosa switch { 1 => (1f, 1.62f), 2 => (0.42f, 1.22f), 3 => (0.45f, 0.5f), _ => (0f, 1f) };
-            float voluto = cosa == 4 ? 180f : 0f;
-            giraVoluto = gira + Mathf.DeltaAngle(gira, voluto);
-        }
 
         public void Spegni() => camera_.enabled = false;
 
@@ -82,12 +75,6 @@ namespace Sumi.Aspetto
             if (figura == null || !camera_.enabled) return;
             float t = 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime);
             gira = Mathf.Lerp(gira, giraVoluto, t);
-            vicino = Mathf.Lerp(vicino, vicinoVoluto, t);
-            quota = Mathf.Lerp(quota, quotaVoluta, t);
-            figura.radice.localRotation = Quaternion.Euler(0f, gira, 0f);
-            Vector3 verso = new(0f, quota, 0f), da = Vector3.Lerp(new Vector3(0.35f, 1.15f, 4.6f), new Vector3(0.1f, quota + 0.04f, 1.35f), vicino);
-            camera_.transform.localPosition = da;
-            camera_.transform.localRotation = Quaternion.LookRotation(verso - da);
             Posa.Guardia(Time.unscaledTime, Stili.Di(vestito).mosse != Mosse.Pugni).Applica(figura);
         }
     }

@@ -116,8 +116,9 @@ namespace Sumi.Interfaccia
             avviso.Scrivi(testo);
             avviso.Mostra(testo.Length > 0);
 
+            bool disegna = SeguiIlDisegno();
             Avvisi(s);
-            foglio.Mostra(aperta != Pagina.Nessuna);
+            foglio.Mostra(aperta != Pagina.Nessuna && !disegna);
             // La pagina si rifà solo quando cambia qualcosa: altrimenti i campi si svuoterebbero mentre si scrive.
             string nuova = $"{aperta} {Io?.id} {ChiaveDi(aperta)}";
             if (nuova != chiave) { chiave = nuova; Riempi(); }
@@ -141,7 +142,7 @@ namespace Sumi.Interfaccia
             Pagina.Partita => $"{Servizio?.InCoda} {Io?.DaIniziare}",
             Pagina.Personaggi => $"{guardato} {string.Join(",", scelti)} {Io?.possedute} {Io?.crediti} {Io?.livello}",
             Pagina.Codice => Servizio.CodiceNuovo,
-            Pagina.Guardaroba => $"{guardato} {reparto}",
+            Pagina.Guardaroba => $"{guardato} {reparto} {Io?.crediti} {Io?.pezzi.Length} {Io?.livello}",
             Pagina.Negozio => $"{posto} {provato} {Io?.crediti} {Io?.comprati.Length} {(Io != null ? string.Join(",", Io.indossa) : "")}",
             _ => ""
         };
@@ -160,7 +161,8 @@ namespace Sumi.Interfaccia
             esperienza.Mostra(io != null && io.livello < Artista.LivelloMassimo);
             if (io != null)
             {
-                artista.Scrivi($"Artista di livello <b>{io.livello}</b>");
+                string titolo = Artista.Titolo(io.livello);
+                artista.Scrivi(titolo.Length > 0 ? $"<b>{titolo}</b>" : $"Artista di livello <b>{io.livello}</b>");
                 (int fatti, int servono) = Artista.NelLivello(io.esperienza);
                 if (servono > 0) esperienzaPiena.style.width = Length.Percent(100f * fatti / servono);
             }

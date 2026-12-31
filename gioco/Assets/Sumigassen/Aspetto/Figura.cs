@@ -32,11 +32,12 @@ namespace Sumi.Aspetto
         readonly float chiusaS, chiusaD;
         readonly float altezza;
 
-        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0, Abito abito = default, Capo[] soloQuesti = null)
+        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0, Abito abito = default, Capo[] soloQuesti = null, bool diLegno = false)
         {
             Stile stile = Stili.Di(chi, aspetto);
             inchiostroSuo = inchiostro;
-            Sarto.Fatto fatto = Sarto.Cuci(Guardaroba.Vero(abito, chi), stile, soloQuesti);
+            abito = Guardaroba.Vero(abito, chi);
+            Sarto.Fatto fatto = Sarto.Cuci(abito, stile, (int)chi, soloQuesti, diLegno);
             (forma, padri, perni, altezza) = (fatto.forma, fatto.padri, fatto.perni, fatto.altezza);
             for (int i = 0; i < fatto.ossa.Length; i++) numero[fatto.ossa[i]] = i;
 
@@ -79,7 +80,14 @@ namespace Sumi.Aspetto
             pezzi.Add(corpo);
 
             bool pugni = stile.arma is Aspetto.Arma.Guanti or Aspetto.Arma.PugniGrandi or Aspetto.Arma.Pietre or Aspetto.Arma.Artigli or Aspetto.Arma.ArtigliDOsso or Aspetto.Arma.Bracciali;
-            if (soloQuesti == null)
+            bool conArma = soloQuesti == null || System.Array.IndexOf(soloQuesti, Capo.Arma) >= 0;
+            // Un aspetto diverso è già cucito con il corpo: qui servono solo i perni da impugnare.
+            if (conArma && abito[Capo.Arma] > 0)
+            {
+                if (stile.mosse != Mosse.Pugni) Impugna("Arma");
+                if (stile.arma is Aspetto.Arma.DueSpade or Aspetto.Arma.Pugnali or Aspetto.Arma.LameDiLuce) Seconda();
+            }
+            else if (conArma)
             {
                 Material scuro = Nuovo(inchiostro, new Color(0.19f, 0.2f, 0.25f), new Color(0.6f, 0.58f, 0.7f));
                 Material vivo = Nuovo(inchiostro, stile.vivo, Color.white * 0.8f, luce: 0.7f);
@@ -145,7 +153,7 @@ namespace Sumi.Aspetto
             Gira("Dita1" + lato, d1);
             Gira("Dita2" + lato, d2);
             Gira("Pollice" + lato, q * Quaternion.AngleAxis(-50f * chiusa * s, new Vector3(s, -1f, 0f).normalized) * Quaternion.AngleAxis(30f * chiusa * s, Vector3.back));
-            Gira("Arma" + lato, q);
+            Gira("Arma" + lato, arma != null ? Quaternion.Inverse(radice.rotation) * arma.rotation : q);
             // I perni si appoggiano sulle ossa vere: ciò che è attaccato alle mani ci resta.
             spalla.position = radice.TransformPoint(posti[numero["Braccio" + lato]]);
             gomito.position = radice.TransformPoint(posti[numero["Avambraccio" + lato]]);
@@ -376,6 +384,16 @@ namespace Sumi.Aspetto
         {
             radice.localPosition = Vector3.up * metri;
             radice.localScale = Vector3.one * (scala * altezza);
+        }
+
+        /// <summary>Scala diversa sui tre assi: serve al disegno che prende corpo.</summary>
+        public void Scala(Vector3 scala) => radice.localScale = scala * altezza;
+
+        /// <summary>Da qui in poi si vedono solo i contorni, come in uno schizzo. Non si torna indietro.</summary>
+        public void SoloLinee()
+        {
+            vestito.SetFloat("_Schizzo", 1f);
+            foreach (Material m in colori.Keys) { m.SetColor(ColoreId, Color.white); m.SetColor("_Ombra", Color.white); m.SetFloat("_Luce", 0f); }
         }
 
         Scheletro scheletro;

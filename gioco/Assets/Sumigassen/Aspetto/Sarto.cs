@@ -48,10 +48,10 @@ namespace Sumi.Aspetto
         static readonly Dictionary<Capo, string> file = new()
         {
             [Capo.Espressione] = "espressioni", [Capo.Segno] = "segni", [Capo.Capelli] = "capelli", [Capo.Cappello] = "cappello", [Capo.Armatura] = "armatura",
-            [Capo.Spalle] = "spalle", [Capo.Guanti] = "guanti", [Capo.Gambali] = "gambali", [Capo.Stivali] = "stivali", [Capo.Mantello] = "mantello"
+            [Capo.Spalle] = "spalle", [Capo.Guanti] = "guanti", [Capo.Gambali] = "gambali", [Capo.Stivali] = "stivali", [Capo.Mantello] = "mantello", [Capo.Arma] = "armi"
         };
-        static readonly Dictionary<Capo, byte[]> grezzi = new();
-        static readonly Dictionary<(Capo, int), Pezzo> letti = new();
+        static readonly Dictionary<string, byte[]> grezzi = new();
+        static readonly Dictionary<(string, int), Pezzo> letti = new();
         static Corpo corpo;
 
         /// <summary>Rilegge i file da capo: serve agli strumenti, quando i pezzi sono appena stati rifatti.</summary>
@@ -122,15 +122,15 @@ namespace Sumi.Aspetto
             return corpo = c;
         }
 
-        static Pezzo Leggi(Capo capo, int quale)
+        static Pezzo Leggi(string nome, int quale)
         {
-            if (letti.TryGetValue((capo, quale), out Pezzo p)) return p;
-            if (!grezzi.TryGetValue(capo, out byte[] b)) grezzi[capo] = b = File(file[capo]);
-            if (quale < 0 || quale >= BitConverter.ToInt32(b, 4)) return letti[(capo, quale)] = null;
+            if (letti.TryGetValue((nome, quale), out Pezzo p)) return p;
+            if (!grezzi.TryGetValue(nome, out byte[] b)) grezzi[nome] = b = File(nome);
+            if (quale < 0 || quale >= BitConverter.ToInt32(b, 4)) return letti[(nome, quale)] = null;
             var l = new Lettore(b, BitConverter.ToInt32(b, 8 + quale * 4));
             int n = l.Intero(), t = l.Intero();
             p = new Pezzo { capelli = l.Byte(), punti = l.Punti(n), normali = l.Normali(n), ruoli = l.Byte(n), pesi = l.Pesi(n), triangoli = l.Triangoli(t), copre = l.Byte((IlCorpo().pesi.Length + 7) / 8) };
-            return letti[(capo, quale)] = p;
+            return letti[(nome, quale)] = p;
         }
 
         /// <summary>Quanti pezzi ci sono nel file di un tipo: deve essere uguale ai nomi che conosce il guardaroba.</summary>
@@ -175,24 +175,28 @@ namespace Sumi.Aspetto
             public Fatto(Mesh forma, string[] ossa, int[] padri, Vector3[] perni, float altezza) { this.forma = forma; this.ossa = ossa; this.padri = padri; this.perni = perni; this.altezza = altezza; }
         }
 
-        static readonly Capo[] addosso = { Capo.Espressione, Capo.Segno, Capo.Capelli, Capo.Cappello, Capo.Armatura, Capo.Spalle, Capo.Guanti, Capo.Gambali, Capo.Stivali, Capo.Mantello };
+        static readonly Capo[] addosso = { Capo.Espressione, Capo.Segno, Capo.Capelli, Capo.Cappello, Capo.Armatura, Capo.Spalle, Capo.Guanti, Capo.Gambali, Capo.Stivali, Capo.Mantello, Capo.Arma };
 
         /// <param name="soloQuesti">Se c'è, si cuciono solo questi posti: serve per le figurine del guardaroba.</param>
-        public static Fatto Cuci(Abito abito, Stile stile, Capo[] soloQuesti = null)
+        /// <param name="diLegno">Al posto del corpo c'è il manichino del disegnatore: occhi e segni ci sono dipinti sopra.</param>
+        public static Fatto Cuci(Abito abito, Stile stile, int sottoclasse, Capo[] soloQuesti = null, bool diLegno = false)
         {
             Corpo c = IlCorpo();
             int forma = Mathf.Clamp(abito[Capo.Corporatura], 0, c.punti.Length - 1);
             Vector3[] griglia = c.griglie[forma];
             var pezzi = new List<(Capo capo, Pezzo pezzo)>();
-            Pezzo cappello = abito[Capo.Cappello] > 0 ? Leggi(Capo.Cappello, abito[Capo.Cappello] - 1) : null;
+            Pezzo cappello = abito[Capo.Cappello] > 0 ? Leggi(file[Capo.Cappello], abito[Capo.Cappello] - 1) : null;
             int nascosti = cappello?.capelli ?? 0;
             foreach (Capo capo in addosso)
             {
-                if (soloQuesti != null && Array.IndexOf(soloQuesti, capo) < 0 && capo != Capo.Espressione) continue;
-                int quale = Guardaroba.SiToglie(capo) ? abito[capo] - 1 : abito[capo];
+                if (soloQuesti != null && Array.IndexOf(soloQuesti, capo) < 0 && (capo != Capo.Espressione || diLegno)) continue;
+                // Le armi stanno in fila, due per sottoclasse. Quella di sempre non è qui: la monta Figura.
+                int quale = capo == Capo.Arma ? abito[capo] > 0 ? sottoclasse * 2 + abito[capo] - 1 : -1 : Guardaroba.SiToglie(capo) ? abito[capo] - 1 : abito[capo];
                 if (quale < 0 || capo == Capo.Capelli && nascosti == 2) continue;
-                if (Leggi(capo, quale) is { } p) pezzi.Add((capo, p));
+                if (Leggi(file[capo] + (diLegno && capo is Capo.Espressione or Capo.Segno && diLegno ? "_legno" : ""), quale) is { } p) pezzi.Add((capo, p));
             }
+
+            if (diLegno) pezzi.Add((Capo.Corporatura, Leggi("manichino", 0)));
 
             // La pelle che sta sotto un vestito non si disegna: costa meno, e non può bucarlo.
             var coperti = new bool[c.pesi.Length];
@@ -206,7 +210,7 @@ namespace Sumi.Aspetto
             var colori = new Color32[quanti];
             var ombre = new Vector4[quanti];
             var triangoli = new List<int>(90000);
-            var tavola = new (Color32 colore, Vector4 ombra)[32];
+            var tavola = new (Color32 colore, Vector4 ombra)[(int)Ruolo.LegnoChiaro + 1];
 
             void Colora(Capo capo)
             {
@@ -215,7 +219,7 @@ namespace Sumi.Aspetto
                     (Color colore, Color ombra) = Tinte.Di((Ruolo)r, capo, abito, stile);
                     bool piatto = Tinte.Piatto((Ruolo)r);
                     colore.a = piatto || r == (int)Ruolo.Luce ? 1f : 0f;
-                    tavola[r] = (colore, new Vector4(ombra.r, ombra.g, ombra.b, piatto ? 0f : 1f));
+                    tavola[r] = (colore, new Vector4(ombra.r, ombra.g, ombra.b, piatto ? 0f : (Ruolo)r == Ruolo.LegnoChiaro ? 0.75f : 1f));
                 }
             }
 
@@ -228,10 +232,12 @@ namespace Sumi.Aspetto
             for (int i = 0; i < c.triangoli.Length; i += 3)
             {
                 int a = c.triangoli[i], b = c.triangoli[i + 1], d = c.triangoli[i + 2];
-                if (coperti[a] && coperti[b] && coperti[d]) continue;
+                if (diLegno || coperti[a] && coperti[b] && coperti[d]) continue;
                 triangoli.Add(a); triangoli.Add(b); triangoli.Add(d);
             }
 
+            // Un'arma in mano non cambia forma con la corporatura: si sposta soltanto con la mano che la tiene.
+            int armaS = Array.IndexOf(c.ossa, "Arma.S"), armaD = Array.IndexOf(c.ossa, "Arma.D");
             foreach ((Capo capo, Pezzo p) in pezzi)
             {
                 Colora(capo);
@@ -239,7 +245,8 @@ namespace Sumi.Aspetto
                 for (int i = 0; i < p.punti.Length; i++)
                 {
                     Vector3 v = p.punti[i], n = p.normali[i];
-                    if (forma != 1)
+                    if (forma != 1 && (p.pesi[i].boneIndex0 == armaS || p.pesi[i].boneIndex0 == armaD)) v += Sposta(c, griglia, c.perni[p.pesi[i].boneIndex0], out _, out _, out _);
+                    else if (forma != 1)
                     {
                         Vector3 s = Sposta(c, griglia, v, out Vector3 dx, out Vector3 dy, out Vector3 dz);
                         n = Normale(v, n, dx, dy, dz);
