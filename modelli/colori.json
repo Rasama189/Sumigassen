@@ -1,0 +1,122 @@
+{
+ "indaco": {
+  "colore": "#343F6B",
+  "ombra": "#8F88B8",
+  "piatto": false
+ },
+ "carta": {
+  "colore": "#F4EBD9",
+  "ombra": "#C9BBC4",
+  "piatto": false
+ },
+ "inchiostro": {
+  "colore": "#1F212B",
+  "ombra": "#9A94B4",
+  "piatto": false
+ },
+ "vermiglio": {
+  "colore": "#D2452F",
+  "ombra": "#A87088",
+  "piatto": false
+ },
+ "lacca": {
+  "colore": "#2A2B38",
+  "ombra": "#9A94B4",
+  "piatto": false
+ },
+ "oro": {
+  "colore": "#D6AE52",
+  "ombra": "#B98C7C",
+  "piatto": false
+ },
+ "paglia": {
+  "colore": "#DDC183",
+  "ombra": "#BE9A84",
+  "piatto": false
+ },
+ "pantaloni": {
+  "colore": "#474D66",
+  "ombra": "#9A94B8",
+  "piatto": false
+ },
+ "cuoio": {
+  "colore": "#6B4B3A",
+  "ombra": "#A08494",
+  "piatto": false
+ },
+ "acciaio": {
+  "colore": "#CFD6E2",
+  "ombra": "#9AA0C4",
+  "piatto": false
+ },
+ "capelli": {
+  "colore": "#E9E6EC",
+  "ombra": "#A9A3CC",
+  "piatto": false
+ },
+ "pelle": {
+  "colore": "#F9DCC0",
+  "ombra": "#D9A9A0",
+  "piatto": false
+ },
+ "sotto": {
+  "colore": "#3A3D4A",
+  "ombra": "#9A94B4",
+  "piatto": false
+ },
+ "acciaio_asta": {
+  "colore": "#B9BEC8",
+  "ombra": "#9A9AB4",
+  "piatto": false
+ },
+ "bianco": {
+  "colore": "#FFFFFF",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "luce": {
+  "colore": "#FFFFFF",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "pupilla": {
+  "colore": "#14161C",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "iride": {
+  "colore": "#3FA7C9",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "ciglia": {
+  "colore": "#1B1C24",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "sopracciglia": {
+  "colore": "#8A8796",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "bocca": {
+  "colore": "#7A3B3B",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "segno": {
+  "colore": "#1B1C24",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "iride scura": {
+  "colore": "#1D4F70",
+  "ombra": "#FFFFFF",
+  "piatto": true
+ },
+ "legno": {
+  "colore": "#EBD3AC",
+  "ombra": "#D3B4A2",
+  "piatto": false
+ }
+}
