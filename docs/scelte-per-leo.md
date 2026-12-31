@@ -64,7 +64,7 @@ Raccolte mentre lavoravo da solo, dal 30 dicembre 2026. Dove c'era da decidere h
 
 | | Cosa ho messo | Alternativa | Consiglio |
 | --- | --- | --- | --- |
-| 31 | **Prezzi dei pezzi:** quasi tutti tra 60 e 260 gocce, i più vistosi fino a 500, le armi 200 e 450. Comprare tutto chiede circa 30 ore di classificate | Si cambiano in `Regole/Progressi/Sblocchi.cs` | Provarli |
+| 31 | **Prezzi dei pezzi:** quasi tutti tra 60 e 260 gocce, i più vistosi fino a 500, le armi 200 e 450. Sono 120 pezzi per 25.000 gocce in tutto: circa 30 ore di classificate | Si cambiano in `Regole/Progressi/Sblocchi.cs` | Provarli |
 | 32 | **Ciò che non possiedi si prova lo stesso** sul manichino e contro i soli computer. Con altre persone si vedono i pezzi di partenza | Bloccarlo del tutto | Tenerlo: fa venire voglia di conquistarlo |
 | 33 | **Corpo, viso e capelli sempre liberi** | Farne pagare qualcuno | Tenerli liberi: ognuno deve poter essere chi vuole |
 | 34 | **Il disegno dura sei secondi** a ogni conferma, e si può saltare | Più corto dopo la prima volta | Provarlo |
