@@ -1,21 +1,36 @@
 # Modelli
 
-`sumigassen.blend` si apre con Blender. Contiene il personaggio e il manichino, sullo stesso scheletro, e il completo di prova «Ronin dell'inchiostro»: un oggetto per ogni posto del guardaroba.
+Tutto nasce dagli script in `strumenti/modelli`: non si disegna a mano. Il risultato va in tre posti.
 
-Il file nasce da `strumenti/modelli`, quindi rifarlo cancella le modifiche fatte a mano in Blender. Chi vuole modificarlo a mano lo salvi con un altro nome.
+| Dove | Cosa |
+| --- | --- |
+| `modelli/pezzi` | Un file di Blender per ogni gruppo di pezzi, da aprire per guardarli. Non sta su git: si rifà |
+| `gioco/Assets/Sumigassen/Modelli/Resources/Guardaroba` | Gli stessi pezzi compatti per il gioco, più le figurine del menu |
+| `modelli/sumigassen.blend` | Il manichino di legno e il primo completo di prova |
+
+## Rifare tutto
 
 | Comando | Cosa fa |
 | --- | --- |
-| `strumenti/modelli/blender.sh costruisci.py` | Rifà tutto da zero e salva il .blend e `colori.json` (circa 25 secondi) |
-| `strumenti/modelli/blender.sh fotografa.py CARTELLA pose,completo` | Fotografie: pose, corpo, volto, completo, manichino, indossato |
-| `strumenti/modelli/blender.sh esporta.py` | Scrive gli FBX in `gioco/Assets/Sumigassen/Modelli` |
-| `strumenti/unity/ProvaModelli.cs` | `Importa` controlla lo scheletro in Unity, `Foto CARTELLA` li fotografa nell'arena accanto al personaggio di oggi |
+| `strumenti/modelli/tutto.sh` | Corpo, sei corporature e 220 pezzi da zero, poi li porta nel gioco. Circa un minuto e mezzo |
+| `strumenti/modelli/blender.sh fai.py cappello 3 foto CARTELLA` | Fa e fotografa solo quel cappello. Con `1-8` un gruppo, con `corpi` le corporature |
+| `strumenti/unity/ControllaGuardaroba.cs` | Cuce ogni pezzo su ogni corporatura e cerca errori |
+| `strumenti/unity/Figurine.cs` | Rifà le figurine del menu: serve quando cambia un pezzo |
+| `strumenti/unity/Vetrina.cs` | `Foto` mette in fila le 18 sottoclassi, `ACaso` diciotto abiti a caso in pose difficili |
+| `strumenti/modelli/blender.sh costruisci.py` ed `esporta.py` | Rifanno `sumigassen.blend` e il manichino per Unity |
 
-Il gioco non usa ancora questi modelli: aspettano il giudizio di Leo.
+## Aggiungere un pezzo
 
-## Da sistemare al passo 4, se approvati
+Si scrive una funzione in `p_TIPO.py` (cappello, armatura, spalle, guanti, gambali, stivali, mantello, capelli) o una riga in `viso.py` (espressioni, segni), e la si mette **in fondo** all'elenco `PEZZI`: gli abiti salvati ricordano il numero del pezzo, quindi l'ordine non si cambia. Ogni tipo arriva a 63 pezzi.
 
-- Vestito, il personaggio ha circa 76.000 triangoli: vanno tolte le parti del corpo coperte e servono versioni leggere per chi è lontano.
-- Le venature del legno esistono solo in Blender: in Unity serve uno shader.
-- Sotto le ascelle la pelle buca un poco la canottiera, e a braccia alte la manica fa qualche piega sporca.
-- Un cappello nasconde l'oggetto «capelli cima», altrimenti le punte lo bucano.
+I colori non si scelgono qui: ogni parte ha un ruolo (`primo`, `secondo`, `accento`, `metallo`...) e il gioco lo tinge.
+
+## Come sta addosso a tutti
+
+I pezzi sono misurati sull'uomo normale. `corpi.py` descrive le altre corporature come uno spostamento dello spazio intorno al corpo, e il gioco (`Aspetto/Sarto.cs`) lo applica anche ai vestiti. La pelle coperta da un vestito non si disegna.
+
+## Difetti conosciuti
+
+- Pantaloni molto larghi possono bucare stivali stretti, e un mantello può entrare in uno spallaccio grande.
+- Un personaggio vestito ha in media 35.000 triangoli: va bene fino al 3 contro 3, per l'8 contro 8 servirà una versione leggera.
+- Le venature del manichino esistono solo in Blender.

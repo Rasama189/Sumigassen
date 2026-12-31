@@ -5,114 +5,193 @@ using UnityEngine;
 namespace Sumi.Aspetto
 {
     /// <summary>
-    /// Il personaggio provvisorio, costruito dal codice: uno scheletro di perni e i pezzi attaccati.
-    /// Quando arriveranno i modelli veri basterà sostituire questa classe e <see cref="AnimaFigura"/>.
+    /// Un personaggio in scena: i perni che le pose fanno girare, il corpo cucito da <see cref="Sarto"/> che li segue, e l'arma in mano.
     /// </summary>
     public sealed class Figura
     {
         public readonly Transform radice, bacino, petto, testa, spallaS, gomitoS, manoS, spallaD, gomitoD, manoD, ancaS, ginocchioS, ancaD, ginocchioD;
         /// <summary>L'arma o l'oggetto in mano, se c'è.</summary>
         public Transform Arma { get; private set; }
+        Transform seconda;
+        readonly Transform pugnoS, pugnoD;
 
         readonly List<Material> materiali = new();
         readonly List<Renderer> pezzi = new();
-        static readonly int LampoId = Shader.PropertyToID("_Lampo"), ContornoId = Shader.PropertyToID("_Contorno"), SpessoreId = Shader.PropertyToID("_Spessore"), ColoreId = Shader.PropertyToID("_BaseColor");
+        static readonly int LampoId = Shader.PropertyToID("_Lampo"), ContornoId = Shader.PropertyToID("_Contorno"), SpessoreId = Shader.PropertyToID("_Spessore"), ColoreId = Shader.PropertyToID("_BaseColor"), VeloId = Shader.PropertyToID("_Velo");
         readonly Dictionary<Material, Color> colori = new();
 
-        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0)
+        readonly Mesh forma;
+        readonly Material vestito;
+        readonly SkinnedMeshRenderer corpo;
+        readonly Transform[] ossa;
+        readonly int[] padri;
+        readonly Vector3[] perni, posti;
+        readonly Quaternion[] giri;
+        readonly Dictionary<string, int> numero = new();
+        /// <summary>Quanto sono chiuse le mani, da 0 a 1.</summary>
+        readonly float chiusaS, chiusaD;
+        readonly float altezza;
+
+        public Figura(Transform padre, Shader inchiostro, Sottoclasse chi, int aspetto = 0, Abito abito = default, Capo[] soloQuesti = null)
         {
             Stile stile = Stili.Di(chi, aspetto);
             inchiostroSuo = inchiostro;
-            Material pelle = Nuovo(inchiostro, new Color(0.976f, 0.862f, 0.752f), new Color(0.93f, 0.76f, 0.7f));
-            Material abito = Nuovo(inchiostro, stile.abito, stile.abitoOmbra);
-            Material scuro = Nuovo(inchiostro, new Color(0.19f, 0.2f, 0.25f), new Color(0.6f, 0.58f, 0.7f));
-            Material capelli = Nuovo(inchiostro, stile.capelli, new Color(0.6f, 0.55f, 0.72f));
-            Material vivo = Nuovo(inchiostro, stile.vivo, Color.white * 0.8f, luce: 0.7f);
-            Material materia = Nuovo(inchiostro, stile.materiale, new Color(0.62f, 0.6f, 0.75f), luce: stile.luce);
+            Sarto.Fatto fatto = Sarto.Cuci(Guardaroba.Vero(abito, chi), stile, soloQuesti);
+            (forma, padri, perni, altezza) = (fatto.forma, fatto.padri, fatto.perni, fatto.altezza);
+            for (int i = 0; i < fatto.ossa.Length; i++) numero[fatto.ossa[i]] = i;
 
+            // I perni stanno dove il corpo ha le articolazioni.
+            Vector3 anca = Perno_("Bacino"), spalla = Perno_("Braccio.D"), gomito = Perno_("Avambraccio.D"), polso = Perno_("Mano.D"), coscia = Perno_("Coscia.D"), ginocchio = Perno_("Gamba.D"), capo = Perno_("Testa");
+            Vector3 centroPetto = new(0f, 0.97f, anca.z);
             radice = Perno(padre, "Figura", Vector3.zero);
+            radice.localScale = Vector3.one * altezza;
             bacino = Perno(radice, "Bacino", new Vector3(0, 0.92f, 0));
             petto = Perno(bacino, "Petto", new Vector3(0, 0.05f, 0));
-            testa = Perno(petto, "Testa", new Vector3(0, 0.55f, 0.01f));
-            spallaS = Perno(petto, "Spalla S", new Vector3(-0.22f, 0.45f, 0));
-            spallaD = Perno(petto, "Spalla D", new Vector3(0.22f, 0.45f, 0));
-            gomitoS = Perno(spallaS, "Gomito S", new Vector3(0, -0.28f, 0));
-            gomitoD = Perno(spallaD, "Gomito D", new Vector3(0, -0.28f, 0));
-            manoS = Perno(gomitoS, "Mano S", new Vector3(0, -0.27f, 0));
-            manoD = Perno(gomitoD, "Mano D", new Vector3(0, -0.27f, 0));
-            ancaS = Perno(bacino, "Anca S", new Vector3(-0.1f, -0.02f, 0));
-            ancaD = Perno(bacino, "Anca D", new Vector3(0.1f, -0.02f, 0));
-            ginocchioS = Perno(ancaS, "Ginocchio S", new Vector3(0, -0.42f, 0));
-            ginocchioD = Perno(ancaD, "Ginocchio D", new Vector3(0, -0.42f, 0));
+            testa = Perno(petto, "Testa", capo - centroPetto);
+            spallaS = Perno(petto, "Spalla S", new Vector3(-spalla.x, spalla.y - 0.97f, spalla.z));
+            spallaD = Perno(petto, "Spalla D", new Vector3(spalla.x, spalla.y - 0.97f, spalla.z));
+            float sopra = Vector3.Distance(spalla, gomito), sotto = Vector3.Distance(gomito, polso);
+            gomitoS = Perno(spallaS, "Gomito S", new Vector3(0, -sopra, 0));
+            gomitoD = Perno(spallaD, "Gomito D", new Vector3(0, -sopra, 0));
+            manoS = Perno(gomitoS, "Mano S", new Vector3(0, -sotto, 0));
+            manoD = Perno(gomitoD, "Mano D", new Vector3(0, -sotto, 0));
+            pugnoS = Perno(manoS, "Pugno S", new Vector3(0, -0.045f, 0));
+            pugnoD = Perno(manoD, "Pugno D", new Vector3(0, -0.045f, 0));
+            ancaS = Perno(bacino, "Anca S", new Vector3(-coscia.x, coscia.y - 0.92f, 0));
+            ancaD = Perno(bacino, "Anca D", new Vector3(coscia.x, coscia.y - 0.92f, 0));
+            ginocchioS = Perno(ancaS, "Ginocchio S", new Vector3(0, ginocchio.y - coscia.y, 0));
+            ginocchioD = Perno(ancaD, "Ginocchio D", new Vector3(0, ginocchio.y - coscia.y, 0));
 
-            // Busto e giacca
-            Pezzo(petto, Forme.Tornito("busto", 16, new Vector2(0, -0.08f), new Vector2(0.15f, -0.06f), new Vector2(0.145f, 0.06f), new Vector2(0.2f, 0.32f), new Vector2(0.2f, 0.44f), new Vector2(0.09f, 0.52f), new Vector2(0, 0.53f)), abito, default, new Vector3(1.08f, 1, 0.78f));
-            Pezzo(bacino, Forme.Tornito("falda", 16, new Vector2(0.3f, -0.42f), new Vector2(0.285f, -0.41f), new Vector2(0.21f, -0.1f), new Vector2(0.155f, 0.08f), new Vector2(0, 0.09f)), abito, default, new Vector3(1, 1, 0.82f));
-            Pezzo(bacino, Forme.Tornito("cintura", 16, new Vector2(0.15f, 0), new Vector2(0.175f, 0.01f), new Vector2(0.175f, 0.07f), new Vector2(0.15f, 0.08f)), scuro, new Vector3(0, 0.01f, 0), new Vector3(1.02f, 1, 0.84f));
-            Pezzo(petto, Forme.Tornito("sciarpa", 14, new Vector2(0.08f, 0), new Vector2(0.15f, 0.02f), new Vector2(0.155f, 0.08f), new Vector2(0.09f, 0.12f)), vivo, new Vector3(0, 0.45f, 0), default, new Vector3(6, 0, 0));
-            Pezzo(petto, Forme.Punta, vivo, new Vector3(0.05f, 0.5f, -0.13f), new Vector3(0.12f, 0.42f, 0.07f), new Vector3(-140, 0, 12));
+            vestito = new Material(Resources.Load<Shader>("Vestito")) { hideFlags = HideFlags.DontSave };
+            materiali.Add(vestito);
+            var pelle = new GameObject("Corpo").transform;
+            pelle.SetParent(radice, false);
+            ossa = new Transform[perni.Length];
+            posti = new Vector3[perni.Length];
+            giri = new Quaternion[perni.Length];
+            for (int i = 0; i < ossa.Length; i++) { ossa[i] = Perno(pelle, fatto.ossa[i], perni[i]); giri[i] = Quaternion.identity; }
+            corpo = pelle.gameObject.AddComponent<SkinnedMeshRenderer>();
+            corpo.sharedMesh = forma;
+            corpo.bones = ossa;
+            corpo.rootBone = pelle;
+            corpo.localBounds = forma.bounds;
+            corpo.sharedMaterial = vestito;
+            pezzi.Add(corpo);
 
-            // Testa, viso e capelli
-            Pezzo(testa, Forme.Arto(0.08f, 0.055f, 0.055f), pelle, new Vector3(0, 0.03f, 0));
-            Pezzo(testa, Forme.Uovo, pelle, new Vector3(0, 0.17f, 0.01f), new Vector3(0.15f, 0.18f, 0.16f));
-            for (int lato = -1; lato <= 1; lato += 2)
+            bool pugni = stile.arma is Aspetto.Arma.Guanti or Aspetto.Arma.PugniGrandi or Aspetto.Arma.Pietre or Aspetto.Arma.Artigli or Aspetto.Arma.ArtigliDOsso or Aspetto.Arma.Bracciali;
+            if (soloQuesti == null)
             {
-                Pezzo(testa, Forme.Uovo, vivo, new Vector3(0.058f * lato, 0.165f, 0.155f), new Vector3(0.022f, 0.036f, 0.012f));
-                Pezzo(testa, Forme.Uovo, scuro, new Vector3(0.058f * lato, 0.213f, 0.157f), new Vector3(0.034f, 0.008f, 0.01f), new Vector3(0, 0, -8 * lato));
+                Material scuro = Nuovo(inchiostro, new Color(0.19f, 0.2f, 0.25f), new Color(0.6f, 0.58f, 0.7f));
+                Material vivo = Nuovo(inchiostro, stile.vivo, Color.white * 0.8f, luce: 0.7f);
+                Material materia = Nuovo(inchiostro, stile.materiale, new Color(0.62f, 0.6f, 0.75f), luce: stile.luce);
+                Arma_(stile.arma, materia, vivo, scuro);
             }
-            if (stile.cappuccio) Cappuccio(abito); else Capelli(capelli, stile.capigliatura);
-
-            // Braccia e gambe
-            foreach (var (spalla, gomito, mano) in new[] { (spallaS, gomitoS, manoS), (spallaD, gomitoD, manoD) })
-            {
-                Pezzo(spalla, Forme.Arto(0.28f, 0.078f, 0.06f), abito);
-                Pezzo(gomito, Forme.Arto(0.24f, 0.066f, 0.058f), abito);
-                Pezzo(mano, Forme.Uovo, pelle, new Vector3(0, -0.03f, 0), new Vector3(0.048f, 0.062f, 0.052f));
-            }
-            foreach (var (anca, ginocchio) in new[] { (ancaS, ginocchioS), (ancaD, ginocchioD) })
-            {
-                Pezzo(anca, Forme.Arto(0.42f, 0.095f, 0.07f), scuro);
-                Pezzo(ginocchio, Forme.Arto(0.38f, 0.072f, 0.056f), scuro);
-                Pezzo(ginocchio, Forme.Uovo, scuro, new Vector3(0, -0.43f, 0.045f), new Vector3(0.062f, 0.05f, 0.12f));
-            }
-
-            Arma_(stile.arma, materia, vivo, scuro);
+            chiusaD = Arma != null ? 1f : pugni ? 0.95f : 0.22f;
+            chiusaS = seconda != null ? 1f : pugni ? 0.95f : stile.arma is Aspetto.Arma.Lancia or Aspetto.Arma.Bastone ? 0.7f : stile.arma == Aspetto.Arma.MartelloEScudo ? 0.9f : 0.22f;
+            Segui();
         }
 
-        void Capelli(Material m, int come)
+        Vector3 Perno_(string osso) => perni[numero[osso]];
+
+        // ---------- il corpo segue i perni ----------
+
+        Vector3 primaDove, venticello;
+        float primaVerso;
+        bool mosso;
+
+        /// <summary>Porta ossa, mani e mantello dove dicono i perni. Va chiamato dopo ogni posa: lo fa già <see cref="Posa.Applica"/>.</summary>
+        public void Segui()
         {
-            Pezzo(testa, Forme.Uovo, m, new Vector3(0, 0.225f, -0.025f), new Vector3(0.172f, 0.165f, 0.175f));
-            for (int i = -2; i <= 2; i++) Pezzo(testa, Forme.Punta, m, new Vector3(0.055f * i, 0.29f, 0.12f), new Vector3(0.075f, 0.13f + 0.02f * (i & 1), 0.05f), new Vector3(168, 0, 9 * i));
-            if (come == 0)
-            {
-                var ciuffi = new[]
-                {
-                    new Vector4(0, 0.36f, -0.02f, -10), new Vector4(-0.08f, 0.34f, 0, 25), new Vector4(0.09f, 0.34f, -0.01f, -30),
-                    new Vector4(-0.13f, 0.28f, -0.06f, 60), new Vector4(0.13f, 0.28f, -0.06f, -60), new Vector4(0, 0.3f, -0.14f, 0)
-                };
-                foreach (Vector4 c in ciuffi) Pezzo(testa, Forme.Punta, m, new Vector3(c.x, c.y, c.z), new Vector3(0.11f, 0.17f, 0.11f), new Vector3(c.z < -0.1f ? -70 : -14, 0, c.w));
-                return;
-            }
-            if (come == 1)
-            {
-                Pezzo(testa, Forme.Uovo, m, new Vector3(0, 0.36f, -0.13f), new Vector3(0.07f, 0.07f, 0.07f));
-                for (int i = -1; i <= 1; i++) Pezzo(testa, Forme.Punta, m, new Vector3(0.03f * i, 0.36f, -0.16f), new Vector3(0.08f, 0.34f, 0.06f), new Vector3(-125, 14 * i, 0));
-                return;
-            }
-            for (int i = -3; i <= 3; i++) Pezzo(testa, Forme.Punta, m, new Vector3(0.045f * i, 0.24f, -0.1f - 0.03f * (3 - Mathf.Abs(i)) * 0.5f), new Vector3(0.1f, 0.42f + 0.05f * (i & 1), 0.07f), new Vector3(-172, 0, 4 * i));
+            Quaternion io = Quaternion.identity, qBacino = bacino.localRotation, qPetto = qBacino * petto.localRotation, qTesta = qPetto * testa.localRotation;
+            Gira("Bacino", qBacino, bacino.localPosition - new Vector3(0f, 0.92f, 0f));
+            Gira("Vita", qBacino * Quaternion.Slerp(io, petto.localRotation, 0.5f));
+            Gira("Petto", qPetto);
+            Gira("Collo", Quaternion.Slerp(qPetto, qTesta, 0.45f));
+            Gira("Testa", qTesta);
+            Mantello(qBacino, qPetto);
+            Braccio(".S", -1f, spallaS, gomitoS, manoS, seconda, chiusaS, qPetto);
+            Braccio(".D", 1f, spallaD, gomitoD, manoD, Arma, chiusaD, qPetto);
+            Gamba(".S", ancaS, ginocchioS, qBacino);
+            Gamba(".D", ancaD, ginocchioD, qBacino);
+            testa.position = radice.TransformPoint(posti[numero["Testa"]]);
         }
 
-        void Cappuccio(Material m)
+        void Gira(string osso, Quaternion verso, Vector3 inPiu = default)
         {
-            Pezzo(testa, Forme.Tornito("cappuccio", 14, new Vector2(0.2f, -0.02f), new Vector2(0.21f, 0.1f), new Vector2(0.2f, 0.24f), new Vector2(0.13f, 0.38f), new Vector2(0, 0.46f)), m, new Vector3(0, 0, -0.045f), new Vector3(1, 1, 0.95f), new Vector3(-7, 0, 0));
-            Pezzo(testa, Forme.Punta, m, new Vector3(0, 0.36f, -0.12f), new Vector3(0.16f, 0.24f, 0.16f), new Vector3(-75, 0, 0));
+            int i = numero[osso], p = padri[i];
+            Vector3 dove = p < 0 ? perni[i] + inPiu : posti[p] + giri[p] * (perni[i] - perni[p]);
+            posti[i] = dove;
+            giri[i] = verso;
+            ossa[i].SetLocalPositionAndRotation(dove, verso);
         }
+
+        void Braccio(string lato, float s, Transform spalla, Transform gomito, Transform mano, Transform arma, float chiusa, Quaternion qPetto)
+        {
+            Quaternion appeso = Quaternion.FromToRotation(new Vector3(s, -1f, 0f), Vector3.down), qSpalla = qPetto * spalla.localRotation, qGomito = qSpalla * gomito.localRotation;
+            // La clavicola sale con il braccio quando supera l'orizzontale: la spalla non si strozza.
+            float su = Mathf.Clamp01(((spalla.localRotation * Vector3.down).y + 0.15f) / 1.1f);
+            Gira("Clavicola" + lato, qPetto * Quaternion.AngleAxis(30f * su * s, Vector3.forward));
+            Gira("Braccio" + lato, qSpalla * appeso);
+            Gira("Avambraccio" + lato, qGomito * appeso);
+            Quaternion q = qGomito * appeso;
+            if (arma != null)
+            {
+                // La mano si gira per tenere il manico come si deve, fin dove un polso arriva.
+                Vector3 lama = Quaternion.Inverse(radice.rotation) * arma.up;
+                q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(q * Vector3.forward, lama), 75f) * q;
+            }
+            Gira("Mano" + lato, q);
+            Quaternion d1 = q * Quaternion.AngleAxis(78f * chiusa * s, Vector3.back), d2 = d1 * Quaternion.AngleAxis(88f * chiusa * s, Vector3.back);
+            Gira("Dita1" + lato, d1);
+            Gira("Dita2" + lato, d2);
+            Gira("Pollice" + lato, q * Quaternion.AngleAxis(-50f * chiusa * s, new Vector3(s, -1f, 0f).normalized) * Quaternion.AngleAxis(30f * chiusa * s, Vector3.back));
+            Gira("Arma" + lato, q);
+            // I perni si appoggiano sulle ossa vere: ciò che è attaccato alle mani ci resta.
+            spalla.position = radice.TransformPoint(posti[numero["Braccio" + lato]]);
+            gomito.position = radice.TransformPoint(posti[numero["Avambraccio" + lato]]);
+            mano.position = radice.TransformPoint(posti[numero["Mano" + lato]]);
+            if (arma != null) arma.position = radice.TransformPoint(posti[numero["Arma" + lato]]);
+        }
+
+        void Gamba(string lato, Transform anca, Transform ginocchio, Quaternion qBacino)
+        {
+            Quaternion coscia = qBacino * anca.localRotation, gamba = coscia * ginocchio.localRotation;
+            Gira("Coscia" + lato, coscia);
+            Gira("Gamba" + lato, gamba);
+            Gira("Piede" + lato, Quaternion.Slerp(Quaternion.identity, gamba, 0.35f));
+            anca.position = radice.TransformPoint(posti[numero["Coscia" + lato]]);
+            ginocchio.position = radice.TransformPoint(posti[numero["Gamba" + lato]]);
+        }
+
+        // Il mantello segue la schiena quando ci si piega, si scosta dalla gamba che va indietro e resta indietro quando si corre.
+        void Mantello(Quaternion qBacino, Quaternion qPetto)
+        {
+            float dt = Mathf.Clamp(Time.deltaTime, 0.001f, 0.1f);
+            Vector3 qui = radice.position, v = mosso ? (qui - primaDove) / dt : Vector3.zero;
+            float verso = radice.eulerAngles.y, giro = mosso ? Mathf.DeltaAngle(primaVerso, verso) / dt : 0f;
+            (primaDove, primaVerso, mosso) = (qui, verso, true);
+            // Un teletrasporto non è una corsa.
+            if (v.sqrMagnitude > 900f) v = Vector3.zero;
+            v = Quaternion.Inverse(radice.rotation) * v;
+            venticello = Vector3.Lerp(venticello, new Vector3(Mathf.Clamp(v.x, -12f, 12f) + Mathf.Clamp(giro * 0.02f, -6f, 6f), Mathf.Clamp(v.y, -9f, 9f), Mathf.Clamp(v.z, -6f, 12f)), 1f - Mathf.Exp(-7f * dt));
+
+            float schiena = Gradi(qPetto.eulerAngles.x), dietro = 5f + 0.8f * Mathf.Max(0f, Gradi(ancaS.localEulerAngles.x), Gradi(ancaD.localEulerAngles.x)), corre = Mathf.Max(0f, venticello.z) * 3.6f + Mathf.Max(0f, -venticello.y) * 5f;
+            float y = qPetto.eulerAngles.y, onda = Mathf.Sin(Time.time * 1.7f) * 1.5f + Mathf.Sin(Time.time * 9f) * Mathf.Min(4f, corre * 0.12f);
+            for (int i = 1; i <= 3; i++)
+            {
+                float k = i == 1 ? 1f : i == 2 ? 0.9f : 0.35f, q = i == 1 ? 0.5f : i == 2 ? 0.9f : 1.1f;
+                float x = Mathf.Min(85f, Mathf.Max(k * schiena, q * dietro) + corre * (0.55f + 0.25f * i) + onda * i * 0.6f);
+                Gira(i == 1 ? "Mantello1" : i == 2 ? "Mantello2" : "Mantello3", Quaternion.Euler(0f, y, 0f) * Quaternion.Euler(x, 0f, Mathf.Clamp(venticello.x * -1.6f * i, -24f, 24f)));
+            }
+        }
+
+        static float Gradi(float x) => x > 180f ? x - 360f : x;
 
         // ---------- armi ----------
 
         void Arma_(Arma quale, Material m, Material vivo, Material scuro)
         {
-            Transform[] mani = { manoS, manoD };
+            Transform[] mani = { pugnoS, pugnoD };
             switch (quale)
             {
                 case Aspetto.Arma.Guanti:
@@ -140,8 +219,8 @@ namespace Sumi.Aspetto
                         Pezzo(piede, Forme.Roccia, m, new Vector3(0, -0.4f, 0.03f), new Vector3(0.12f, 0.1f, 0.16f));
                         Pezzo(piede, Forme.Roccia, m, new Vector3(0, -0.2f, 0.05f), new Vector3(0.09f, 0.12f, 0.07f), new Vector3(0, 40, 0));
                     }
-                    Pezzo(petto, Forme.Roccia, m, new Vector3(-0.26f, 0.5f, 0), new Vector3(0.13f, 0.09f, 0.13f));
-                    Pezzo(petto, Forme.Roccia, m, new Vector3(0.26f, 0.5f, 0), new Vector3(0.13f, 0.09f, 0.13f), new Vector3(0, 40, 0));
+                    Pezzo(petto, Forme.Roccia, m, new Vector3(-0.2f, 0.47f, 0), new Vector3(0.11f, 0.08f, 0.12f));
+                    Pezzo(petto, Forme.Roccia, m, new Vector3(0.2f, 0.47f, 0), new Vector3(0.11f, 0.08f, 0.12f), new Vector3(0, 40, 0));
                     Pezzo(petto, Forme.Cristallo, vivo, new Vector3(0, 0.3f, 0.16f), new Vector3(0.05f, 0.08f, 0.03f));
                     break;
                 case Aspetto.Arma.Palmi:
@@ -168,7 +247,7 @@ namespace Sumi.Aspetto
                     if (quale == Aspetto.Arma.Artigli)
                         for (int i = 0; i < 3; i++) Pezzo(petto, Forme.Punta, vivo, new Vector3(0, 0.42f - 0.15f * i, -0.13f), new Vector3(0.05f, 0.24f - 0.04f * i, 0.13f), new Vector3(-60, 0, 0));
                     else
-                        foreach (int v in new[] { -1, 1 }) Pezzo(testa, Forme.Punta, m, new Vector3(0.13f * v, 0.34f, -0.02f), new Vector3(0.07f, 0.3f, 0.07f), new Vector3(-20, 0, -38 * v));
+                        foreach (int v in new[] { -1, 1 }) Pezzo(testa, Forme.Punta, m, new Vector3(0.095f * v, 0.25f, 0f), new Vector3(0.05f, 0.24f, 0.05f), new Vector3(-20, 0, -38 * v));
                     break;
                 case Aspetto.Arma.Bracciali:
                     foreach (Transform mano in mani)
@@ -180,7 +259,7 @@ namespace Sumi.Aspetto
                 case Aspetto.Arma.Nastri:
                     foreach (Transform mano in mani)
                         for (int i = 0; i < 4; i++) Pezzo(mano, Forme.Cristallo, m, new Vector3(0.05f * (i % 2 == 0 ? 1 : -1), -0.06f - 0.1f * i, 0.02f * i), new Vector3(0.05f, 0.12f, 0.008f), new Vector3(10 * i, 25 * i, i % 2 == 0 ? 20 : -20));
-                    Pezzo(testa, Forme.Cristallo, m, new Vector3(0, 0.27f, 0.17f), new Vector3(0.05f, 0.11f, 0.006f));
+                    Pezzo(testa, Forme.Cristallo, m, new Vector3(0, 0.215f, 0.112f), new Vector3(0.026f, 0.06f, 0.005f));
                     break;
                 case Aspetto.Arma.Lancia:
                     Impugna("Lancia");
@@ -204,7 +283,7 @@ namespace Sumi.Aspetto
                 case Aspetto.Arma.LameFluide:
                     Impugna("Lama");
                     for (int i = 0; i < 6; i++) Pezzo(Arma, Forme.Cristallo, i % 2 == 0 ? m : vivo, new Vector3(0.05f * Mathf.Sin(i * 0.9f) * i * 0.6f, 0.12f + 0.15f * i, 0), new Vector3(0.09f - 0.01f * i, 0.13f, 0.045f), new Vector3(0, 0, -9 * i));
-                    Pezzo(manoS, Forme.Uovo, vivo, new Vector3(0, -0.08f, 0.03f), new Vector3(0.07f, 0.07f, 0.07f));
+                    Pezzo(pugnoS, Forme.Uovo, vivo, new Vector3(0, -0.1f, 0.03f), new Vector3(0.07f, 0.07f, 0.07f));
                     break;
                 case Aspetto.Arma.DueSpade:
                     Impugna("Spada");
@@ -238,16 +317,16 @@ namespace Sumi.Aspetto
 
         void Impugna(string nome)
         {
-            Arma = Perno(manoD, nome, new Vector3(0, -0.04f, 0.02f));
+            Arma = Perno(manoD, nome, new Vector3(0, -0.08f, 0));
             Arma.localRotation = Quaternion.Euler(90, 0, 0);
         }
 
         // L'arma della mano sinistra: resta puntata in avanti rispetto alla mano.
         Transform Seconda()
         {
-            Transform t = Perno(manoS, "Seconda", new Vector3(0, -0.04f, 0.02f));
-            t.localRotation = Quaternion.Euler(75, 0, 0);
-            return t;
+            seconda = Perno(manoS, "Seconda", new Vector3(0, -0.08f, 0));
+            seconda.localRotation = Quaternion.Euler(75, 0, 0);
+            return seconda;
         }
 
         void Lama(Transform t, Material lama, Material elsa, float lunga, float larga)
@@ -282,16 +361,21 @@ namespace Sumi.Aspetto
         /// <summary>Lampo bianco di quando si viene colpiti, da 0 a 1.</summary>
         public void Lampeggia(float quanto) { foreach (Material m in materiali) m.SetFloat(LampoId, quanto); }
 
-        public void Contorna(Color colore, float spessore) { foreach (Material m in materiali) { m.SetColor(ContornoId, colore); m.SetFloat(SpessoreId, spessore); } }
+        /// <summary>Il contorno del corpo è più fine di quello dell'arma: i vestiti hanno dettagli piccoli.</summary>
+        public void Contorna(Color colore, float spessore) { foreach (Material m in materiali) { m.SetColor(ContornoId, colore); m.SetFloat(SpessoreId, spessore * (m == vestito ? 0.42f : 0.7f)); } }
 
         /// <summary>Vela tutti i colori verso uno: il gelo, il basalto, il bozzolo.</summary>
-        public void Tingi(Color verso, float quanto) { foreach (Material m in materiali) m.SetColor(ColoreId, Color.Lerp(colori[m], verso, quanto)); }
+        public void Tingi(Color verso, float quanto)
+        {
+            vestito.SetColor(VeloId, verso.ConAlfa(quanto));
+            foreach (var (m, suo) in colori) m.SetColor(ColoreId, Color.Lerp(suo, verso, quanto));
+        }
 
         /// <summary>Alza la figura da terra e la ingrandisce, solo per l'occhio: gli urti restano dove sono.</summary>
         public void Solleva(float metri, float scala)
         {
             radice.localPosition = Vector3.up * metri;
-            radice.localScale = Vector3.one * scala;
+            radice.localScale = Vector3.one * (scala * altezza);
         }
 
         Scheletro scheletro;
@@ -322,20 +406,25 @@ namespace Sumi.Aspetto
             var statuina = new GameObject("Miniatura").transform;
             statuina.SetParent(padre, false);
             var perMateriale = new Dictionary<Material, List<CombineInstance>>();
+            var passeggere = new List<Mesh> { forma };
             foreach (Renderer r in pezzi)
             {
                 Material m = r.sharedMaterial;
                 if (!perMateriale.TryGetValue(m, out List<CombineInstance> suoi)) perMateriale[m] = suoi = new List<CombineInstance>();
-                suoi.Add(new CombineInstance { mesh = r.GetComponent<MeshFilter>().sharedMesh, transform = radice.worldToLocalMatrix * r.transform.localToWorldMatrix });
+                Mesh sua;
+                if (r == corpo) { corpo.BakeMesh(sua = new Mesh { hideFlags = HideFlags.DontSave }, true); passeggere.Add(sua); }
+                else sua = r.GetComponent<MeshFilter>().sharedMesh;
+                suoi.Add(new CombineInstance { mesh = sua, transform = radice.worldToLocalMatrix * r.transform.localToWorldMatrix });
             }
             foreach (var (m, suoi) in perMateriale)
             {
-                var forma = new Mesh { name = "Miniatura", hideFlags = HideFlags.DontSave };
-                forma.CombineMeshes(suoi.ToArray(), true, true);
-                Forme.Pezzo(statuina, "Parte", forma, m);
-                daButtare.Add(forma);
+                var unita = new Mesh { name = "Miniatura", hideFlags = HideFlags.DontSave };
+                unita.CombineMeshes(suoi.ToArray(), true, true);
+                Forme.Pezzo(statuina, "Parte", unita, m);
+                daButtare.Add(unita);
             }
             daButtare.AddRange(materiali);
+            foreach (Mesh p in passeggere) Object.Destroy(p);
             Object.Destroy(radice.gameObject);
             return statuina;
         }
@@ -344,6 +433,7 @@ namespace Sumi.Aspetto
         {
             scheletro?.Distruggi();
             foreach (Material m in materiali) Object.Destroy(m);
+            Object.Destroy(forma);
             if (radice != null) Object.Destroy(radice.gameObject);
         }
     }

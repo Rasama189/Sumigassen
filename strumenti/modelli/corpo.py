@@ -62,10 +62,10 @@ def viso_tondo(x, y, z):
     q = np.clip(k*4, 0, 1)
     return (corpo(x, y, z)*(1 - q) + testa_liscia(x, y, z)*q)*(1 - k) + _palla(x, y, z)*k
 
-def fai_corpo(passo=1.0):
-    pezzi = [maglia('busto', senza_testa, (0, -.2, -.01), (.60, .2, 1.56), .005*passo, 9000, True, tieni=lambda P: (P[:, 2] < 1.50) & (((np.abs(P) - POLSO*[1, 0, 1]) @ (D*[1, 0, 1]) < .040) | (np.abs(P[:, 0]) < .25))),
-             maglia('testa', corpo, (0, -.15, 1.46), (.16, .15, 1.81), .0028*passo, 5600, True, tieni=lambda P: P[:, 2] > 1.475, f_normali=viso_tondo)]
-    pezzi[1:1] = [maglia('mani', senza_testa, tuple(POLSO + v(-.10, -.075, -.17)), tuple(POLSO + v(.13, .055, .06)), .0024*passo, 1700, tieni=lambda P: ((P - POLSO) @ D > -.014))]
+def fai_corpo(passo=1.0, busto=9000, mani=1700, testa=5600):
+    pezzi = [maglia('busto', senza_testa, (0, -.2, -.01), (.60, .2, 1.56), .005*passo, busto, True, tieni=lambda P: (P[:, 2] < 1.50) & (((np.abs(P) - POLSO*[1, 0, 1]) @ (D*[1, 0, 1]) < .040) | (np.abs(P[:, 0]) < .25))),
+             maglia('testa', corpo, (0, -.15, 1.46), (.16, .15, 1.81), .0028*passo, testa, True, tieni=lambda P: P[:, 2] > 1.475, f_normali=viso_tondo)]
+    pezzi[1:1] = [maglia('mani', senza_testa, tuple(POLSO + v(-.10, -.075, -.17)), tuple(POLSO + v(.13, .055, .06)), .0024*passo, mani, tieni=lambda P: ((P - POLSO) @ D > -.014))]
     import bpy
     o = pezzi[1]; P = punti(o.data); altra = da_punti('mano D', P*[-1, 1, 1], [tuple(reversed(p.vertices)) for p in o.data.polygons]); liscia(altra.data, normali(senza_testa, P*[-1, 1, 1])); pezzi.append(altra)
     return pezzi

@@ -45,6 +45,7 @@ namespace Sumi.Rete
         GhostField<Doti> doti;
         GhostField<int> cammino;
         GhostField<int> aspetto;
+        GhostField<ulong> abitoA, abitoB;
         GhostField<ulong> medaglie;
         GhostField<int> permessi;
 
@@ -118,6 +119,8 @@ namespace Sumi.Rete
         public Cammino CamminoConfermato => Cammino.Da(cammino.Value);
         /// <summary>L'articolo del negozio con cui si veste, zero se non ne usa.</summary>
         public int Aspetto => aspetto.Value;
+        /// <summary>Come è fatto e vestito. Se non ha scelto niente vale l'aspetto di partenza della sottoclasse.</summary>
+        public Abito Abito => new() { a = abitoA.Value, b = abitoB.Value };
         /// <summary>Le medaglie dell'ultimo match: un bit per ognuna, dalla numero 1.</summary>
         public ulong Medaglie => medaglie.Value;
         /// <summary>Le sottoclassi che può usare in questa stanza, un bit per ognuna. Lo decide il server.</summary>
@@ -132,6 +135,7 @@ namespace Sumi.Rete
 
         /// <summary>Solo sul server: ciò che il giocatore ha chiesto. Può essere incompleto o sbagliato: va sempre passato da Riempita.</summary>
         public Scelta SceltaChiesta { get; private set; }
+        public Abito AbitoChiesto { get; private set; }
         public int ProntoChiesto { get; private set; }
         public int ContinuaChiesto { get; private set; }
         public Cammino CamminoChiesto { get; private set; }
@@ -163,6 +167,9 @@ namespace Sumi.Rete
         {
             sottoclasse.Value = (int)scelta.sottoclasse;
             set.Value = scelta.set;
+            // Un computer ha sempre la stessa faccia per tutto il torneo. Chi cambia sottoclasse senza volerlo la trova vestita come nasce.
+            Abito a = Bot != null ? Guardaroba.DiComputer(scelta.sottoclasse, new System.Random(Numero * 7919 + (int)scelta.sottoclasse)) : SceltaChiesta.sottoclasse == scelta.sottoclasse ? AbitoChiesto.Pulito() : default;
+            (abitoA.Value, abitoB.Value) = (a.a, a.b);
         }
 
         public void ImpostaCammino(Cammino c) => cammino.Value = c.Codice;
@@ -258,6 +265,8 @@ namespace Sumi.Rete
             ComandoGiocatore nuovo = comando.PrepareToCapture();
             nuovo.sceltaSottoclasse = (int)Scelta.sottoclasse;
             nuovo.sceltaSpell = Scelta.Codice;
+            Abito mio = Armadio.Di(Scelta.sottoclasse);
+            (nuovo.abitoA, nuovo.abitoB) = (mio.a, mio.b);
             nuovo.prontoPer = ProntoPer;
             nuovo.continuaPer = ContinuaPer;
             nuovo.cammino = CamminoScelto.Codice;
@@ -367,6 +376,7 @@ namespace Sumi.Rete
             if (IsServer)
             {
                 SceltaChiesta = Scelta.Da(c.sceltaSottoclasse, c.sceltaSpell);
+                AbitoChiesto = new Abito { a = c.abitoA, b = c.abitoB };
                 ProntoChiesto = c.prontoPer;
                 ContinuaChiesto = c.continuaPer;
                 CamminoChiesto = Cammino.Da(c.cammino);

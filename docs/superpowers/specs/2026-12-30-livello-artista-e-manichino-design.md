@@ -79,6 +79,15 @@ Leo: si comincia con Blender, poi si valuta VRoid Studio o un pacchetto.
 - Prima si fanno corpo, manichino e un solo completo. Leo li giudica, e solo dopo si fanno gli altri pezzi.
 - Il disegno attuale resta finché il nuovo non è approvato.
 
+### Aggiornamento del 31 dicembre 2026
+
+Leo ha visto il completo di prova e ha chiesto tutta la serie prima del passo 4: almeno venti pezzi per tipo, acconciature ed espressioni, tre corporature maschili e tre femminili, da provare nel gioco. Fatto:
+
+- 6 corporature, 22 espressioni, 22 segni, 22 acconciature, 24 cappelli, 23 vestiti per il busto, 21 spallacci, 22 guanti, 21 pantaloni, 21 scarpe, 22 mantelli. 28 tinte per i vestiti, 20 per la pelle, 20 per gli occhi, 24 per i capelli.
+- Il disegno attuale è sostituito ovunque: duello, scelta, scaffali, ingresso nel foglio. Le armi restano quelle di prima.
+- Una pagina "Guardaroba" nel menu. È provvisoria: il manichino sulla scrivania, la telecamera e l'animazione del disegno restano nel passo 4.
+- Per la prova è tutto aperto e l'abito si salva sul PC. Sblocchi, prezzi, controllo del server su ciò che si possiede e salvataggio nell'account restano nel passo 4.
+
 ## Parte C. Tornei a squadre
 
 Leo: tornei uno contro uno, 2 contro 2 e 3 contro 3, provati prima con i computer e poi, con il server, tra persone.

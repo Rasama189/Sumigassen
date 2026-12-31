@@ -22,18 +22,18 @@ _corazza_piena = gonfio(unione(.05, C.busto), .027)
 corazza = insieme(insieme(_corazza_piena, piano((0, 0, 1.095), (0, 0, -1)), .005), lambda x, y, z: (z - (1.300 - .22*np.abs(x) + .55*np.maximum(np.abs(x) - .085, 0)))*.9, .005)
 
 def armatura_():
-    r = [('indaco', maglia('giacca', giacca, (0, -.2, .97), (.48, .2, 1.52), .005, 4200, True), {})]
+    r = [('indaco', maglia('giacca', giacca, (0, -.2, .97), (.48, .2, 1.52), .005, 3000, True), {})]
     camicia = insieme(insieme(gonfio(C.senza_testa, .007), piano((0, 0, 1.20), (0, 0, -1)), .002), ellisse((0, -.06, 1.36), (.105, .11, .15)), .002)
     r.append(('carta', maglia('camicia', camicia, (0, -.2, 1.17), (.15, .1, 1.52), .0045, 700, True), {}))
     # Il bordo chiaro del colletto gira dietro il collo e s'incrocia davanti.
     for s in (1, -1):
         Q = [(.074*s, -.055, 1.418), (.062*s, -.075, 1.395), (.030*s, -.100, 1.320), (.008*s, -.105, 1.276)]
         r.append(('carta', nastro('colletto', _sotto_giacca, Q, .030, .006, .001 + (.0015 if s < 0 else 0), 24), {}))
-    r.append(('lacca', maglia('corazza', corazza, (0, -.2, 1.07), (.22, .2, 1.40), .0045, 2200, True), {}))
+    r.append(('lacca', maglia('corazza', corazza, (0, -.2, 1.07), (.22, .2, 1.40), .0045, 1500, True), {}))
     anello = lambda z, da=0, a=360, n=48: [(.19*np.sin(q), -.15*np.cos(q), z(q) if callable(z) else z) for q in np.radians(np.linspace(da, a, n))]
-    r.append(('oro', nastro('filo alto', _corazza_piena, anello(lambda q: 1.293 - .22*min(abs(.146*np.sin(q)), .085) + .10*max(abs(.146*np.sin(q)) - .085, 0)), .010, .004, 0, 56, True), {}))
-    r.append(('oro', nastro('filo basso', _corazza_piena, anello(1.102), .010, .004, 0, 40, True), {}))
-    for z in (1.150, 1.205): r.append(('vermiglio', nastro('laccio', _corazza_piena, anello(z), .007, .003, 0, 40, True), {}))
+    r.append(('oro', nastro('filo alto', _corazza_piena, anello(lambda q: 1.293 - .22*min(abs(.146*np.sin(q)), .085) + .10*max(abs(.146*np.sin(q)) - .085, 0)), .010, .004, 0, 40, True), {}))
+    r.append(('oro', nastro('filo basso', _corazza_piena, anello(1.102), .010, .004, 0, 30, True), {}))
+    for z in (1.150, 1.205): r.append(('vermiglio', nastro('laccio', _corazza_piena, anello(z), .007, .003, 0, 30, True), {}))
     fascia = gonfio(unione(.05, C.busto, C.gamba), .034); r.append(('vermiglio', maglia('fascia', fetta(fascia, (0, 0, 1.045), su, .042), (0, -.2, .98), (.22, .2, 1.11), .005, 900, True), {}))
     r.append(('carta', nastro('corda', gonfio(fascia, 0), anello(1.047), .013, .006, 0, 44, True), {}))
     for s in (1, -1): r.append(('carta', nastro('fiocco', gonfio(fascia, .004), [(0, -.14, 1.047), (.018*s, -.145, 1.030), (.030*s, -.15, .995), (.034*s, -.15, .955)], .012, .005, .001, 12), {}))
@@ -61,7 +61,7 @@ _gambale = solido(ANCA + v(0, 0, .04), CAVIGLIA, av, [(0, .070, .090, 0), (.15, 
 _pantaloni_pieni = unione(.03, specchio(_gambale), insieme(gonfio(unione(.05, C.busto, C.gamba), .010), piano((0, 0, 1.02), (0, 0, 1)), .003))
 _pantaloni_pieni = insieme(_pantaloni_pieni, piano((0, 0, .388), (0, 0, -1)), .006)
 def gambali_():
-    r = [('pantaloni', maglia('pantaloni', _pantaloni_pieni, (0, -.2, .32), (.26, .2, 1.04), .006, 4200, True), {})]
+    r = [('pantaloni', maglia('pantaloni', _pantaloni_pieni, (0, -.2, .32), (.26, .2, 1.04), .006, 2800, True), {})]
     return r
 
 # ---------- stivali ----------

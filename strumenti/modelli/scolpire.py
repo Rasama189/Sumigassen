@@ -176,6 +176,11 @@ def filo(Q, quanti):
 
 def nastro(nome, f, Q, largo, spesso=.004, alto=0.0, quanti=40, chiuso=False, fine=None):
     """Una striscia stesa sopra una superficie: colletti, corde, bordi. fine(t) cambia la larghezza lungo la striscia."""
+    Q = np.array(Q, float); lontani = Q[:, 1] <= -.195          # y = -.2 vuol dire: vieni da davanti e fermati sulla superficie
+    if lontani.any():
+        y = np.full(len(Q), -.26)
+        for _ in range(70): y = y + np.clip(f(Q[:, 0], y, Q[:, 2]) - alto, -.02, .02)*.8
+        Q[lontani, 1] = y[lontani]
     C = poggia(f, filo(Q, quanti), alto); n = len(C)
     if chiuso: C = C[:-1]; n -= 1
     T = np.roll(C, -1, 0) - np.roll(C, 1, 0)

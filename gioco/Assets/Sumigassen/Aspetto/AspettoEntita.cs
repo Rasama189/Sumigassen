@@ -574,7 +574,8 @@ namespace Sumi.Aspetto
         {
             if (Copia(aspetto))
             {
-                copia = new Figura(corpo, inchiostro, spell?.sottoclasse ?? default);
+                PersonaggioInRete autore = Trova(dati.autore);
+                copia = autore != null ? new Figura(corpo, inchiostro, autore.Sottoclasse, autore.Aspetto, autore.Abito) : new Figura(corpo, inchiostro, spell?.sottoclasse ?? default);
                 copia.Contorna(Tavolozza.China, 0.014f);
                 if (aspetto == AspettoCreatura.OmbraGemella) copia.Tingi(Tavolozza.China, 0.8f);
                 if (aspetto == AspettoCreatura.DoppioDArgilla) copia.Tingi(stile.effetto, 0.85f);

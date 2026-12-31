@@ -46,6 +46,7 @@ namespace Sumi.Aspetto
             f.ancaD.localRotation = Quaternion.Euler(ancaD);
             f.ginocchioD.localRotation = Quaternion.Euler(ginocchioD);
             if (f.Arma != null) f.Arma.rotation = f.radice.rotation * Quaternion.Euler(90f + punta.x, punta.y, 0f);
+            f.Segui();
         }
 
         static Vector3 V(float x, float y = 0, float z = 0) => new Vector3(x, y, z);

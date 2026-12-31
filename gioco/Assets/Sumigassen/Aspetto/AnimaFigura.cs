@@ -24,6 +24,7 @@ namespace Sumi.Aspetto
         Figura figura;
         Sottoclasse vestito;
         int aspetto;
+        Abito abito;
         Stile stile;
         Bolla bolla;
         float alzata, scala = 1f;
@@ -76,7 +77,7 @@ namespace Sumi.Aspetto
             IncontroInRete guardato = IncontroInRete.Attuale;
             if (guardato == null || io.Incontro != guardato.Stato.numero) { if (figura != null) { figura.Distruggi(); figura = null; raccolta?.Distruggi(); raccolta = null; lanciata?.Distruggi(); lanciata = null; } bolla?.Spegni(); return; }
             if (io.Combattente.vita <= 0f && io.Azione.risorsa <= 0f && figura == null) return;
-            if (figura == null || vestito != io.Sottoclasse || aspetto != io.Aspetto) Vesti();
+            if (figura == null || vestito != io.Sottoclasse || aspetto != io.Aspetto || !abito.Equals(io.Abito)) Vesti();
 
             uint ora = OraDi(io);
             StatoCombattente s = io.Combattente;
@@ -185,7 +186,8 @@ namespace Sumi.Aspetto
             figura?.Distruggi();
             vestito = io.Sottoclasse;
             aspetto = io.Aspetto;
-            figura = new Figura(transform, inchiostro, vestito, aspetto);
+            abito = io.Abito;
+            figura = new Figura(transform, inchiostro, vestito, aspetto, abito);
             stile = Stili.Di(vestito, aspetto);
             raccolta?.Distruggi();
             raccolta = new Raccolta(transform, vestito, inchiostro, velo, materia, segno);

@@ -41,6 +41,8 @@ namespace Sumi.Rete
 
         /// <summary>Chi si vuole giocare e con quali spell, nella forma di <see cref="Sumi.Regole.Scelta.Codice"/>. Il server la controlla.</summary>
         public int sceltaSottoclasse, sceltaSpell;
+        /// <summary>Come si vuole vestire quella sottoclasse, nella forma di <see cref="Sumi.Regole.Abito"/>. Zero: come nasce. Il server lo ripulisce.</summary>
+        public ulong abitoA, abitoB;
         /// <summary>Il numero della scelta che si è confermata con Pronto. Zero se si sta ancora scegliendo.</summary>
         public int prontoPer;
         /// <summary>Il numero della ripresa di cui si è chiusa la schermata finale.</summary>

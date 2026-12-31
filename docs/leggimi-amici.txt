@@ -8,6 +8,7 @@ SUMIGASSEN, versione di prova
    - "1 contro 1", "2 contro 2" o "3 contro 3" sotto "Da solo, con il computer": in squadra il computer fa compagni e avversari.
    Account e coda servono solo se chi ti ha mandato il gioco tiene acceso il server.
    Senza account, contro il computer provi tutti i personaggi; con altre persone usi Lava e Ghiaccio.
+   Nel "Guardaroba" vesti ogni personaggio come vuoi: per ora è tutto aperto.
    Con un account scegli i tuoi primi due, sali di livello giocando e prendi gli altri. Conserva il codice di recupero!
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,

@@ -42,7 +42,7 @@ def pesi(P, gonna=0.0):
     lungo = (p - SPALLA) @ D
     braccio = passa(lungo, -0.045, 0.055)*passa(ax, 0.105, 0.165)*(z > 0.6)
     # Sotto l'ascella decide la distanza dall'asse del braccio, non solo la posizione.
-    fuori = np.linalg.norm(p - SPALLA - np.outer(np.clip(lungo, 0, .6), D), axis=1); limite = .080 + .040*passa(lungo, .10, .25); braccio = braccio*(1 - passa(fuori, limite, limite + .045))
+    fuori = np.linalg.norm(p - SPALLA - np.outer(np.clip(lungo, 0, .6), D), axis=1); limite = .080 + .040*passa(lungo, .10, .25) + .100*passa(lungo, .22, .40); braccio = braccio*(1 - passa(fuori, limite, limite + .045))
     clav = passa(ax, 0.05, 0.15)*passa(z, 1.33, 1.42)*(1 - braccio)*0.6
     gambe = passa(-z, -0.945, -0.815)*(ax < .5)
     destra = passa(x, -0.012 - gonna, 0.012 + gonna)

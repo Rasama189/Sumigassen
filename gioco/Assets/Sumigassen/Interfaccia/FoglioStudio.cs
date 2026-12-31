@@ -13,7 +13,7 @@ namespace Sumi.Interfaccia
     /// </summary>
     public partial class FoglioStudio : VisualElement
     {
-        enum Pagina { Nessuna, Accesso, Partita, Amici, Medaglie, Negozio, Classifica, Conto, Personaggi, Codice, Recupero }
+        enum Pagina { Nessuna, Accesso, Partita, Amici, Medaglie, Negozio, Classifica, Conto, Personaggi, Codice, Recupero, Guardaroba }
 
         readonly VisualElement colonna, voci, foglio, avvisi;
         readonly Label chi, lega, artista, gocce, avviso;
@@ -53,6 +53,7 @@ namespace Sumi.Interfaccia
             voci = colonna.Dentro(new VisualElement(), "studio-voci");
             Voce(Pagina.Partita, "Nuova partita").AddToClassList("prima");
             Voce(Pagina.Personaggi, "Personaggi");
+            Voce(Pagina.Guardaroba, "Guardaroba");
             Voce(Pagina.Amici, "Amici");
             Voce(Pagina.Medaglie, "Medaglie");
             Voce(Pagina.Negozio, "Negozio");
@@ -75,7 +76,7 @@ namespace Sumi.Interfaccia
         void Apri(Pagina quale)
         {
             // Uscendo dal negozio la stanza torna com'è davvero.
-            if (aperta is Pagina.Negozio or Pagina.Personaggi && quale != aperta) LasciaNegozio();
+            if (aperta is Pagina.Negozio or Pagina.Personaggi or Pagina.Guardaroba && quale != aperta) LasciaNegozio();
             aperta = quale;
             chiave = "";
         }
@@ -122,6 +123,7 @@ namespace Sumi.Interfaccia
             if (nuova != chiave) { chiave = nuova; Riempi(); }
             if (aperta == Pagina.Negozio) SeguiNegozio();
             if (aperta == Pagina.Personaggi) SeguiPersonaggi();
+            if (aperta == Pagina.Guardaroba) SeguiGuardaroba();
         }
 
         /// <summary>Va chiamato anche mentre si è in una stanza: l'invito parte quando c'è un codice da mandare.</summary>
@@ -139,6 +141,7 @@ namespace Sumi.Interfaccia
             Pagina.Partita => $"{Servizio?.InCoda} {Io?.DaIniziare}",
             Pagina.Personaggi => $"{guardato} {string.Join(",", scelti)} {Io?.possedute} {Io?.crediti} {Io?.livello}",
             Pagina.Codice => Servizio.CodiceNuovo,
+            Pagina.Guardaroba => $"{guardato} {reparto}",
             Pagina.Negozio => $"{posto} {provato} {Io?.crediti} {Io?.comprati.Length} {(Io != null ? string.Join(",", Io.indossa) : "")}",
             _ => ""
         };
@@ -170,7 +173,7 @@ namespace Sumi.Interfaccia
         {
             foglio.Clear();
             foglio.EnableInClassList("larga", aperta is Pagina.Medaglie or Pagina.Classifica);
-            foglio.EnableInClassList("fitta", aperta == Pagina.Personaggi);
+            foglio.EnableInClassList("fitta", aperta is Pagina.Personaggi or Pagina.Guardaroba);
             switch (aperta)
             {
                 case Pagina.Accesso: PaginaAccesso(); break;
@@ -182,6 +185,7 @@ namespace Sumi.Interfaccia
                 case Pagina.Conto: PaginaConto(); break;
                 case Pagina.Personaggi: PaginaPersonaggi(); break;
                 case Pagina.Codice: PaginaCodice(); break;
+                case Pagina.Guardaroba: PaginaGuardaroba(); break;
                 case Pagina.Recupero: PaginaRecupero(); break;
             }
         }

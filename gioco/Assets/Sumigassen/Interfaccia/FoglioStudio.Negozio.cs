@@ -87,8 +87,9 @@ namespace Sumi.Interfaccia
             if (ritratto == null) ritratto = Object.FindAnyObjectByType<Ritratto>();
             if (figura == null && ritratto != null)
             {
-                figura = new Image { image = ritratto.Immagine, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                figura = new Image { image = ritratto.Immagine, scaleMode = ScaleMode.ScaleToFit };
                 figura.AddToClassList("studio-figura");
+                SiGira(figura);
             }
             if (figura == null) return;
             if (figura.parent == null) Insert(0, figura);
@@ -101,7 +102,9 @@ namespace Sumi.Interfaccia
         {
             provato = 0;
             figura?.RemoveFromHierarchy();
-            if (ritratto != null) ritratto.Spegni();
+            if (ritratto == null) return;
+            ritratto.Inquadra(0);
+            ritratto.Spegni();
         }
     }
 }

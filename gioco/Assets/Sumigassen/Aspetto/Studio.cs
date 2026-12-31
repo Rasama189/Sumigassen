@@ -67,6 +67,7 @@ namespace Sumi.Aspetto
         {
             eroe?.Distruggi();
             foreach (Object o in daButtare) if (o != null) Destroy(o);
+            foreach (var s in statuine.Values) foreach (Object o in s.pezzi) Destroy(o);
             if (Attuale == this) Attuale = null;
         }
 
@@ -174,15 +175,32 @@ namespace Sumi.Aspetto
                     posto.localPosition = new Vector3(-0.27f + i * 0.305f, y + 0.018f, 1.83f);
                     Vector3 dove = Vector3.zero;
                     Forme.Pezzo(posto, "Basetta", Forme.Tornito("basetta", 20, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.92f, 0.22f), new Vector2(0f, 0.22f)), piede, dove, Vector3.one * 0.082f);
-                    var f = new Figura(transform, inchiostro, tutte[n]);
-                    Posa.Guardia(n * 1.7f, Stili.Di(tutte[n]).mosse != Mosse.Pugni).Applica(f);
-                    f.Contorna(Tavolozza.China, 0.0035f);
-                    Transform s = f.Fondi(posto, daButtare);
-                    s.localPosition = dove + Vector3.up * 0.018f;
-                    s.localRotation = Quaternion.Euler(0f, 180f + (i - 4) * 5f, 0f);
-                    s.localScale = Vector3.one * 0.205f;
                 }
             }
+        }
+
+        // Le statuine si fanno la prima volta che servono, e si rifanno quando il personaggio cambia abito.
+        readonly Dictionary<int, (Transform statuina, List<Object> pezzi, Abito abito)> statuine = new();
+
+        void Statuina(int n)
+        {
+            var chi = (Sottoclasse)n;
+            Abito abito = Armadio.Di(chi);
+            if (statuine.TryGetValue(n, out var prima))
+            {
+                if (prima.abito.Equals(abito)) return;
+                Destroy(prima.statuina.gameObject);
+                foreach (Object o in prima.pezzi) Destroy(o);
+            }
+            var f = new Figura(transform, inchiostro, chi, 0, abito);
+            Posa.Guardia(n * 1.7f, Stili.Di(chi).mosse != Mosse.Pugni).Applica(f);
+            f.Contorna(Tavolozza.China, 0.0035f);
+            var pezzi = new List<Object>();
+            Transform s = f.Fondi(miniature[n], pezzi);
+            s.localPosition = Vector3.up * 0.018f;
+            s.localRotation = Quaternion.Euler(0f, 180f + (n % 9 - 4) * 5f, 0f);
+            s.localScale = Vector3.one * 0.205f;
+            statuine[n] = (s, pezzi, abito);
         }
 
         void Scrivania()
@@ -296,6 +314,9 @@ namespace Sumi.Aspetto
         /// <summary>Mette sugli scaffali solo i personaggi che si possiedono. Quelli appena presi saltano fuori dal foglio.</summary>
         public void Possiede(int insieme)
         {
+            // Una statuina per fotogramma: farle tutte insieme bloccherebbe la stanza.
+            foreach (int chi in miniature.Keys)
+                if (Artista.Ha(insieme, chi) && (!statuine.TryGetValue(chi, out var fatta) || !fatta.abito.Equals(Armadio.Di((Sottoclasse)chi)))) { Statuina(chi); break; }
             if (insieme == sugliScaffali) return;
             foreach (var (chi, t) in miniature)
             {
@@ -459,7 +480,7 @@ namespace Sumi.Aspetto
                 larghezze.Add(largo);
                 macchie.Add(x);
             }
-            eroe = new Figura(transform, inchiostro, chi.Sottoclasse, chi.Aspetto);
+            eroe = new Figura(transform, inchiostro, chi.Sottoclasse, chi.Aspetto, chi.Abito);
             eroe.Contorna(Tavolozza.China, 0.003f);
             puntaPrima = CentroFoglio + new Vector3(0.1f, 0.06f, -0.1f);
             Suoni.Fai("inizio", Camera.main != null ? Camera.main.transform.position : default, 0.6f);

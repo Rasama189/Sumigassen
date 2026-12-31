@@ -31,6 +31,7 @@ namespace Sumi.Interfaccia
             var piede = foglio.Dentro(new VisualElement(), "personaggi-piede");
             Sezione(piede, Schede.NomeDi(guardato));
             Nota(piede, Schede.RuoloDi(guardato));
+            Grande(piede, "Vestilo nel guardaroba", () => Apri(Pagina.Guardaroba), chiaro: true);
             if (Io == null || Mio(guardato)) return;
             int prezzo = Artista.PrezzoDi((int)guardato), livello = Artista.LivelloDi((int)guardato);
             if (Io.livello < livello) { Nota(piede, $"Si può prendere dal livello artista {livello}. Intanto la provi contro il computer."); return; }
