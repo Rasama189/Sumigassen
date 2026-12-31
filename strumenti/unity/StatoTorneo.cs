@@ -9,5 +9,5 @@ foreach (var i in Sumi.Rete.IncontroInRete.Tutti)
     foreach (var p in Sumi.Rete.PersonaggioInRete.Tutti) if (p.Incontro == i.Stato.numero) r += p.Nome + "/" + p.Sottoclasse + " " + p.Combattente.vita.ToString("0") + "  ";
     r += "\n";
 }
-for (int i = 0; i < 15; i++) if (s.tabellone.Giocato(i)) r += "  [" + i + "] vince " + t.PersonaggioAl(s.tabellone.Vincitore(i))?.Nome + "\n";
+for (int i = t.ASquadre ? 8 : 0; i < 15; i++) if (s.tabellone.Giocato(i)) r += "  [" + i + "] vince " + string.Join("+", t.Linea(s.tabellone.Vincitore(i)).ConvertAll(p => p.Nome)) + "\n";
 return r;

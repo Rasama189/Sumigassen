@@ -25,7 +25,7 @@ namespace Sumi.Anagrafe
     {
         /// <summary>Un numero scelto da chi ospita: la stessa partita raccontata due volte conta una volta sola.</summary>
         public string Numero { get; set; }
-        /// <summary>duello, squadre2, squadre3, torneo. Oppure primati: le medaglie dei migliori di un torneo, che si sanno solo alla fine.</summary>
+        /// <summary>duello, squadre2, squadre3, torneo, torneo2, torneo3. Oppure primati: le medaglie dei migliori di un torneo, che si sanno solo alla fine.</summary>
         public string Modo { get; set; }
         public int Umani { get; set; }
         /// <summary>La stanza l'ha accesa la coda. Vale solo se lo dice il nostro server.</summary>
@@ -39,14 +39,14 @@ namespace Sumi.Anagrafe
         public const int MedaglieMassime = 80;
 
         public static bool Buona(Partita p) =>
-            p?.Numero is { Length: > 7 and < 65 } && p.Modo is "duello" or "squadre2" or "squadre3" or "torneo" or "primati" && p.Umani is >= 1 and <= 16 && p.Giocatori is { Length: >= 1 and <= 16 }
-            && p.Giocatori.All(g => g?.Id != null && g.Medaglie is { Length: <= MedaglieMassime } && g.Medaglie.All(m => Medaglie.Trova(m) is { piuAvanti: false }) && g.Turno is >= 0 and <= 4 && g.Battuti is { Length: <= 4 })
+            p?.Numero is { Length: > 7 and < 65 } && p.Modo is "duello" or "squadre2" or "squadre3" or "torneo" or "torneo2" or "torneo3" or "primati" && p.Umani is >= 1 and <= 24 && p.Giocatori is { Length: >= 1 and <= 24 }
+            && p.Giocatori.All(g => g?.Id != null && g.Medaglie is { Length: <= MedaglieMassime } && g.Medaglie.All(m => Medaglie.Trova(m) is { piuAvanti: false }) && g.Turno is >= 0 and <= 4 && g.Battuti is { Length: <= 12 })
             && p.Giocatori.Select(g => g.Id).Distinct().Count() == p.Giocatori.Length;
 
         /// <summary>Applica il risultato al conto e restituisce cosa è cambiato, per mostrarlo a chi ha giocato.</summary>
         public static object Applica(Conto c, Partita p, Risultato r, bool classificata)
         {
-            bool torneo = p.Modo == "torneo";
+            bool torneo = p.Modo is "torneo" or "torneo2" or "torneo3", inSquadra = p.Modo is not ("torneo" or "duello");
             var prese = new List<int>(r.Abbandono ? Array.Empty<int>() : r.Medaglie);
             if (torneo && !r.Abbandono)
                 prese.AddRange(Medaglie.DelTorneo(new FattiTorneo
@@ -92,9 +92,9 @@ namespace Sumi.Anagrafe
             }
             if (classificata && p.Modo != "duello")
             {
-                Classifica k = torneo ? c.Singolo : c.Squadre;
+                Classifica k = inSquadra ? c.Squadre : c.Singolo;
                 prima = k.Nome;
-                punti = r.Abbandono ? -20 : torneo ? Leghe.Punti(Math.Max(1, r.Turno), r.Campione, p.Umani) : DiSquadra(r.Vinto, p);
+                punti = r.Abbandono ? -20 : torneo ? Leghe.Punti(Math.Max(1, r.Turno), r.Campione, p.Umani, Coda.Posti(p.Modo)) : DiSquadra(r.Vinto, p);
                 Muovi(k, punti);
                 k.Bravura = torneo ? Leghe.Bravura(k.Bravura, 1000, Math.Max(1, r.Turno), r.Campione) : k.Bravura + (r.Vinto ? 16 : -16);
                 dopo = k.Nome;
@@ -103,7 +103,7 @@ namespace Sumi.Anagrafe
             return new { id = c.Id, crediti, medaglie = prese, nuove, punti, prima, dopo, esperienza, livelloPrima, livello, totale = c.Crediti };
         }
 
-        // Le squadre non hanno ancora un torneo: la loro classifica si muove a ogni partita trovata in coda.
+        // La classifica delle squadre si muove con i tornei e, meno, con ogni partita trovata in coda.
         static int DiSquadra(bool vinto, Partita p)
         {
             int posti = p.Modo == "squadre3" ? 6 : 4;

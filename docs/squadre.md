@@ -1,6 +1,6 @@
 # Squadre e combo: come funzionano e dove si cambiano
 
-Due contro due e tre contro tre, dal menu iniziale. **Da solo, con il computer:** un tasto e si gioca subito, con computer come compagni e come avversari (`AvvioSessione.OspitaConComputer`). **Con gli amici:** chi apre la stanza dà il codice agli amici; ognuno può passare all'altra squadra; quando chi ha aperto preme Comincia, i posti vuoti vanno a computer dichiarati.
+Due contro due e tre contro tre, dal menu iniziale. I tornei a squadre sono descritti in `torneo.md`. **Da solo, con il computer:** un tasto e si gioca subito, con computer come compagni e come avversari (`AvvioSessione.OspitaConComputer`). **Con gli amici:** chi apre la stanza dà il codice agli amici; ognuno può passare all'altra squadra; quando chi ha aperto preme Comincia, i posti vuoti vanno a computer dichiarati.
 
 ## In partita
 

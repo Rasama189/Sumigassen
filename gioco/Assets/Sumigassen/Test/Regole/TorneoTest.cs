@@ -201,3 +201,97 @@ namespace Sumi.Regole.Test
         }
     }
 }
+
+namespace Sumi.Regole.Test
+{
+    /// <summary>Il torneo a otto squadre: tre turni sullo stesso tabellone, e una crescita più rapida.</summary>
+    public class TorneoASquadreTest
+    {
+        static readonly int[] Taglie = { 1, 2, 3 };
+        static readonly Sottoclasse[] Tutte = (Sottoclasse[])Enum.GetValues(typeof(Sottoclasse));
+
+        [Test] public void DaOttoSquadreNeRestaUnaInTreTurni()
+        {
+            var caso = new Random(4);
+            for (int giro = 0; giro < 200; giro++)
+            {
+                Tabellone t = Tabellone.PerSquadre;
+                Assert.That(t.TurnoFinito(1), "gli ottavi non si giocano");
+                for (int q = 0; q < Tabellone.Squadre; q++) Assert.That(t.UscitoAl(q * 2), Is.EqualTo(0));
+                var dentro = new HashSet<int>(Enumerable.Range(0, 8).Select(q => q * 2));
+                for (int turno = Tabellone.PrimoTurno(2); turno <= Tabellone.Turni; turno++)
+                {
+                    for (int k = 0; k < Tabellone.QuantiIncontri(turno); k++)
+                    {
+                        int i = Tabellone.PrimoIncontro(turno) + k;
+                        (int a, int b) = t.Sfidanti(i);
+                        Assert.That(a != b && dentro.Contains(a) && dentro.Contains(b), $"incontro {i}: {a} {b}");
+                        Assert.That(t.ProssimiAvversari(a, turno), Is.EqualTo(new[] { b }));
+                        int vince = caso.Next(2) == 0 ? a : b;
+                        t.Segna(i, vince);
+                        dentro.Remove(vince == a ? b : a);
+                        Assert.That(t.UscitoAl(vince == a ? b : a), Is.EqualTo(turno));
+                    }
+                    Assert.That(t.TurnoFinito(turno));
+                }
+                Assert.That(dentro.Single(), Is.EqualTo(t.Campione));
+            }
+        }
+
+        [Test] public void OgniPersonaHaUnPostoSullaSuaLinea([ValueSource(nameof(Taglie))] int taglia)
+        {
+            var visti = new List<int>();
+            for (int linea = 0; linea < Tabellone.Partecipanti; linea += taglia > 1 ? 2 : 1)
+                foreach (int posto in Tabellone.PostiDi(linea, taglia)) { visti.Add(posto); Assert.That(Tabellone.LineaDi(posto, taglia), Is.EqualTo(linea)); }
+            Assert.That(visti, Is.EqualTo(Enumerable.Range(0, Tabellone.Posti(taglia))));
+            Assert.That(Tabellone.Posti(taglia), Is.LessThanOrEqualTo(Tabellone.PostiMassimi));
+            Assert.That(Tabellone.LineaDi(-1, taglia), Is.EqualTo(-1));
+            Assert.That(Tabellone.PostiDi(-1, taglia), Is.Empty);
+        }
+
+        [Test] public void LeSquadreDiAmiciSiIncontranoTardi()
+        {
+            int Turno(int a, int b) { for (int t = 2; ; t++) if (Tabellone.IncontroDi(a * 2, t) == Tabellone.IncontroDi(b * 2, t)) return t; }
+            int[] p = Tabellone.OrdineDelleSquadre;
+            Assert.That(p.OrderBy(x => x), Is.EqualTo(Enumerable.Range(0, 8)));
+            Assert.That(Turno(p[0], p[1]), Is.EqualTo(4));
+            for (int i = 0; i < 4; i++) for (int j = i + 1; j < 4; j++) Assert.That(Turno(p[i], p[j]), Is.GreaterThanOrEqualTo(3));
+        }
+
+        [Test] public void InFinaleSiHaTuttoAncheConUnTurnoInMeno()
+        {
+            Assert.That(new[] { 2, 3, 4 }.Select(t => RegoleTorneo.Crescita(t, true)), Is.EqualTo(new[] { 1, 2, 4 }));
+            Assert.That(new[] { 1, 2, 3, 4 }.Select(t => RegoleTorneo.Crescita(t, false)), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            // Dal talento della semifinale alla finale: secondo passo e potenziamento si scelgono insieme.
+            var prima = new Cammino { strada = 3 };
+            Cammino c = RegoleTorneo.Ripulisci(new Cammino { strada = 1, passo = 2, finale = (int)Potenziamento.Vita }, prima, RegoleTorneo.Crescita(4, true));
+            Assert.That((c.strada, c.passo, c.Finale), Is.EqualTo((3, 2, Potenziamento.Vita)));
+            Cammino d = RegoleTorneo.Completa(prima, Sottoclasse.Lava, 4);
+            Assert.That(d.passo != 0 && d.finale != 0, "chi non sceglie non resta indietro");
+            Assert.That(Tabellone.DalTurno(2, true) + Tabellone.DalTurno(3, true) + Tabellone.DalTurno(4, true), Is.EqualTo("Dalla semifinaleDalla finaleDalla finale"));
+        }
+
+        [Test] public void IlComputerPortaLeComboSoloQuandoPuo([ValueSource(nameof(Tutte))] Sottoclasse s)
+        {
+            var caso = new Random(8);
+            Cammino c = default;
+            foreach (int crescita in new[] { 1, 2, 4 })
+                for (int i = 0; i < 40; i++)
+                {
+                    (Scelta scelta, Cammino dopo) = RegoleTorneo.ACaso(caso, s, crescita, c, false);
+                    Scelta con = RegoleTorneo.ConLeCombo(scelta, crescita, dopo, false);
+                    Assert.That(con.QuanteNormali, Is.EqualTo(RegoleTorneo.NormaliConcesse(crescita, dopo)));
+                    Assert.That(RegoleTorneo.Riempi(con, s, crescita, dopo, false), Is.EqualTo(con), "il server l'accetta com'è");
+                    foreach (Spell x in new[] { TutteLeCombo.Reazione(s), TutteLeCombo.Infusione(s) })
+                        Assert.That(con.PostoDi(x.id) != 0, Is.EqualTo(RegoleTorneo.Disponibile(x, crescita, dopo, false)), x.nome);
+                }
+        }
+
+        [Test] public void IPuntiLegaContanoQuantiPostiErano()
+        {
+            Assert.That(Leghe.Punti(4, true, 24, 24), Is.EqualTo(60));
+            Assert.That(Leghe.Punti(4, true, 16, 24), Is.LessThan(60));
+            Assert.That(Leghe.Punti(4, true, 1, 24), Is.EqualTo(15));
+        }
+    }
+}

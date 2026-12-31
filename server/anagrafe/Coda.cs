@@ -35,11 +35,11 @@ namespace Sumi.Anagrafe
 
         public Coda(string portineria, double attesaMassima) { this.portineria = portineria; this.attesaMassima = attesaMassima; }
 
-        public static int Posti(string modo) => modo switch { "duello" => 2, "squadre2" => 4, "squadre3" => 6, "torneo" => 16, _ => 0 };
+        public static int Posti(string modo) => modo switch { "duello" => 2, "squadre2" => 4, "squadre3" => 6, "torneo" => 16, "torneo2" => 16, "torneo3" => 24, _ => 0 };
 
         public void Entra(Conto c, string modo)
         {
-            Classifica k = modo.StartsWith("squadre") ? c.Squadre : c.Singolo;
+            Classifica k = modo is "squadre2" or "squadre3" or "torneo2" or "torneo3" ? c.Squadre : c.Singolo;
             lock (Lucchetto) tutti[c.Id] = new Attesa { id = c.Id, modo = modo, da = DateTime.UtcNow, lega = k.Lega, bravura = k.Bravura };
         }
 

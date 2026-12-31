@@ -258,7 +258,8 @@ namespace Sumi.Interfaccia
 
         static readonly (Modo modo, string nome, string cerca)[] Modalita =
         {
-            (Modo.Torneo, "Torneo da sedici", "un torneo da sedici"), (Modo.Duello, "Duello", "un duello"), (Modo.DueControDue, "2 contro 2", "una partita 2 contro 2"), (Modo.TreControTre, "3 contro 3", "una partita 3 contro 3")
+            (Modo.Torneo, "Torneo da 16", "un torneo da sedici"), (Modo.TorneoDue, "Torneo 2 contro 2", "un torneo 2 contro 2"), (Modo.TorneoTre, "Torneo 3 contro 3", "un torneo 3 contro 3"),
+            (Modo.Duello, "Duello", "un duello"), (Modo.DueControDue, "2 contro 2", "una partita 2 contro 2"), (Modo.TreControTre, "3 contro 3", "una partita 3 contro 3")
         };
 
         void Vai(Action<AvvioSessione> mossa) { if (AvvioSessione.Attuale != null) mossa(AvvioSessione.Attuale); }
@@ -278,12 +279,12 @@ namespace Sumi.Interfaccia
             else if (Servizio.InCoda != null) Nota(foglio, "Sei già in coda.");
             else
             {
-                Quattro((m, n) => Servizio.Cerca(m));
-                Nota(foglio, "Il torneo muove la tua lega. Se dopo un minuto manca qualcuno si parte lo stesso, con dei computer dichiarati.");
+                Modi((m, n) => Servizio.Cerca(m));
+                Nota(foglio, "I tornei muovono la tua lega: quello da 16 la singola, gli altri quella a squadre. Se dopo un minuto manca qualcuno si parte lo stesso, con dei computer dichiarati.");
             }
 
             Sezione(foglio, "Apri una stanza per gli amici");
-            Quattro((m, n) => Vai(s => s.Crea(m)));
+            Modi((m, n) => Vai(s => s.Crea(m)));
             var riga = foglio.Dentro(new VisualElement(), "menu-riga");
             riga.style.marginTop = 8;
             TextField codice = null;
@@ -294,17 +295,14 @@ namespace Sumi.Interfaccia
             Grande(riga, "Entra", Entra).AddToClassList("stretto");
 
             Sezione(foglio, "Da solo, con il computer");
-            var soli = foglio.Dentro(new VisualElement(), "studio-griglia");
-            Grande(soli, "1 contro 1", () => Vai(s => s.Ospita(Modo.Duello)), chiaro: true).AddToClassList("terzo");
-            Grande(soli, "2 contro 2", () => Vai(s => s.OspitaConComputer(Modo.DueControDue)), chiaro: true).AddToClassList("terzo");
-            Grande(soli, "3 contro 3", () => Vai(s => s.OspitaConComputer(Modo.TreControTre)), chiaro: true).AddToClassList("terzo");
-            Nota(foglio, "In squadra il computer fa sia i compagni sia gli avversari. Con gli amici apri una stanza qui sopra: i posti che restano vuoti li prende lui.");
+            Modi((m, n) => Vai(s => { if (m == Modo.Duello) s.Ospita(m); else s.OspitaConComputer(m); }), chiaro: true);
+            Nota(foglio, "Tutti gli altri, compagni compresi, sono computer. Con gli amici apri una stanza qui sopra: i posti che restano vuoti li prende il computer.");
         }
 
-        void Quattro(Action<Modo, string> quando)
+        void Modi(Action<Modo, string> quando, bool chiaro = false)
         {
             var griglia = foglio.Dentro(new VisualElement(), "studio-griglia");
-            foreach (var (modo, nome, _) in Modalita) Grande(griglia, nome, () => quando(modo, nome)).AddToClassList("meta");
+            foreach (var (modo, nome, _) in Modalita) Grande(griglia, nome, () => quando(modo, nome), chiaro).AddToClassList("terzo");
         }
 
         // ---------- amici ----------

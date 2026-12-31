@@ -116,14 +116,14 @@ namespace Sumi.Portineria
         {
             string[] p = riga.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             int attesi = 0;
-            if (p.Length == 3 && (!diCasa || p[0] != "CREA" || !int.TryParse(p[2], out attesi) || attesi is < 1 or > 16)) return "NO Richiesta non valida.";
+            if (p.Length == 3 && (!diCasa || p[0] != "CREA" || !int.TryParse(p[2], out attesi) || attesi is < 1 or > 24)) return "NO Richiesta non valida.";
             if (p.Length is not (2 or 3)) return "NO Richiesta non valida.";
             if (p[0] == "ENTRA")
             {
                 lock (stanze)
                     return stanze.TryGetValue(CodiceStanza.Pulisci(p[1]), out Stanza s) ? Bene(s) : "NO Nessuna stanza con questo codice.";
             }
-            if (p[0] != "CREA" || p[1] is not ("duello" or "torneo" or "squadre2" or "squadre3")) return "NO Richiesta non valida.";
+            if (p[0] != "CREA" || p[1] is not ("duello" or "torneo" or "torneo2" or "torneo3" or "squadre2" or "squadre3")) return "NO Richiesta non valida.";
 
             Stanza nuova;
             lock (stanze)

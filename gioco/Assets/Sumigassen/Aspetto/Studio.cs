@@ -556,6 +556,8 @@ namespace Sumi.Aspetto
 
         void FineIngresso()
         {
+            // Nel torneo il turno dopo può avere lo stesso numero e la stessa arena: va preparato da capo.
+            chiaveIngresso = 0;
             PulisciIngresso();
             NuovoSchizzo();
         }

@@ -91,7 +91,7 @@ namespace Sumi.Rete
             Modo = Modi.Da(Dopo("-modo", "duello"));
             ushort porta = ushort.TryParse(Dopo("-porta", ""), out ushort p) ? p : CodiceStanza.PrimaPorta;
             stanza.Apri(Modo);
-            stanza.Attesi = int.TryParse(Dopo("-attesi", ""), out int n) ? Mathf.Clamp(n, 0, 16) : 0;
+            stanza.Attesi = int.TryParse(Dopo("-attesi", ""), out int n) ? Mathf.Clamp(n, 0, Tabellone.PostiMassimi) : 0;
             if (Netcode.Listen(NetworkEndpoint.AnyIpv4.WithPort(porta))) { Debug.Log($"SUMI server pronto, porta {porta}, {Modo}"); Stato = StatoSessione.Dentro; return; }
             Debug.LogError($"SUMI server: la porta {porta} è occupata");
             Application.Quit(3);
@@ -149,12 +149,12 @@ namespace Sumi.Rete
             Avviso = "Non riesco ad aprire la stanza: le porte da 7979 a 7994 sono occupate.";
         }
 
-        /// <summary>Una partita a squadre da soli: compagni e avversari sono computer, e si passa subito alla scelta delle spell.</summary>
+        /// <summary>Una partita a squadre o un torneo da soli: tutti gli altri sono computer, e si passa subito alla scelta delle spell.</summary>
         public void OspitaConComputer(Modo modo)
         {
             if (Stato != StatoSessione.Fuori) return;
             Ospita(modo);
-            if (Stato == StatoSessione.Dentro) Ordina(Ordine.CominciaSquadre);
+            if (Stato == StatoSessione.Dentro) Ordina(modo.ETorneo() ? Ordine.CominciaTorneo : Ordine.CominciaSquadre);
         }
 
         public async void EntraConCodice(string testo)

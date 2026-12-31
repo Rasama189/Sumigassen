@@ -19,6 +19,8 @@ namespace Sumi.Rete
         public int arena;
         public uint fine;
         public Tabellone tabellone;
+        /// <summary>Quanti per squadra. Uno nel torneo da sedici.</summary>
+        public int taglia;
         /// <summary>Un bit per posto: ha vinto bene l'ultimo incontro.</summary>
         public int vintoBene;
         /// <summary>Cambia a ogni scelta: chi era pronto prima non lo è più.</summary>
@@ -26,14 +28,15 @@ namespace Sumi.Rete
         /// <summary>Numero di rete di chi ha aperto il torneo.</summary>
         public int capo;
         // Chi occupa ogni posto del tabellone, con il numero di rete del suo personaggio.
-        public int p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15;
+        public int p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23;
 
         public int this[int posto]
         {
             readonly get => posto switch
             {
                 0 => p0, 1 => p1, 2 => p2, 3 => p3, 4 => p4, 5 => p5, 6 => p6, 7 => p7,
-                8 => p8, 9 => p9, 10 => p10, 11 => p11, 12 => p12, 13 => p13, 14 => p14, 15 => p15, _ => 0
+                8 => p8, 9 => p9, 10 => p10, 11 => p11, 12 => p12, 13 => p13, 14 => p14, 15 => p15,
+                16 => p16, 17 => p17, 18 => p18, 19 => p19, 20 => p20, 21 => p21, 22 => p22, 23 => p23, _ => 0
             };
             set
             {
@@ -43,13 +46,15 @@ namespace Sumi.Rete
                     case 4: p4 = value; break; case 5: p5 = value; break; case 6: p6 = value; break; case 7: p7 = value; break;
                     case 8: p8 = value; break; case 9: p9 = value; break; case 10: p10 = value; break; case 11: p11 = value; break;
                     case 12: p12 = value; break; case 13: p13 = value; break; case 14: p14 = value; break; case 15: p15 = value; break;
+                    case 16: p16 = value; break; case 17: p17 = value; break; case 18: p18 = value; break; case 19: p19 = value; break;
+                    case 20: p20 = value; break; case 21: p21 = value; break; case 22: p22 = value; break; case 23: p23 = value; break;
                 }
             }
         }
     }
 
     /// <summary>
-    /// Il torneo da sedici. Sul server fa partire tutti gli incontri di un turno insieme, ognuno sul suo foglio, segna chi passa
+    /// Il torneo, da soli in sedici o in otto squadre. Una persona ha un posto, una squadra ha una linea del tabellone. Sul server fa partire tutti gli incontri di un turno insieme, ognuno sul suo foglio, segna chi passa
     /// e fa scorrere la pausa di un minuto esatto. Sui client racconta il tabellone.
     /// </summary>
     [AutoStaticsCleanup]
@@ -64,14 +69,18 @@ namespace Sumi.Rete
         public static TorneoInRete Attuale { get; private set; }
         public StatoTorneo Stato => stato.Value;
         public FaseTorneo Fase => (FaseTorneo)stato.Value.fase;
+        public int Taglia => Mathf.Max(1, stato.Value.taglia);
+        public bool ASquadre => Taglia > 1;
+        /// <summary>A che punto della crescita si è in quel turno: decide spell, talenti e premi.</summary>
+        public int Crescita(int turno) => RegoleTorneo.Crescita(turno, ASquadre);
 
         // ---------- solo sul server ----------
 
         Stanza stanza;
         readonly System.Random caso = new();
-        readonly PersonaggioInRete[] posti = new PersonaggioInRete[Tabellone.Partecipanti];
-        readonly Sottoclasse[] classi = new Sottoclasse[Tabellone.Partecipanti];
-        readonly Cammino[] cammini = new Cammino[Tabellone.Partecipanti];
+        readonly PersonaggioInRete[] posti = new PersonaggioInRete[Tabellone.PostiMassimi];
+        readonly Sottoclasse[] classi = new Sottoclasse[Tabellone.PostiMassimi];
+        readonly Cammino[] cammini = new Cammino[Tabellone.PostiMassimi];
         readonly IncontroInRete[] incontri = new IncontroInRete[Tabellone.Partecipanti / 2];
         readonly uint[] daLiberare = new uint[Tabellone.Partecipanti / 2];
 
@@ -81,13 +90,13 @@ namespace Sumi.Rete
             public readonly FattiTorneo f = new() { sempreSopraMeta = true, senzaDanni = true, soloSpellDiBase = true, cambiatoOgniTurno = true };
             public readonly List<int> medaglie = new();
             public readonly List<PersonaggioInRete> battuti = new();
-            public PersonaggioInRete eliminatoDa;
-            public int eliminazioni, cadute;
+            public List<PersonaggioInRete> eliminatoDa = new();
+            public int eliminazioni, cadute, combo;
             public float cure, assorbiti, durata;
             public SetSpell set;
         }
 
-        readonly Memoria[] memorie = new Memoria[Tabellone.Partecipanti];
+        readonly Memoria[] memorie = new Memoria[Tabellone.PostiMassimi];
         string numero;
         int umani;
 
@@ -100,11 +109,14 @@ namespace Sumi.Rete
             base.OnDestroy();
         }
 
-        public void Prepara(Stanza stanza, int capo)
+        public void Prepara(Stanza stanza, int capo, int taglia)
         {
             this.stanza = stanza;
-            stato.Value = new StatoTorneo { turno = 1, arena = -1, capo = capo, scelta = 1 };
+            stato.Value = Nuovo(capo, 1, taglia);
         }
+
+        static StatoTorneo Nuovo(int capo, int scelta, int taglia) =>
+            new() { turno = Tabellone.PrimoTurno(taglia), arena = -1, capo = capo, scelta = scelta, taglia = taglia, tabellone = taglia > 1 ? Tabellone.PerSquadre : default };
 
         public void ImpostaCapo(int capo)
         {
@@ -117,9 +129,19 @@ namespace Sumi.Rete
         public void Comincia(IReadOnlyList<PersonaggioInRete> iscritti, uint ora)
         {
             StatoTorneo s = stato.Value;
-            for (int i = 0; i < Tabellone.Partecipanti; i++)
+            int taglia = Taglia;
+            // Le squadre con qualcuno dentro si spargono nel tabellone, poi vengono quelle di soli computer.
+            var squadre = new List<int>();
+            for (int giro = 0; giro < 2 && taglia > 1; giro++)
+                for (int q = 0; q < Tabellone.Squadre; q++)
+                {
+                    bool umana = false;
+                    for (int k = 0; k < taglia; k++) umana |= iscritti[q * taglia + k].Bot == null;
+                    if (umana == (giro == 0)) squadre.Add(q);
+                }
+            for (int i = 0; i < Tabellone.Posti(taglia); i++)
             {
-                int posto = Tabellone.OrdineDeiPosti[i];
+                int posto = taglia > 1 ? Tabellone.OrdineDelleSquadre[squadre.IndexOf(i / taglia)] * taglia + i % taglia : Tabellone.OrdineDeiPosti[i];
                 posti[posto] = iscritti[i];
                 s[posto] = iscritti[i].Numero;
                 cammini[posto] = default;
@@ -128,9 +150,9 @@ namespace Sumi.Rete
             numero = Guid.NewGuid().ToString("N");
             umani = 0;
             foreach (PersonaggioInRete p in iscritti) if (p.Bot == null) umani++;
-            s.tabellone = default;
+            s.tabellone = taglia > 1 ? Tabellone.PerSquadre : default;
             s.vintoBene = 0;
-            s.turno = 1;
+            s.turno = Tabellone.PrimoTurno(taglia);
             stato.Value = s;
             CambiaFase(FaseTorneo.Scelta, ora + Tempo.Istanti(RegoleTorneo.SecondiScelta));
         }
@@ -195,30 +217,33 @@ namespace Sumi.Rete
             {
                 (int a, int b) = s.tabellone.Sfidanti(Tabellone.PrimoIncontro(s.turno) + k);
                 IncontroInRete incontro = Instantiate(stanza.PrefabIncontro).GetComponent<IncontroInRete>();
-                incontro.Prepara(k + 1, s.arena, daSolo: false);
+                incontro.Prepara(k + 1, s.arena, daSolo: false, Taglia);
                 int turno = s.turno;
                 incontro.Concluso += i => Ricorda(i, turno, a, b);
                 incontri[k] = incontro;
                 daLiberare[k] = 0;
-                Schiera(a, k + 1, incontro.Partenza(0), ora);
-                Schiera(b, k + 1, incontro.Partenza(1), ora);
-                incontro.Via(ora, turno == 1);
+                int fila = 0;
+                foreach (int posto in Tabellone.PostiDi(a, Taglia)) Schiera(posto, k + 1, 1, incontro.Partenza(fila++ * 2), ora);
+                fila = 0;
+                foreach (int posto in Tabellone.PostiDi(b, Taglia)) Schiera(posto, k + 1, 2, incontro.Partenza(fila++ * 2 + 1), ora);
+                incontro.Via(ora, turno == Tabellone.PrimoTurno(Taglia));
             }
             CambiaFase(FaseTorneo.Turno, 0);
         }
 
         // Mette un partecipante in campo con le sue scelte, dopo averle controllate.
-        void Schiera(int posto, int incontro, Vector3 partenza, uint ora)
+        void Schiera(int posto, int incontro, int squadra, Vector3 partenza, uint ora)
         {
             PersonaggioInRete p = posti[posto];
             if (p == null) return;
-            int turno = stato.Value.turno;
+            int turno = Crescita(stato.Value.turno);
             bool bene = (stato.Value.vintoBene >> posto & 1) != 0;
             Scelta scelta;
             if (p.Bot != null)
             {
                 if (turno == 1) classi[posto] = Scelta.ACaso(caso).sottoclasse;
                 (scelta, cammini[posto]) = RegoleTorneo.ACaso(caso, classi[posto], turno, cammini[posto], bene);
+                if (ASquadre) scelta = RegoleTorneo.ConLeCombo(scelta, turno, cammini[posto], bene);
             }
             else
             {
@@ -236,6 +261,7 @@ namespace Sumi.Rete
             p.ImpostaCammino(cammini[posto]);
             p.ImpostaDoti(RegoleTorneo.DotiDi(cammini[posto]));
             p.Configura(scelta);
+            if (ASquadre) p.ImpostaSquadra(squadra, partenza);
             p.ImpostaIncontro(incontro, partenza);
         }
 
@@ -250,10 +276,14 @@ namespace Sumi.Rete
 
                 (int a, int b) = s.tabellone.Sfidanti(i);
                 // A pari vita e pari danni passa chi sta sopra nel tabellone.
-                int vince = posti[b] != null && incontro.Stato.vincitore == posti[b].Numero ? b : a, perde = vince == a ? b : a;
+                bool passaSotto = ASquadre ? incontro.Stato.squadraVincente == 2 : posti[b] != null && incontro.Stato.vincitore == posti[b].Numero;
+                int vince = passaSotto ? b : a;
                 s.tabellone.Segna(i, vince);
-                s.vintoBene &= ~(1 << vince);
-                if (posti[vince] != null && incontro.Fatti.TryGetValue(posti[vince], out Fatti f) && Medaglie.VintoBene(Medaglie.DelMatch(f))) s.vintoBene |= 1 << vince;
+                foreach (int posto in Tabellone.PostiDi(vince, Taglia))
+                {
+                    s.vintoBene &= ~(1 << posto);
+                    if (posti[posto] != null && incontro.Fatti.TryGetValue(posti[posto], out Fatti f) && Medaglie.VintoBene(Medaglie.DelMatch(f))) s.vintoBene |= 1 << posto;
+                }
                 daLiberare[k] = ora + Tempo.Istanti(SecondiDopoLIncontro);
             }
             stato.Value = s;
@@ -268,27 +298,32 @@ namespace Sumi.Rete
         void Ricorda(IncontroInRete incontro, int turno, int a, int b)
         {
             // Una stanza svuotata nel frattempo non ha più niente da dire.
-            if (numero == null || memorie[a] == null || memorie[b] == null || !stato.Value.tabellone.Giocato(Tabellone.PrimoIncontro(turno) + incontro.Stato.numero - 1)) return;
+            if (numero == null || !stato.Value.tabellone.Giocato(Tabellone.PrimoIncontro(turno) + incontro.Stato.numero - 1)) return;
             int vince = stato.Value.tabellone.Vincitore(Tabellone.PrimoIncontro(turno) + incontro.Stato.numero - 1), perde = vince == a ? b : a;
             bool finale = turno == Tabellone.Turni;
-            foreach (int posto in new[] { vince, perde })
+            var su = new List<int>(Tabellone.PostiDi(vince, Taglia));
+            var tutti = new List<int>(su);
+            tutti.AddRange(Tabellone.PostiDi(perde, Taglia));
+            foreach (int posto in tutti)
             {
                 Memoria m = memorie[posto];
+                if (m == null) continue;
+                bool passa = su.Contains(posto);
                 PersonaggioInRete p = posti[posto];
                 if (p == null || !incontro.Fatti.TryGetValue(p, out Fatti f)) continue;
-                m.f.turno = turno;
-                m.f.campione = finale && posto == vince;
+                m.f.turno = Crescita(turno);
+                m.f.campione = finale && passa;
                 m.f.sempreSopraMeta &= f.vita > 0.5f;
                 m.f.senzaDanni &= f.subiti <= 0.01f;
                 m.medaglie.AddRange(Medaglie.DelMatch(f));
                 m.eliminazioni += f.eliminazioni + (f.fattiCadere > 0 && f.eliminazioni == 0 ? 1 : 0);
                 m.cadute += f.fattiCadere;
+                m.combo += f.combo;
                 m.cure += f.cure;
                 m.assorbiti += f.assorbiti;
                 m.durata += f.durata;
-                if (posto == vince) m.battuti.Add(posti[perde]);
-                else m.eliminatoDa = posti[vince];
-                if (posto == vince && !finale) continue;
+                foreach (int x in Tabellone.PostiDi(passa ? perde : vince, Taglia)) if (posti[x] != null) (passa ? m.battuti : m.eliminatoDa).Add(posti[x]);
+                if (passa && !finale) continue;
                 m.medaglie.AddRange(Medaglie.DelTorneo(m.f));
                 stanza.RaccontaTorneo(numero, umani, p, m.f, m.medaglie, m.battuti, m.eliminatoDa, f.abbandono);
             }
@@ -318,6 +353,7 @@ namespace Sumi.Rete
             Il(m => m.eliminazioni, m => m.eliminazioni > 0, f => f.piuEliminazioni = true);
             Il(m => -m.durata, m => m.f.Finalista, f => f.piuVeloce = true);
             Il(m => m.cadute, m => m.cadute > 0, f => f.piuCadute = true);
+            Il(m => m.combo, m => m.combo > 0, f => f.piuCombo = true);
             Il(m => m.cure, m => m.cure > 0f, f => f.piuCure = true);
             Il(m => m.assorbiti, m => m.assorbiti > 0f, f => f.piuAssorbiti = true);
             stanza.RaccontaPrimati(numero, umani, premi);
@@ -352,7 +388,7 @@ namespace Sumi.Rete
             Array.Clear(posti, 0, posti.Length);
             Array.Clear(memorie, 0, memorie.Length);
             numero = null;
-            stato.Value = new StatoTorneo { turno = 1, arena = -1, capo = stato.Value.capo, scelta = stato.Value.scelta + 1 };
+            stato.Value = Nuovo(stato.Value.capo, stato.Value.scelta + 1, Taglia);
         }
 
         // ---------- per chi guarda ----------
@@ -364,10 +400,21 @@ namespace Sumi.Rete
             return null;
         }
 
+        /// <summary>Chi sta su una linea del tabellone: uno da soli, due o tre in squadra.</summary>
+        public List<PersonaggioInRete> Linea(int linea)
+        {
+            var chi = new List<PersonaggioInRete>();
+            foreach (int posto in Tabellone.PostiDi(linea, Taglia)) if (PersonaggioAl(posto) is { } p) chi.Add(p);
+            return chi;
+        }
+
+        /// <summary>La linea di un personaggio, -1 se non gioca.</summary>
+        public int LineaDi(PersonaggioInRete p) => Tabellone.LineaDi(PostoDi(p), Taglia);
+
         /// <summary>Il posto di un personaggio nel tabellone, -1 se non c'è.</summary>
         public int PostoDi(PersonaggioInRete p)
         {
-            for (int i = 0; p != null && i < Tabellone.Partecipanti; i++) if (stato.Value[i] == p.Numero) return i;
+            for (int i = 0; p != null && i < Tabellone.PostiMassimi; i++) if (stato.Value[i] == p.Numero) return i;
             return -1;
         }
     }

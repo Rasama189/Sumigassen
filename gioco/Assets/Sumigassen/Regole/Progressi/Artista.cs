@@ -61,7 +61,7 @@ namespace Sumi.Regole
         {
             "duello" => vinto ? 60 : 40,
             "squadre2" or "squadre3" => vinto ? 75 : 50,
-            "torneo" => campione ? 350 : turno switch { 4 => 280, 3 => 220, 2 => 170, _ => 120 },
+            "torneo" or "torneo2" or "torneo3" => campione ? 350 : turno switch { 4 => 280, 3 => 220, 2 => 170, _ => 120 },
             _ => 0
         };
 

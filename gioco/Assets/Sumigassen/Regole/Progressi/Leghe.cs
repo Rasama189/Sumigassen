@@ -36,11 +36,12 @@ namespace Sumi.Regole
         /// <summary>
         /// I punti di un torneo secondo l'ultimo turno giocato, da 1 a 4. I posti dati al computer fanno valere meno i guadagni, mai le perdite.
         /// </summary>
-        /// <param name="umani">Quanti giocatori veri c'erano, su sedici.</param>
-        public static int Punti(int turno, bool campione, int umani)
+        /// <param name="umani">Quanti giocatori veri c'erano.</param>
+        /// <param name="posti">Su quanti: sedici da soli, di più a squadre.</param>
+        public static int Punti(int turno, bool campione, int umani, int posti = 16)
         {
             int p = campione ? 60 : turno switch { 4 => 35, 3 => 20, 2 => 5, _ => -20 };
-            return p <= 0 ? p : Math.Max(1, (int)Math.Round(p * (0.25 + 0.75 * Math.Clamp(umani - 1, 0, 15) / 15.0)));
+            return p <= 0 ? p : Math.Max(1, (int)Math.Round(p * (0.25 + 0.75 * Math.Clamp(umani - 1, 0, posti - 1) / (posti - 1.0))));
         }
 
         /// <summary>Da dove si comincia dopo i tornei di piazzamento: chi li vince tutti parte dal Carboncino.</summary>

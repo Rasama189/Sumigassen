@@ -62,7 +62,7 @@ namespace Sumi.Regole
         public int turno;
         public bool campione, primoTorneo, uscitoAgliOttaviLaVoltaPrima, rivincita;
         public bool sempreSopraMeta, senzaDanni, soloSpellDiBase, cambiatoOgniTurno;
-        public bool piuEliminazioni, piuCadute, piuCure, piuAssorbiti, piuVeloce;
+        public bool piuEliminazioni, piuCadute, piuCombo, piuCure, piuAssorbiti, piuVeloce;
         public bool Finalista => turno >= 4;
     }
 
@@ -115,7 +115,7 @@ namespace Sumi.Regole
             new(41, "Fedele alla matita", "Vincere il torneo usando solo spell di base", Livello.Leggendaria, Gruppo.Torneo),
             new(42, "Velocista", "Avere il tempo totale più basso tra chi arriva in finale", Livello.Oro, Gruppo.Torneo),
             new(43, "Re del bordo", "Far cadere più avversari di tutti", Livello.Argento, Gruppo.Torneo),
-            new(44, "Regista", "Completare più combo di tutti", Livello.Argento, Gruppo.Torneo, piuAvanti: true),
+            new(44, "Regista", "Completare più combo di tutti", Livello.Argento, Gruppo.Torneo),
             new(45, "Mani che curano", "Curare più di tutti", Livello.Argento, Gruppo.Torneo),
             new(46, "Muro", "Assorbire più danni di tutti", Livello.Argento, Gruppo.Torneo),
             new(47, "Trasformista", "Cambiare almeno una spell a ogni turno e arrivare in finale", Livello.Argento, Gruppo.Torneo),
@@ -196,6 +196,7 @@ namespace Sumi.Regole
             Se(t.campione && t.soloSpellDiBase, 41);
             Se(t.Finalista && t.piuVeloce, 42);
             Se(t.piuCadute, 43);
+            Se(t.piuCombo, 44);
             Se(t.piuCure, 45);
             Se(t.piuAssorbiti, 46);
             Se(t.Finalista && t.cambiatoOgniTurno, 47);

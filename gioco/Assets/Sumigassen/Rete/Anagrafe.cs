@@ -303,7 +303,7 @@ namespace Sumi.Rete
             if (Io == null || chiede || Time.unscaledTime < prossima) return;
             AvvioSessione s = AvvioSessione.Attuale;
             bool dentro = s != null && s.Stato == StatoSessione.Dentro;
-            string dove = !dentro ? InCoda != null ? "in coda" : "nello studio" : s.Modo switch { Modo.Torneo => "in un torneo", Modo.Duello => "in un duello", _ => "in squadra" };
+            string dove = !dentro ? InCoda != null ? "in coda" : "nello studio" : s.Modo switch { Modo.Torneo or Modo.TorneoDue or Modo.TorneoTre => "in un torneo", Modo.Duello => "in un duello", _ => "in squadra" };
             chiede = true;
             (int codice, Novita n, string _) = await Chiama<Novita>("POST", "/novita", new Domanda { dove = dove, codice = dentro ? s.Codice : "" });
             if (this == null) return;

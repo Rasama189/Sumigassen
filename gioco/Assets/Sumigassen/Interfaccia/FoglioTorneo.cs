@@ -14,7 +14,10 @@ namespace Sumi.Interfaccia
     /// </summary>
     public class FoglioTorneo : VisualElement
     {
-        const float Colonna = 232f, Alto = 846f, Cima = 150f, Sinistra = 60f;
+        // Da soli sono cinque colonne, a squadre quattro più larghe: gli ottavi non ci sono.
+        float Colonna => squadre ? 290f : 232f;
+        bool squadre;
+        const float Alto = 846f, Cima = 150f, Sinistra = 60f;
 
         readonly Label titolo, tempo, sotto;
         readonly VisualElement linee, destra;
@@ -40,33 +43,45 @@ namespace Sumi.Interfaccia
             {
                 posti[i] = this.Dentro(Pezzi.Bottone("", () => { }), "torneo-nome");
                 posti[i].pickingMode = PickingMode.Ignore;
-                Vector2 p = Dove(0, i);
-                posti[i].style.left = p.x;
-                posti[i].style.top = p.y - 19f;
             }
             for (int i = 0; i < incontri.Length; i++)
             {
                 int quale = i, turno = Tabellone.TurnoDi(i);
                 incontri[i] = this.Dentro(Pezzi.Bottone("", () => this.guarda(quale - Tabellone.PrimoIncontro(turno) + 1)), "torneo-nome");
-                Vector2 p = Dove(turno, i - Tabellone.PrimoIncontro(turno));
-                incontri[i].style.left = p.x;
-                incontri[i].style.top = p.y - 19f;
             }
             destra = this.Dentro(new VisualElement(), "torneo-destra");
+            Disponi();
         }
 
-        // La posizione di una casella: turno zero sono i sedici nomi di partenza.
-        static Vector2 Dove(int turno, int riga)
+        // Mette le caselle al loro posto: cambia solo passando da un torneo da soli a uno a squadre.
+        void Disponi()
+        {
+            void Metti(Button b, int turno, int riga, bool si)
+            {
+                Vector2 p = Dove(turno, riga);
+                float mezza = squadre ? 38f : 19f;
+                b.style.left = p.x;
+                b.style.top = p.y - mezza;
+                b.EnableInClassList("squadra", squadre);
+                b.Mostra(si);
+            }
+            for (int i = 0; i < posti.Length; i++) Metti(posti[i], squadre ? 1 : 0, squadre ? i / 2 : i, !squadre || i % 2 == 0);
+            for (int i = 0; i < incontri.Length; i++) { int turno = Tabellone.TurnoDi(i); Metti(incontri[i], turno, i - Tabellone.PrimoIncontro(turno), !squadre || turno > 1); }
+            linee.MarkDirtyRepaint();
+        }
+
+        // La posizione di una casella: turno zero sono i sedici nomi di partenza. A squadre gli otto nomi stanno al posto degli ottavi.
+        Vector2 Dove(int turno, int riga)
         {
             float passo = Alto / (Tabellone.Partecipanti >> turno);
-            return new Vector2(Sinistra + turno * Colonna, Cima + passo * (riga + 0.5f));
+            return new Vector2(Sinistra + (squadre ? turno - 1 : turno) * Colonna, Cima + passo * (riga + 0.5f));
         }
 
         void Disegna(MeshGenerationContext c)
         {
             Painter2D p = c.painter2D;
             TorneoInRete t = TorneoInRete.Attuale;
-            for (int turno = 1; turno <= Tabellone.Turni; turno++)
+            for (int turno = squadre ? 2 : 1; turno <= Tabellone.Turni; turno++)
                 for (int k = 0; k < Tabellone.QuantiIncontri(turno); k++)
                     for (int v = 0; v < 2; v++)
                     {
@@ -92,11 +107,12 @@ namespace Sumi.Interfaccia
         public void Aggiorna(TorneoInRete t, PersonaggioInRete io, string codice, uint ora)
         {
             StatoTorneo s = t.Stato;
-            int mio = t.PostoDi(io), uscito = mio < 0 ? 0 : s.tabellone.UscitoAl(mio);
+            if (squadre != t.ASquadre) { squadre = t.ASquadre; Disponi(); }
+            int mio = t.LineaDi(io), uscito = mio < 0 ? 0 : s.tabellone.UscitoAl(mio);
             float mancano = Tempo.Mancano(s.fine, ora);
             titolo.Scrivi(t.Fase switch
             {
-                FaseTorneo.Iscrizione => "Torneo da sedici",
+                FaseTorneo.Iscrizione => squadre ? $"Torneo {t.Taglia} contro {t.Taglia}" : "Torneo da sedici",
                 FaseTorneo.Scelta => "Scegli con chi giocare",
                 FaseTorneo.Pausa => "Tra poco: " + Tabellone.NomeTurno(s.turno + 1).ToLowerInvariant(),
                 FaseTorneo.Finito => "Il torneo è finito",
@@ -104,6 +120,7 @@ namespace Sumi.Interfaccia
             });
             sotto.Scrivi(t.Fase switch
             {
+                FaseTorneo.Iscrizione when squadre => "Otto squadre, tre turni a eliminazione diretta. I posti vuoti vanno al computer.",
                 FaseTorneo.Iscrizione => "Quattro turni a eliminazione diretta. I posti vuoti vanno al computer.",
                 FaseTorneo.Turno => "La pausa parte quando finisce l'ultimo incontro. Clicca un incontro in corso per guardarlo.",
                 FaseTorneo.Pausa => "Allo scadere si parte con le scelte fatte fino a quel momento.",
@@ -124,13 +141,13 @@ namespace Sumi.Interfaccia
             }
 
             // Il pannello si ricostruisce solo quando cambia qualcosa: altrimenti i pulsanti non si potrebbero cliccare.
-            string chiave = $"{s.fase} {s.turno} {s.tabellone.giocati} {s.tabellone.sotto} {io.CamminoScelto.Codice} {io.CamminoConfermato.Codice} {PersonaggioInRete.Tutti.Count} {s.capo} {mio} {s.vintoBene} {Premi()} {AmiciInLinea()}";
+            string chiave = $"{s.taglia} {s.fase} {s.turno} {s.tabellone.giocati} {s.tabellone.sotto} {io.CamminoScelto.Codice} {io.CamminoConfermato.Codice} {Chi()} {s.capo} {mio} {s.vintoBene} {Premi()} {AmiciInLinea()}";
             if (chiave == ultima) return;
             ultima = chiave;
             linee.MarkDirtyRepaint();
             destra.Clear();
             if (t.Fase is FaseTorneo.Iscrizione or FaseTorneo.Scelta) premi.Clear();
-            if (t.Fase == FaseTorneo.Iscrizione) Iscrizione(io.Numero == s.capo, codice);
+            if (t.Fase == FaseTorneo.Iscrizione) Iscrizione(t, io, codice);
             else if (t.Fase == FaseTorneo.Finito) Finito(t, io, mio);
             else if (uscito != 0) Eliminato(uscito);
             else InGara(t, io, mio);
@@ -138,8 +155,25 @@ namespace Sumi.Interfaccia
             Bottone(piede, "Esci dal torneo", esci, chiaro: true);
         }
 
+        // Chi c'è e con chi sta: durante le iscrizioni cambia senza che cambi altro.
+        static string Chi()
+        {
+            string t = "";
+            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) t += p.Numero + "." + p.Squadra + ",";
+            return t;
+        }
+
         static void Casella(Button b, TorneoInRete t, int posto, int mio, bool perso, bool vivo)
         {
+            if (t.ASquadre)
+            {
+                bool classi = t.Fase is not (FaseTorneo.Iscrizione or FaseTorneo.Scelta);
+                b.Scrivi(string.Join("\n", t.Linea(posto).ConvertAll(x => classi ? $"{x.Nome} <size=12>{Schede.NomeDi(x.Sottoclasse)}</size>" : x.Nome)));
+                b.EnableInClassList("mio", posto >= 0 && posto == mio);
+                b.EnableInClassList("perso", perso);
+                b.EnableInClassList("vivo", vivo);
+                return;
+            }
             PersonaggioInRete p = t.PersonaggioAl(posto);
             bool conClasse = p != null && t.Fase is not (FaseTorneo.Iscrizione or FaseTorneo.Scelta);
             b.Scrivi(p == null ? "" : conClasse ? $"{p.Nome}\n<size=13>{Schede.NomeDi(p.Sottoclasse)}</size>" : p.Nome);
@@ -159,16 +193,28 @@ namespace Sumi.Interfaccia
 
         void Testo(string testo, string classe = "menu-nota") => destra.Dentro(new Label(testo), classe);
 
-        void Iscrizione(bool comando, string codice)
+        void Iscrizione(TorneoInRete t, PersonaggioInRete io, string codice)
         {
+            bool comando = io.Numero == t.Stato.capo;
+            int inTutto = Tabellone.Posti(t.Taglia);
             Testo("Codice da dare agli amici", "menu-etichetta");
             Testo(CodiceStanza.Mostra(codice), "codice-grande");
             int umani = 0;
             foreach (PersonaggioInRete _ in PersonaggioInRete.Tutti) umani++;
-            Testo($"Siete in {umani} su {Tabellone.Partecipanti}", "torneo-sezione");
-            foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) Testo(p.Nome, "torneo-iscritto");
+            Testo($"Siete in {umani} su {inTutto}", "torneo-sezione");
+            if (!t.ASquadre) foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) Testo(p.Nome, "torneo-iscritto");
+            else
+            {
+                for (int q = 1; q <= Tabellone.Squadre; q++)
+                {
+                    var suoi = new List<string>();
+                    foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (p.Squadra == q) suoi.Add(p == io ? $"<b>{p.Nome} (tu)</b>" : p.Nome);
+                    if (suoi.Count > 0) Testo($"Squadra {q}:  {string.Join(", ", suoi)}", "torneo-iscritto");
+                }
+                Bottone(destra, "Cambia squadra", () => AvvioSessione.Attuale.Ordina(Ordine.CambiaSquadra), chiaro: true).AddToClassList("piccolo");
+            }
             Invita();
-            Testo(comando ? $"Se cominci ora, {Tabellone.Partecipanti - umani} posti vanno al computer." : "Comincia chi ha aperto il torneo.");
+            Testo(comando ? $"Se cominci ora, {inTutto - umani} posti vanno al computer." : "Comincia chi ha aperto il torneo.");
             if (comando) Bottone(destra, "Comincia il torneo", () => AvvioSessione.Attuale.Ordina(Ordine.CominciaTorneo));
         }
 
@@ -214,16 +260,24 @@ namespace Sumi.Interfaccia
         void Eliminato(int turno)
         {
             MostraPremi();
-            Testo(turno switch { 1 => "Sei uscito agli ottavi", 2 => "Sei uscito ai quarti", 3 => "Sei uscito in semifinale", _ => "Hai perso la finale" }, "torneo-sezione");
+            Testo(squadre ? turno switch { 2 => "La tua squadra è uscita ai quarti", 3 => "La tua squadra è uscita in semifinale", _ => "Avete perso la finale" } : turno switch { 1 => "Sei uscito agli ottavi", 2 => "Sei uscito ai quarti", 3 => "Sei uscito in semifinale", _ => "Hai perso la finale" }, "torneo-sezione");
             Testo("Puoi guardare gli incontri in corso: cliccane uno nel tabellone. Oppure esci e comincia un altro torneo.");
         }
 
         void Finito(TorneoInRete t, PersonaggioInRete io, int mio)
         {
             int campione = t.Stato.tabellone.Campione;
-            PersonaggioInRete c = t.PersonaggioAl(campione);
-            Testo(campione == mio ? "Hai vinto il torneo" : $"Vince {c?.Nome}", "torneo-campione");
-            if (c != null) Testo(Schede.NomeDi(c.Sottoclasse), "torneo-sezione");
+            List<PersonaggioInRete> loro = t.Linea(campione);
+            if (squadre)
+            {
+                Testo(campione == mio ? "Avete vinto il torneo" : "Il torneo va a", "torneo-campione");
+                Testo(string.Join("\n", loro.ConvertAll(p => $"{p.Nome} · {Schede.NomeDi(p.Sottoclasse)}")), "torneo-sezione");
+            }
+            else
+            {
+                Testo(campione == mio ? "Hai vinto il torneo" : $"Vince {(loro.Count > 0 ? loro[0].Nome : "")}", "torneo-campione");
+                if (loro.Count > 0) Testo(Schede.NomeDi(loro[0].Sottoclasse), "torneo-sezione");
+            }
             if (campione != mio && mio >= 0) Testo(t.Stato.tabellone.UscitoAl(mio) == 4 ? "Sei arrivato in finale." : $"Sei uscito in: {Tabellone.NomeTurno(t.Stato.tabellone.UscitoAl(mio)).ToLowerInvariant()}.");
             MostraPremi();
             if (io.Numero == t.Stato.capo) Bottone(destra, "Un altro torneo", () => AvvioSessione.Attuale.Ordina(Ordine.CominciaTorneo));
@@ -244,12 +298,12 @@ namespace Sumi.Interfaccia
             if (turno > Tabellone.Turni) { Testo("Aspettiamo la fine dell'incontro.", "torneo-sezione"); return; }
 
             List<int> avversari = s.tabellone.ProssimiAvversari(mio, turno);
-            var nomi = avversari.ConvertAll(a => t.PersonaggioAl(a)).FindAll(p => p != null).ConvertAll(p => $"{p.Nome} · {Schede.NomeDi(p.Sottoclasse)}");
-            Testo(avversari.Count == 1 ? "Il prossimo avversario" : "Il prossimo avversario sarà uno di questi", "menu-etichetta");
-            foreach (string n in nomi) Testo(n, "torneo-sezione");
+            Testo(squadre ? avversari.Count == 1 ? "La prossima squadra" : "La prossima squadra sarà una di queste" : avversari.Count == 1 ? "Il prossimo avversario" : "Il prossimo avversario sarà uno di questi", "menu-etichetta");
+            foreach (int a in avversari) Testo(string.Join(squadre ? ",  " : "", t.Linea(a).ConvertAll(p => squadre ? $"{p.Nome} <size=18>{Schede.NomeDi(p.Sottoclasse)}</size>" : $"{p.Nome} · {Schede.NomeDi(p.Sottoclasse)}")), squadre ? "torneo-iscritto" : "torneo-sezione");
 
-            bool bene = (s.vintoBene >> mio & 1) != 0;
-            if (bene) Testo("Hai vinto bene: puoi scegliere anche tra le spell del turno dopo.", "torneo-bene");
+            bool bene = (s.vintoBene >> t.PostoDi(io) & 1) != 0;
+            turno = t.Crescita(turno);
+            if (bene && turno < 4) Testo("Hai vinto bene: puoi scegliere anche tra le spell del turno dopo.", "torneo-bene");
 
             Cammino fatto = io.CamminoConfermato, voluto = RegoleTorneo.Ripulisci(io.CamminoScelto, fatto, turno);
             if (turno == 2)
@@ -259,18 +313,19 @@ namespace Sumi.Interfaccia
                 for (int i = 0; i < 3; i++) { int quale = i + 1; Talento(riga, RegoleTorneo.Strade[i].nome, RegoleTorneo.Strade[i].effetto, voluto.strada == quale, () => Cambia(io, c => { c.strada = quale; return c; })); }
                 Testo("Ultimate superiore", "menu-etichetta");
                 var due = destra.Dentro(new VisualElement(), "torneo-talenti");
-                Talento(due, "Aspetta la finale", "In semifinale avrai una spell in più e prima della finale un potenziamento", !voluto.anticipo, () => { Cambia(io, c => { c.anticipo = false; return c; }); Ultimate(io, false); });
-                Talento(due, "Prendila adesso", "Subito più potenza, ma salti la spell della semifinale e il potenziamento finale", voluto.anticipo, () => { Cambia(io, c => { c.anticipo = true; return c; }); Ultimate(io, true); });
+                Talento(due, "Aspetta la finale", squadre ? "Prima della finale riceverai un potenziamento a scelta" : "In semifinale avrai una spell in più e prima della finale un potenziamento", !voluto.anticipo, () => { Cambia(io, c => { c.anticipo = false; return c; }); Ultimate(io, false); });
+                Talento(due, "Prendila adesso", squadre ? "Subito più potenza, ma rinunci al potenziamento finale" : "Subito più potenza, ma salti la spell della semifinale e il potenziamento finale", voluto.anticipo, () => { Cambia(io, c => { c.anticipo = true; return c; }); Ultimate(io, true); });
             }
-            else if (turno == 3)
+            // A squadre il secondo talento e il potenziamento arrivano insieme, prima della finale.
+            if (turno == 3 || turno == 4 && squadre)
             {
                 Testo("Avanti sulla tua strada", "menu-etichetta");
                 var riga = destra.Dentro(new VisualElement(), "torneo-talenti");
                 Talento[] passi = RegoleTorneo.Passi[Mathf.Max(0, voluto.strada - 1)];
                 for (int i = 0; i < 2; i++) { int quale = i + 1; Talento(riga, passi[i].nome, passi[i].effetto, voluto.passo == quale, () => Cambia(io, c => { c.passo = quale; return c; })); }
             }
-            else if (voluto.anticipo) Testo("Hai già l'ultimate superiore: in finale recuperi la spell saltata, ma niente potenziamento.");
-            else
+            if (turno == 4 && voluto.anticipo) Testo(squadre ? "Hai già l'ultimate superiore: niente potenziamento finale." : "Hai già l'ultimate superiore: in finale recuperi la spell saltata, ma niente potenziamento.");
+            else if (turno == 4)
             {
                 Testo("Il potenziamento finale: uno solo", "menu-etichetta");
                 (string nome, string effetto) = RegoleTorneo.SenzaDebolezza(io.Sottoclasse);

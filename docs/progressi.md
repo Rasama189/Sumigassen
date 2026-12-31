@@ -14,7 +14,7 @@ Senza account si gioca lo stesso: non si ricevono premi e non si può entrare in
 
 ## Classificate e amichevoli
 
-- **Classificata**: trovata in coda, gira su un nostro server. Medaglie e crediti interi. Il torneo muove la lega uno contro uno, le partite 2 contro 2 e 3 contro 3 muovono quella a squadre, il duello non muove leghe.
+- **Classificata**: trovata in coda, gira su un nostro server. Medaglie e crediti interi. Il torneo da sedici muove la lega uno contro uno, i tornei e le partite 2 contro 2 e 3 contro 3 muovono quella a squadre, il duello non muove leghe.
 - **Amichevole**: tutto il resto. Medaglie e metà crediti, al massimo 200 al giorno. I premi arrivano a chi ospita e ai suoi amici; se la stanza sta su un nostro server, a tutti.
 
 ## Coda
@@ -25,7 +25,7 @@ Si mettono insieme giocatori della stessa lega; dopo 30 secondi anche della lega
 
 Scarabocchio, Schizzo, Matita, Carboncino, Inchiostro e Colore hanno tre divisioni da cento punti. In cima c'è il Capolavoro. I primi cinque tornei decidono da dove si parte. Chi è appena salito non può scendere di lega per tre tornei.
 
-Punti di un torneo: 60 a chi vince, 35 al finalista, 20 in semifinale, 5 ai quarti, meno 20 agli ottavi.
+Punti di un torneo: 60 a chi vince, 35 al finalista, 20 in semifinale, 5 ai quarti, meno 20 agli ottavi. A squadre: 60, 35, 5 in semifinale, meno 20 ai quarti.
 
 ## Gocce d'inchiostro
 
@@ -58,6 +58,20 @@ Da 1 a 30, separato dalle leghe. Le quantità stanno in `Regole/Progressi/Artist
 - **Dove valgono:** da soli contro il computer si provano tutte, ma con una non propria non si guadagna niente. Appena c'è un'altra persona, o se la partita viene dalla coda, il server accetta solo le proprie (`PersonaggioInRete.Permessi`). Senza account sono Lava e Ghiaccio.
 - **Misurare:** `COMANDO=guadagno sh strumenti/prova.sh` dice quante gocce e quanta esperienza si prendono in un'ora. Oggi 870 e 1260, quindi il livello 30 arriva in circa 30 ore di classificate.
 
+## Guardaroba
+
+Che cosa si prende e come sta in `Regole/Progressi/Sblocchi.cs`, che gioco e servizio condividono. Corpo, pelle, occhi, viso e capelli sono sempre liberi, e così sei o sette pezzi per ogni posto. Gli altri arrivano in tre modi:
+
+- **Livello artista:** un pezzo in regalo a ogni livello dal 2 al 30. Al 30 arrivano l'Alloro d'oro e il titolo "Maestro d'inchiostro".
+- **Medaglie:** 28 trofei, per esempio la Corona per chi vince un torneo.
+- **Gocce:** quasi tutti tra 60 e 260, i più vistosi fino a 500. Ogni sottoclasse ha due aspetti in più per la sua arma, da 200 e 450.
+
+I vestiti con cui nasce una sottoclasse sono di chi la possiede e si possono dare alle altre. Una tinta comprata vale per tutti i posti; l'aspetto di un'arma solo per la sua sottoclasse.
+
+- **Prova:** ogni pezzo si può vedere sul manichino, e contro soli computer si porta tutto. Con altre persone il server toglie ciò che non si possiede e rimette quello di partenza (`Sblocchi.Lecito`).
+- **Dove si salva:** nel conto, un abito per sottoclasse. Senza conto resta sul PC (`Rete/Armadio.cs`).
+- **In scena:** `Aspetto/Studio.Guardaroba.cs` tiene manichino, telecamera e tempi del disegno; `Aspetto/Schizzo.cs` fotografa il personaggio e segue le sue linee, così la matita passa dove il segno compare.
+
 ## Codice di recupero
 
 Alla creazione del conto si riceve un codice di venti segni, mostrato una volta sola. Con nome e codice si sceglie una parola d'ordine nuova: tutte le sessioni aperte si chiudono e il codice cambia. Chi ha un conto più vecchio lo chiede dalla pagina del conto. Il servizio ne salva solo l'impronta, e dopo otto errori fa aspettare dieci minuti.
@@ -68,7 +82,7 @@ Chi lascia una classificata a metà aspetta prima di tornare in coda: 10 minuti,
 
 ## Medaglie
 
-Sono 56. Chi vince perché l'avversario se ne va, o si butta giù quasi senza combattere, non ne riceve. Quattro non si possono ancora prendere perché manca ciò che chiedono: Padrone di casa (spell dell'arena), Cacciatore di schizzi (tracce del ragazzino), Regista (tornei a squadre), Il ragazzino nel foglio (boss).
+Sono 56. Chi vince perché l'avversario se ne va, o si butta giù quasi senza combattere, non ne riceve. Tre non si possono ancora prendere perché manca ciò che chiedono: Padrone di casa (spell dell'arena), Cacciatore di schizzi (tracce del ragazzino), Il ragazzino nel foglio (boss).
 
 ## Ingresso nel foglio
 

@@ -158,6 +158,14 @@ const numero = () => 'partita-' + Math.random().toString(36).slice(2, 12);
     const bG = (await chiama('POST', '/biglietto', undefined, A)).j.biglietto, vG = (await chiama('POST', '/partite/verifica', { biglietto: bG }, null, chiave)).j;
     vero('il biglietto dice quali pezzi possiede', vG.pezzi.includes(8005) && vG.medaglie.includes(36) && vG.livello >= 3, vG);
 
+    // ---------- tornei a squadre ----------
+    const primaS = (await chiama('GET', '/io', undefined, A)).j;
+    vero('un torneo 3 contro 3 con 24 persone si può raccontare', (await chiama('POST', '/partite', partita({ modo: 'torneo3', umani: 24 }, [{ id: idA, turno: 4, campione: true, medaglie: [36, 37, 44], battuti: Array(9).fill(idM) }]), null, chiave)).c === 200);
+    const dopoS = (await chiama('GET', '/io', undefined, A)).j;
+    vero('muove la lega a squadre e non la singola', JSON.stringify(dopoS.singolo) === JSON.stringify(primaS.singolo) && JSON.stringify(dopoS.squadre) !== JSON.stringify(primaS.squadre), [primaS.squadre, dopoS.squadre]);
+    vero('conta come torneo e dà la medaglia Regista', dopoS.tornei === primaS.tornei + 1 && dopoS.medaglie.some(x => x.id === 44), dopoS.medaglie);
+    vero('25 persone no', (await chiama('POST', '/partite', partita({ modo: 'torneo3', umani: 25 }, [{ id: idA, turno: 1 }]), null, chiave)).c === 400);
+
     // ---------- codice di recupero ----------
     vero('alla nascita si riceve il codice', /^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/.test(ada.recupero), ada.recupero);
     const disco = () => fs.readdirSync(path.join(dati, 'conti')).map(f => fs.readFileSync(path.join(dati, 'conti', f), 'utf8')).join();

@@ -32,7 +32,7 @@
 .studio-pagina .menu-bottone.piccolo { height: 44px; font-size: 20px; margin: 0 0 0 10px; }
 .studio-griglia { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .studio-griglia .menu-bottone.meta { flex-grow: 0; flex-basis: auto; width: 48.6%; }
-.studio-griglia .menu-bottone.terzo { flex-grow: 0; flex-basis: auto; width: 31.8%; }
+.studio-griglia .menu-bottone.terzo { flex-grow: 0; flex-basis: auto; width: 31.8%; padding: 0 6px 0 12px; font-size: 20px; }
 .studio-elenco { flex-shrink: 1; }
 .studio-elenco .unity-scroller__low-button, .studio-elenco .unity-scroller__high-button { display: none; }
 .studio-elenco .unity-scroller--vertical, .studio-elenco .unity-scroller--vertical .unity-slider { width: 12px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
@@ -193,15 +193,17 @@
 .menu .torneo-tempo { position: absolute; right: 60px; top: 28px; font-size: 76px; -unity-font-style: bold; }
 .menu .torneo-tempo.fretta { color: #D3222F; }
 .torneo-nome { position: absolute; width: 198px; height: 40px; font-size: 17px; padding: 0 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: #15161C; -unity-text-align: middle-left; border-radius: 5px; overflow: hidden; }
+.torneo-nome.squadra { white-space: nowrap; width: 262px; height: 76px; font-size: 17px; }
 .torneo-nome.mio { background-color: #15161C; color: white; -unity-font-style: bold; }
 .torneo-nome.perso { opacity: 0.45; }
 .torneo-nome.vivo { background-color: #D3222F; color: white; width: 104px; -unity-font-style: bold; -unity-text-align: middle-center; opacity: 1; }
+.torneo-nome.squadra.vivo { width: 120px; height: 44px; margin-top: 16px; }
 .torneo-nome.vivo:hover { background-color: #15161C; }
 .torneo-destra { position: absolute; left: 1230px; top: 150px; width: 630px; bottom: 60px; }
 .torneo-piede { position: absolute; bottom: 0; right: 0; }
 .torneo-piede .menu-bottone { height: 56px; font-size: 22px; margin: 0; }
 .menu .torneo-sezione { font-size: 28px; -unity-font-style: bold; margin: 2px 0 10px 4px; white-space: normal; }
-.menu .torneo-iscritto { font-size: 23px; margin: 0 0 4px 4px; }
+.menu .torneo-iscritto { font-size: 23px; white-space: normal; margin: 0 0 4px 4px; }
 .menu .torneo-campione { font-size: 62px; -unity-font-style: bold; color: #D3222F; white-space: normal; margin-bottom: 8px; }
 .menu .torneo-bene { font-size: 21px; -unity-font-style: bold; color: #B37B00; white-space: normal; margin: 0 0 12px 4px; }
 .torneo-destra > .menu-etichetta { margin-top: 10px; }

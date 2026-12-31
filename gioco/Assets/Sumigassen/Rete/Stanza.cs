@@ -6,16 +6,19 @@ using UnityEngine;
 
 namespace Sumi.Rete
 {
-    public enum Modo { Duello, Torneo, DueControDue, TreControTre }
+    public enum Modo { Duello, Torneo, DueControDue, TreControTre, TorneoDue, TorneoTre }
 
     public static class Modi
     {
         /// <summary>Quanti giocatori per squadra.</summary>
-        public static int Taglia(this Modo m) => m == Modo.DueControDue ? 2 : m == Modo.TreControTre ? 3 : 1;
-        public static bool ASquadre(this Modo m) => m.Taglia() > 1;
+        public static int Taglia(this Modo m) => m is Modo.DueControDue or Modo.TorneoDue ? 2 : m is Modo.TreControTre or Modo.TorneoTre ? 3 : 1;
+        public static bool ETorneo(this Modo m) => m is Modo.Torneo or Modo.TorneoDue or Modo.TorneoTre;
+        /// <summary>Una partita sola tra due squadre. I tornei a squadre non contano: hanno le loro regole.</summary>
+        public static bool ASquadre(this Modo m) => m is Modo.DueControDue or Modo.TreControTre;
+        public static int Posti(this Modo m) => m.ETorneo() ? Tabellone.Posti(m.Taglia()) : m.Taglia() * 2;
         /// <summary>Il nome che usano la portineria e la riga di comando.</summary>
-        public static string Nome(this Modo m) => m switch { Modo.Torneo => "torneo", Modo.DueControDue => "squadre2", Modo.TreControTre => "squadre3", _ => "duello" };
-        public static Modo Da(string nome) => nome switch { "torneo" => Modo.Torneo, "squadre2" => Modo.DueControDue, "squadre3" => Modo.TreControTre, _ => Modo.Duello };
+        public static string Nome(this Modo m) => m switch { Modo.Torneo => "torneo", Modo.TorneoDue => "torneo2", Modo.TorneoTre => "torneo3", Modo.DueControDue => "squadre2", Modo.TreControTre => "squadre3", _ => "duello" };
+        public static Modo Da(string nome) => nome switch { "torneo" => Modo.Torneo, "torneo2" => Modo.TorneoDue, "torneo3" => Modo.TorneoTre, "squadre2" => Modo.DueControDue, "squadre3" => Modo.TreControTre, _ => Modo.Duello };
     }
 
     /// <summary>
@@ -25,7 +28,7 @@ namespace Sumi.Rete
     public class Stanza : MonoBehaviour
     {
         /// <summary>Va aumentata quando due copie del gioco non possono più giocare insieme.</summary>
-        public const int Versione = 9;
+        public const int Versione = 10;
         public const float SecondiPerRientrare = 20f;
         /// <summary>Il computer occupa posti con numeri che nessuna connessione può avere: -1, -2 e così via.</summary>
         public const int Computer = -1;
@@ -61,7 +64,7 @@ namespace Sumi.Rete
         TorneoInRete torneo;
 
         // I posti vuoti del torneo vanno a computer dichiarati: il nome lo dice subito.
-        static readonly string[] NomiComputer = { "Pennino", "Macchia", "Sfumino", "Gomma", "Righello", "Compasso", "Grafite", "Tempera", "Pastello", "Calamaio", "Ritaglio", "Bozza", "Scarabeo", "Cornice", "Velina", "Puntina" };
+        static readonly string[] NomiComputer = { "Pennino", "Macchia", "Sfumino", "Gomma", "Righello", "Compasso", "Grafite", "Tempera", "Pastello", "Calamaio", "Ritaglio", "Bozza", "Scarabeo", "Cornice", "Velina", "Puntina", "Timbro", "Taglierino", "Spillo", "Graffetta", "Fermaglio", "Acquerello", "Ghirigoro", "Quaderno" };
 
         public Modo Modo { get; private set; }
         public int ArenaScelta { get; private set; }
@@ -73,13 +76,13 @@ namespace Sumi.Rete
         public GameObject PrefabIncontro => prefabIncontro;
 
         /// <summary>Vero mentre i posti sono fissati: chi cade può solo rientrare, nessun altro può entrare.</summary>
-        bool InGioco => Modo == Modo.Torneo ? torneo != null && torneo.Fase != FaseTorneo.Iscrizione : incontro != null && incontro.Fase is Fase.ContoAllaRovescia or Fase.InCorso;
+        bool InGioco => Modo.ETorneo() ? torneo != null && torneo.Fase != FaseTorneo.Iscrizione : incontro != null && incontro.Fase is Fase.ContoAllaRovescia or Fase.InCorso;
 
         /// <summary>
         /// Vero finché il posto di chi è caduto va tenuto. Nel duello dura anche per la schermata finale: se il personaggio sparisse subito,
         /// chi è rimasto non vedrebbe di aver vinto.
         /// </summary>
-        bool PostiTenuti => InGioco || Modo != Modo.Torneo && incontro != null && incontro.Fase == Fase.Finito;
+        bool PostiTenuti => InGioco || !Modo.ETorneo() && incontro != null && incontro.Fase == Fase.Finito;
 
         void OnEnable() => Netcode.OnConnectionEvent += QuandoCambiaUnaConnessione;
         void OnDisable() => Netcode.OnConnectionEvent -= QuandoCambiaUnaConnessione;
@@ -107,7 +110,7 @@ namespace Sumi.Rete
             if (primoEntrato < 0f) primoEntrato = Time.unscaledTime;
             if (umani < Attesi && Time.unscaledTime - primoEntrato < SecondiPerGliAttesi) return;
             avviata = true;
-            if (Modo == Modo.Torneo) CominciaTorneo();
+            if (Modo.ETorneo()) CominciaTorneo();
             else if (Modo.ASquadre()) CominciaSquadre();
             else if (partecipanti.Count == 1) CambiaComputer();
         }
@@ -176,12 +179,12 @@ namespace Sumi.Rete
             Racconta(System.Guid.NewGuid().ToString("N"), Modo.Nome(), umani, g);
         }
 
-        public void RaccontaTorneo(string numero, int umani, PersonaggioInRete p, FattiTorneo f, List<int> medaglie, List<PersonaggioInRete> battuti, PersonaggioInRete eliminatoDa, bool abbandono)
+        public void RaccontaTorneo(string numero, int umani, PersonaggioInRete p, FattiTorneo f, List<int> medaglie, List<PersonaggioInRete> battuti, List<PersonaggioInRete> eliminatoDa, bool abbandono)
         {
             if (ContoDi(p) is not { } conto || InProva(p)) return;
-            Racconta($"{numero}.{conto}", "torneo", umani, new List<Anagrafe.Risultato>
+            Racconta($"{numero}.{conto}", Modo.Nome(), umani, new List<Anagrafe.Risultato>
             {
-                new() { id = conto, abbandono = abbandono, turno = f.turno, campione = f.campione, medaglie = medaglie.ToArray(), battuti = battuti.ConvertAll(ContoDi).FindAll(c => c != null).ToArray(), eliminatoDa = eliminatoDa != null ? ContoDi(eliminatoDa) : null }
+                new() { id = conto, abbandono = abbandono, turno = f.turno, campione = f.campione, medaglie = medaglie.ToArray(), battuti = battuti.ConvertAll(ContoDi).FindAll(c => c != null).ToArray(), eliminatoDa = eliminatoDa.ConvertAll(ContoDi).Find(c => c != null) }
             });
         }
 
@@ -217,7 +220,7 @@ namespace Sumi.Rete
             Partecipante capo = Attesi > 0 ? null : partecipanti.Find(p => p.Umano);
             if (torneo != null && capo?.personaggio != null && torneo.Stato.capo != capo.personaggio.Numero) torneo.ImpostaCapo(capo.personaggio.Numero);
             // Chiusa la schermata finale, chi non è rientrato lascia il posto.
-            if (Modo != Modo.Torneo && !PostiTenuti)
+            if (!Modo.ETorneo() && !PostiTenuti)
                 for (int i = partecipanti.Count - 1; i >= 0; i--) if (partecipanti[i].connessione == 0) Togli(partecipanti[i]);
         }
 
@@ -239,7 +242,7 @@ namespace Sumi.Rete
                 return;
             }
 
-            Rifiuto motivo = p.versione != Versione ? Rifiuto.VersioneDiversa : PostiLiberi() ? Rifiuto.Nessuno : Modo == Modo.Torneo && InGioco ? Rifiuto.TorneoCominciato : Rifiuto.StanzaPiena;
+            Rifiuto motivo = p.versione != Versione ? Rifiuto.VersioneDiversa : PostiLiberi() ? Rifiuto.Nessuno : Modo.ETorneo() && InGioco ? Rifiuto.TorneoCominciato : Rifiuto.StanzaPiena;
             if (motivo != Rifiuto.Nessuno) { Rifiuta(connessione, motivo); return; }
 
             string nome = Ripulisci(p.nome.ToString());
@@ -255,7 +258,7 @@ namespace Sumi.Rete
             if (InGioco) return false;
             int umani = 0;
             foreach (Partecipante p in partecipanti) if (p.Umano) umani++;
-            return umani < (Modo == Modo.Torneo ? Tabellone.Partecipanti : Modo.Taglia() * 2);
+            return umani < Modo.Posti();
         }
 
         // Il messaggio ha qualche secondo per arrivare, poi il collegamento si chiude: chi non entra non resta a guardare.
@@ -296,14 +299,15 @@ namespace Sumi.Rete
 
         Partecipante Metti(int connessione, ulong identita, string nome)
         {
-            int posto = PrimoPostoLibero();
+            int posto = PrimoPostoLibero(sparsi: Attesi > 0 && identita != 0);
             var nuovo = new Partecipante { connessione = connessione, identita = identita, nome = nome, posto = posto };
             partecipanti.Add(nuovo);
-            if (Modo == Modo.Torneo)
+            if (Modo.ETorneo())
             {
-                if (torneo == null) { torneo = Instantiate(prefabTorneo).GetComponent<TorneoInRete>(); torneo.Prepara(this, 0); }
+                if (torneo == null) { torneo = Instantiate(prefabTorneo).GetComponent<TorneoInRete>(); torneo.Prepara(this, 0, Modo.Taglia()); }
                 // In attesa sta fuori scena: entra in campo quando comincia il suo incontro.
                 nuovo.personaggio = Crea(nome, 0, FuoriScena(posto));
+                SegnaSquadra(nuovo);
                 return nuovo;
             }
             if (incontro == null)
@@ -320,6 +324,7 @@ namespace Sumi.Rete
         // I posti pari sono la prima squadra, i dispari la seconda. Se di là è tutto pieno si fa cambio con un computer.
         void CambiaSquadra(Partecipante chi)
         {
+            if (chi != null && Modo.ETorneo() && Modo.Taglia() > 1 && !InGioco) { ProssimaSquadra(chi); return; }
             if (chi == null || !Modo.ASquadre() || InGioco || incontro == null) return;
             int altra = 1 - chi.posto % 2;
             for (int posto = altra; posto < Modo.Taglia() * 2; posto += 2)
@@ -337,6 +342,27 @@ namespace Sumi.Rete
                 p.personaggio.ImpostaSquadra(posto % 2 + 1, incontro.Partenza(posto));
                 p.personaggio.TornaAllaPartenza();
             }
+        }
+
+        // Durante le iscrizioni di un torneo a squadre la squadra si legge dal personaggio: si contano da 1.
+        void SegnaSquadra(Partecipante p)
+        {
+            if (Modo.Taglia() > 1) p.personaggio.ImpostaSquadra(p.posto / Modo.Taglia() + 1, FuoriScena(p.posto));
+        }
+
+        // Si passa alla squadra dopo che ha ancora un posto, e dall'ultima si torna alla prima.
+        void ProssimaSquadra(Partecipante chi)
+        {
+            int taglia = Modo.Taglia(), mia = chi.posto / taglia;
+            for (int passo = 1; passo < Tabellone.Squadre; passo++)
+                for (int k = 0; k < taglia; k++)
+                {
+                    int posto = (mia + passo) % Tabellone.Squadre * taglia + k;
+                    if (partecipanti.Exists(p => p.posto == posto)) continue;
+                    chi.posto = posto;
+                    SegnaSquadra(chi);
+                    return;
+                }
         }
 
         // Riempie i posti vuoti con computer dichiarati: da qui si passa alla scelta delle spell.
@@ -376,9 +402,17 @@ namespace Sumi.Rete
             if (p.personaggio != null) Destroy(p.personaggio.gameObject);
         }
 
-        int PrimoPostoLibero()
+        // Gli amici che entrano insieme finiscono nella stessa squadra. Chi arriva dalla coda invece si sparge: una persona per squadra, poi la seconda.
+        int PrimoPostoLibero(bool sparsi)
         {
-            int posto = 0;
+            int posto = 0, taglia = Modo.Taglia();
+            if (sparsi && Modo.ETorneo() && taglia > 1)
+                for (int i = 0; i < Modo.Posti(); i++)
+                {
+                    posto = i % Tabellone.Squadre * taglia + i / Tabellone.Squadre;
+                    if (!partecipanti.Exists(p => p.posto == posto)) return posto;
+                }
+            posto = 0;
             while (partecipanti.Exists(p => p.posto == posto)) posto++;
             return posto;
         }
@@ -394,7 +428,7 @@ namespace Sumi.Rete
             if (capo == null || capo.connessione != connessione) return;
             if (ordine == Ordine.Computer) CambiaComputer();
             if (ordine == Ordine.CominciaSquadre) CominciaSquadre();
-            if (ordine == Ordine.CominciaTorneo && Modo == Modo.Torneo && torneo != null) CominciaTorneo();
+            if (ordine == Ordine.CominciaTorneo && Modo.ETorneo() && torneo != null) CominciaTorneo();
         }
 
         // Riempie i posti vuoti con il computer e parte. Se il torneo è finito, lo stesso ordine riapre le iscrizioni.
@@ -410,7 +444,7 @@ namespace Sumi.Rete
             if (torneo.Fase != FaseTorneo.Iscrizione) return;
             var caso = new System.Random();
             var nomi = new List<string>(NomiComputer);
-            for (int n = 1; partecipanti.Count < Tabellone.Partecipanti; n++)
+            for (int n = 1; partecipanti.Count < Modo.Posti(); n++)
             {
                 int quale = caso.Next(nomi.Count);
                 Partecipante bot = Metti(-n, 0, "Bot " + nomi[quale]);
@@ -418,7 +452,10 @@ namespace Sumi.Rete
                 bot.personaggio.GetComponent<GhostObject>().OwnerNetworkId = new NetworkId { Value = -n };
                 bot.personaggio.Bot = new Bot(0.35f + 0.35f * (float)caso.NextDouble(), caso.Next());
             }
-            torneo.Comincia(partecipanti.ConvertAll(p => p.personaggio), Netcode.Tick.TickIndexForValidTick);
+            // A squadre conta il posto, che dice con chi si sta. Da soli conta chi è arrivato prima.
+            var iscritti = new List<Partecipante>(partecipanti);
+            if (Modo.Taglia() > 1) iscritti.Sort((a, b) => a.posto.CompareTo(b.posto));
+            torneo.Comincia(iscritti.ConvertAll(p => p.personaggio), Netcode.Tick.TickIndexForValidTick);
         }
 
         /// <summary>Chiama o manda via l'avversario di prova.</summary>

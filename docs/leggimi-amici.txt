@@ -5,10 +5,12 @@ SUMIGASSEN, versione di prova
 3. Premi "Gioca senza account", scrivi il tuo nome, poi "Nuova partita":
    - apri una stanza e detta il codice al tuo amico, oppure
    - scrivi il codice che ti ha dato lui e premi Entra, oppure
-   - "1 contro 1", "2 contro 2" o "3 contro 3" sotto "Da solo, con il computer": in squadra il computer fa compagni e avversari.
+   - scegli un modo sotto "Da solo, con il computer": duelli, partite in squadra e tornei interi, in cui tutti gli altri sono computer.
    Account e coda servono solo se chi ti ha mandato il gioco tiene acceso il server.
    Senza account, contro il computer provi tutti i personaggi; con altre persone usi Lava e Ghiaccio.
-   Nel "Guardaroba" vesti ogni personaggio come vuoi: per ora è tutto aperto.
+   Nel "Guardaroba" vesti il manichino come vuoi e premi "Disegnalo": il disegnatore lo copia sul foglio.
+   Alcuni pezzi si conquistano con un account, giocando. Da solo contro il computer puoi portarli tutti; con altre persone si vedono solo quelli tuoi.
+   Nei tornei a squadre chi entra con lo stesso codice finisce nella stessa squadra; "Cambia squadra" ti sposta.
    Con un account scegli i tuoi primi due, sali di livello giocando e prendi gli altri. Conserva il codice di recupero!
 
 Comandi: WASD muovi, Q ed E in diagonale, Spazio salta, Maiusc scatta, Tab aggancia,

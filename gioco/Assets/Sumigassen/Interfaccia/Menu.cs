@@ -156,7 +156,7 @@ namespace Sumi.Interfaccia
             {
                 // La prima scelta si apre da sola, una volta.
                 if (t.Fase == FaseTorneo.Scelta && sceltaAperta != t.Stato.scelta) { sceltaAperta = t.Stato.scelta; SceglieSpell = true; }
-                bool siSceglie = t.Fase is FaseTorneo.Scelta or FaseTorneo.Pausa or FaseTorneo.Turno && t.Stato.tabellone.UscitoAl(t.PostoDi(io)) == 0;
+                bool siSceglie = t.Fase is FaseTorneo.Scelta or FaseTorneo.Pausa or FaseTorneo.Turno && t.Stato.tabellone.UscitoAl(t.LineaDi(io)) == 0;
                 if (!siSceglie) SceglieSpell = false;
                 IncontroInRete visto = IncontroInRete.Osservato != 0 ? IncontroInRete.Trova(IncontroInRete.Osservato) : null;
                 if (visto == null || t.Fase != FaseTorneo.Turno) IncontroInRete.Osservato = 0;

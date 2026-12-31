@@ -12,13 +12,32 @@ namespace Sumi.Regole
     public struct Tabellone
     {
         public const int Partecipanti = 16, Turni = 4, Incontri = 15;
+        /// <summary>A squadre sono otto: ognuna occupa una linea ogni due e si parte direttamente dai quarti.</summary>
+        public const int Squadre = 8, TagliaMassima = 3, PostiMassimi = Squadre * TagliaMassima;
+
+        /// <summary>Il tabellone di un torneo a squadre: gli ottavi risultano già giocati, così dai quarti in poi è tutto uguale.</summary>
+        public static Tabellone PerSquadre => new() { giocati = (1 << Squadre) - 1 };
+
+        /// <summary>Quante persone servono per riempirlo.</summary>
+        public static int Posti(int taglia) => taglia <= 1 ? Partecipanti : Squadre * taglia;
+        public static int PrimoTurno(int taglia) => taglia <= 1 ? 1 : 2;
+        /// <summary>Dal posto di una persona alla sua linea nel tabellone. In un torneo da soli sono la stessa cosa.</summary>
+        public static int LineaDi(int posto, int taglia) => taglia <= 1 || posto < 0 ? posto : posto / taglia * 2;
+        /// <summary>I posti delle persone che stanno su una linea.</summary>
+        public static IEnumerable<int> PostiDi(int linea, int taglia)
+        {
+            if (linea < 0) yield break;
+            if (taglia <= 1) { yield return linea; yield break; }
+            for (int k = 0; k < taglia; k++) yield return linea / 2 * taglia + k;
+        }
 
         /// <summary>Un bit per incontro: è stato giocato, e ha vinto chi sta sotto.</summary>
         public int giocati, sotto;
 
         public static string NomeTurno(int turno) => turno switch { 1 => "Ottavi", 2 => "Quarti", 3 => "Semifinale", 4 => "Finale", _ => "" };
 
-        public static string DalTurno(int turno) => turno switch { 2 => "Dai quarti", 3 => "Dalla semifinale", 4 => "Dalla finale", _ => "Subito" };
+        /// <summary>Da quale turno arriva una spell. A squadre i turni sono tre, e l'ultimo porta tutto ciò che resta.</summary>
+        public static string DalTurno(int turno, bool squadre = false) => (squadre && turno > 1 ? Math.Min(4, turno + 1) : turno) switch { 2 => "Dai quarti", 3 => "Dalla semifinale", 4 => "Dalla finale", _ => "Subito" };
 
         /// <summary>Quanti incontri ha un turno: 8, 4, 2, 1.</summary>
         public static int QuantiIncontri(int turno) => Partecipanti >> turno;
@@ -99,5 +118,7 @@ namespace Sumi.Regole
         /// L'ordine in cui assegnare i posti: chi entra insieme finisce in zone lontane, così gli amici si incontrano il più tardi possibile.
         /// </summary>
         public static readonly int[] OrdineDeiPosti = { 0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15 };
+        /// <summary>Lo stesso per le otto squadre: le prime due si trovano solo in finale.</summary>
+        public static readonly int[] OrdineDelleSquadre = { 0, 4, 2, 6, 1, 5, 3, 7 };
     }
 }

@@ -31,7 +31,7 @@ namespace Sumi.Regole.Test
             F(new Fatti { vinto = true, taglia = 3, durata = 100f, vita = 0.5f, subiti = 9f, combo = 6, comboDiverse = 3, conLeggendaria = true, conSoffice = true, salvatoCompagno = true, piuDanniDiTutti = true, rimastoSolo = true, doppietta = true, tripletta = true, purificati = 5 });
             F(new Fatti { vitaAltrui = 0.05f, tempoScaduto = true, durata = 180f });
             F(new Fatti { cadutoDaSolo = true, insieme = true, pari = true });
-            viste.UnionWith(Medaglie.DelTorneo(new FattiTorneo { turno = 4, campione = true, primoTorneo = true, uscitoAgliOttaviLaVoltaPrima = true, rivincita = true, sempreSopraMeta = true, senzaDanni = true, soloSpellDiBase = true, cambiatoOgniTurno = true, piuEliminazioni = true, piuCadute = true, piuCure = true, piuAssorbiti = true, piuVeloce = true }));
+            viste.UnionWith(Medaglie.DelTorneo(new FattiTorneo { turno = 4, campione = true, primoTorneo = true, uscitoAgliOttaviLaVoltaPrima = true, rivincita = true, sempreSopraMeta = true, senzaDanni = true, soloSpellDiBase = true, cambiatoOgniTurno = true, piuEliminazioni = true, piuCadute = true, piuCombo = true, piuCure = true, piuAssorbiti = true, piuVeloce = true }));
             foreach (Medaglia m in Medaglie.Tutte) Assert.That(viste.Contains(m.id), Is.EqualTo(!m.piuAvanti), m.nome);
         }
 

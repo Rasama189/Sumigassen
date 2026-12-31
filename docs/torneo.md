@@ -23,6 +23,22 @@ Le spell avanzate si sbloccano due per turno. Chi **vince bene** (un'impresa d'o
 
 Se il tempo scade, i punti rimasti si spendono secondo il modo di giocare della sottoclasse.
 
+## A squadre, 2 contro 2 e 3 contro 3
+
+Otto squadre, tre turni: quarti, semifinale, finale. Usa lo stesso tabellone, con gli ottavi già passati (`Tabellone.PerSquadre`), e cresce più in fretta (`RegoleTorneo.Crescita`):
+
+| Prima di | Spell normali | Altro |
+| --- | --- | --- |
+| Quarti | 3 | ultimate di base |
+| Semifinale | 4 | un talento; si può anticipare l'ultimate superiore |
+| Finale | 6 | il secondo talento e il potenziamento insieme. Chi ha anticipato ha solo il talento |
+
+- Chi entra con il codice riempie prima la stessa squadra; "Cambia squadra" passa alla prossima con un posto libero. Dalla coda invece le persone si spargono, una per squadra.
+- Le squadre con persone vere finiscono in zone lontane del tabellone.
+- I computer portano le loro spell da combo appena il turno lo permette.
+- Una persona ha un **posto** (da 0 a 23), una squadra ha una **linea** del tabellone (0, 2, 4...). `Tabellone.LineaDi` e `PostiDi` passano dall'uno all'altra.
+- Esperienza e gocce come nel torneo da sedici: uscire ai quarti vale come uscire agli ottavi, in semifinale come ai quarti.
+
 ## Dove si cambia cosa
 
 | Cosa | File |

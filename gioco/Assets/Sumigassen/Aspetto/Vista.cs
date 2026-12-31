@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sumi.Regole;
 using Sumi.Rete;
 using Unity.Scripting.LifecycleManagement;
@@ -9,8 +10,10 @@ namespace Sumi.Aspetto
     [NoAutoStaticsCleanup]
     public static class Vista
     {
-        /// <summary>Chi guarda da spettatore segue uno dei due combattenti: il primo o il secondo.</summary>
+        /// <summary>Chi guarda da spettatore segue uno dei combattenti ancora in piedi, uno alla volta.</summary>
         public static int Seguito { get; set; }
+
+        static readonly List<PersonaggioInRete> chi = new();
 
         /// <summary>Il personaggio al centro dello schermo: il proprio, oppure quello che si sta guardando.</summary>
         public static PersonaggioInRete Protagonista
@@ -25,15 +28,15 @@ namespace Sumi.Aspetto
                     foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Con(p) && p.Combattente.vita > 0f) return p;
                     return io;
                 }
-                PersonaggioInRete primo = null, scelto = null;
-                int n = 0;
+                PersonaggioInRete primo = null;
+                chi.Clear();
                 foreach (PersonaggioInRete p in PersonaggioInRete.Tutti)
                 {
                     if (p.Incontro != IncontroInRete.Osservato) continue;
                     primo ??= p;
-                    if (n++ == (Seguito & 1)) scelto = p;
+                    if (p.Combattente.vita > 0f) chi.Add(p);
                 }
-                return scelto != null ? scelto : primo;
+                return chi.Count > 0 ? chi[(Seguito % chi.Count + chi.Count) % chi.Count] : primo;
             }
         }
 

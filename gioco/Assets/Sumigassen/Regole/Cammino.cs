@@ -47,6 +47,12 @@ namespace Sumi.Regole
         /// <summary>Quando finisce l'ultimo incontro parte una pausa di un minuto esatto.</summary>
         public const float SecondiPausa = 60f;
 
+        /// <summary>
+        /// Quanto è cresciuto un personaggio in quel turno, da 1 a 4. A squadre i turni sono tre: si parte dai quarti con le spell di base,
+        /// in semifinale arriva il talento, in finale tutto il resto insieme.
+        /// </summary>
+        public static int Crescita(int turno, bool squadre) => !squadre ? turno : turno switch { <= 2 => 1, 3 => 2, _ => 4 };
+
         // (p) Tutti i talenti sono proposte: il documento dice solo che ogni punto apre una strada e ne chiude un'altra.
         public static readonly Talento[] Strade =
         {
@@ -200,6 +206,18 @@ namespace Sumi.Regole
             return (Riempi(s, chi, turno, c, vintoBene), c);
         }
 
+
+        /// <summary>In squadra il computer porta le sue spell da combo, se in quel turno le può già avere.</summary>
+        public static Scelta ConLeCombo(Scelta s, int turno, Cammino c, bool vintoBene)
+        {
+            foreach (Spell x in new[] { TutteLeCombo.Reazione(s.sottoclasse), TutteLeCombo.Infusione(s.sottoclasse) })
+            {
+                if (x == null || x.Ultimate || s.PostoDi(x.id) != 0 || !Disponibile(x, turno, c, vintoBene)) continue;
+                for (int posto = Scelta.Normali; posto >= 1; posto--)
+                    if (s.set[posto] != 0 && !TutteLeCombo.DaCombo(Schede.Trova(s.set[posto]))) { s = new Scelta(s.sottoclasse, s.set.Con(posto, x.id)); break; }
+            }
+            return s;
+        }
 
         /// <summary>Il talento che annulla la debolezza: ogni sottoclasse ha il suo nome e la sua immagine.</summary>
         public static (string nome, string effetto) SenzaDebolezza(Sottoclasse s) => s switch

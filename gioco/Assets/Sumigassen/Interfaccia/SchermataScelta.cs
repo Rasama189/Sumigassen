@@ -29,7 +29,7 @@ namespace Sumi.Interfaccia
         const float Larghezza = 1920f, Altezza = 1080f;
 
         VisualElement schermo, foglio, fascia, griglia, ultimate, corpo, scelteASinistra;
-        Label nome, ruolo, conto, tempo, titoloDettagli, testoDettagli, avversario;
+        Label nome, ruolo, conto, tempo, titoloDettagli, testoDettagli, avversario, titoloAvversario;
         Button pronto, computer, cambiaSquadra;
         bool inSquadra;
         readonly List<CartaSpell> carte = new();
@@ -52,8 +52,8 @@ namespace Sumi.Interfaccia
         // ---------- le regole del torneo, quando se ne gioca uno ----------
 
         static TorneoInRete Torneo => TorneoInRete.Attuale;
-        /// <summary>Il turno per cui si sta scegliendo.</summary>
-        static int Turno => Torneo.Fase == FaseTorneo.Scelta ? 1 : Mathf.Min(Tabellone.Turni, Torneo.Stato.turno + 1);
+        /// <summary>Il turno per cui si sta scegliendo, contato come crescita del personaggio.</summary>
+        static int Turno => Torneo.Fase == FaseTorneo.Scelta ? 1 : Torneo.Crescita(Mathf.Min(Tabellone.Turni, Torneo.Stato.turno + 1));
         Cammino Cammino => RegoleTorneo.Ripulisci(io.CamminoScelto, io.CamminoConfermato, Turno);
         bool VintoBene => (Torneo.Stato.vintoBene >> Mathf.Max(0, Torneo.PostoDi(io)) & 1) != 0;
         int Concesse => Torneo == null || io == null ? Scelta.Normali : RegoleTorneo.NormaliConcesse(Turno, Cammino);
@@ -168,7 +168,7 @@ namespace Sumi.Interfaccia
 
             Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "spinge");
             sezioneAvversario = Dentro(colonna, new VisualElement { pickingMode = PickingMode.Ignore }, "gruppi");
-            Dentro(sezioneAvversario, new Label("Avversario"), "scelta-sezione");
+            titoloAvversario = Dentro(sezioneAvversario, new Label(), "scelta-sezione");
             avversario = Dentro(sezioneAvversario, new Label(), "scelta-avversario");
             computer = Dentro(sezioneAvversario, Bottone("", () => AvvioSessione.Attuale.Ordina(inSquadra ? Ordine.CominciaSquadre : Ordine.Computer)), "piccolo-bottone");
             cambiaSquadra = Dentro(sezioneAvversario, Bottone("Passa all'altra squadra", () => AvvioSessione.Attuale.Ordina(Ordine.CambiaSquadra)), "piccolo-bottone");
@@ -233,7 +233,7 @@ namespace Sumi.Interfaccia
 
         void Tocca(Spell s)
         {
-            if (!SiPuo(s)) { Avvisa(s.superiore ? "L'ultimate superiore si prende in anticipo prima dei quarti, oppure come potenziamento prima della finale." : $"{s.nome} si può prendere {Tabellone.DalTurno(s.turno).ToLowerInvariant()}."); return; }
+            if (!SiPuo(s)) { Avvisa(s.superiore ? $"L'ultimate superiore si prende in anticipo prima {(Torneo.ASquadre ? "della semifinale" : "dei quarti")}, oppure come potenziamento prima della finale." : $"{s.nome} si può prendere {Tabellone.DalTurno(s.turno, Torneo.ASquadre).ToLowerInvariant()}."); return; }
             if (!s.Ultimate && scelta.PostoDi(s.id) == 0 && scelta.QuanteNormali >= Concesse && (postoAttivo == 0 || scelta.set[postoAttivo] == 0)) { Avvisa($"Per questo turno puoi portarne {Concesse}: togline una per cambiarla."); return; }
             if (postoAttivo != 0 && !s.Ultimate) { Cambia(scelta.Metti(s.id, postoAttivo)); return; }
             Scelta nuova = scelta.Commuta(s.id);
@@ -385,7 +385,7 @@ namespace Sumi.Interfaccia
             {
                 int posto = scelta.PostoDi(c.spell.id);
                 c.Imposta(posto == 0 ? "" : TastoDi(posto));
-                c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : Tabellone.DalTurno(c.spell.turno));
+                c.Blocca(SiPuo(c.spell) ? "" : c.spell.superiore ? "Potenziamento finale, o in anticipo" : Tabellone.DalTurno(c.spell.turno, Torneo != null && Torneo.ASquadre));
             }
             foreach (var (chi, b) in personaggi)
             {
@@ -407,8 +407,13 @@ namespace Sumi.Interfaccia
 
         void AggiornaPerIlTorneo()
         {
-            Mostra(sezioneAvversario, false);
+            inSquadra = Torneo.ASquadre;
+            Mostra(sezioneAvversario, inSquadra);
+            Mostra(computer, false);
+            Mostra(cambiaSquadra, false);
             Mostra(gruppi, false);
+            if (inSquadra) Scrivi(titoloAvversario, "La tua squadra");
+            if (inSquadra) Scrivi(avversario, string.Join("", Torneo.Linea(Torneo.LineaDi(io)).ConvertAll(p => p.Nome + (p == io ? " (tu)" : Turno > 1 ? " · " + Schede.NomeDi(p.Sottoclasse) : "") + "\n")).TrimEnd());
             int secondi = Mathf.CeilToInt(Tempo.Mancano(Torneo.Stato.fine, AnimaFigura.OraDi(io)));
             bool conTempo = Torneo.Stato.fine != 0;
             Scrivi(tempo, conTempo ? $"{secondi / 60}:{secondi % 60:00}" : "");
@@ -423,6 +428,7 @@ namespace Sumi.Interfaccia
             Mostra(gruppi, true);
             inSquadra = incontro.ASquadre;
             Mostra(cambiaSquadra, inSquadra);
+            Scrivi(titoloAvversario, inSquadra ? "Le squadre" : "Avversario");
             if (inSquadra) { AggiornaSquadre(incontro); return; }
             PersonaggioInRete altro = null;
             foreach (PersonaggioInRete p in PersonaggioInRete.Tutti) if (io.Contro(p)) altro = p;

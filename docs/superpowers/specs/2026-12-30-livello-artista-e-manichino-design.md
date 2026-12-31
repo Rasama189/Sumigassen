@@ -88,6 +88,12 @@ Leo ha visto il completo di prova e ha chiesto tutta la serie prima del passo 4:
 - Una pagina "Guardaroba" nel menu. È provvisoria: il manichino sulla scrivania, la telecamera e l'animazione del disegno restano nel passo 4.
 - Per la prova è tutto aperto e l'abito si salva sul PC. Sblocchi, prezzi, controllo del server su ciò che si possiede e salvataggio nell'account restano nel passo 4.
 
+### Fatto il 31 dicembre 2026, passi 4 e 5
+
+- Manichino, telecamera, disegno sul foglio, sblocchi, abiti nell'account e due aspetti in più per ogni arma: vedi `docs/progressi.md`, Guardaroba.
+- Tornei a squadre: vedi `docs/torneo.md`.
+- Leo ha provato i personaggi: per ora vanno bene, sui dettagli si torna più avanti. Il passo 6, il server su internet, è rimandato da lui.
+
 ## Parte C. Tornei a squadre
 
 Leo: tornei uno contro uno, 2 contro 2 e 3 contro 3, provati prima con i computer e poi, con il server, tra persone.
